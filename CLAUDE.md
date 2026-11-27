@@ -21,3 +21,4 @@
 - Plateforme : application de bureau Tauri 2 (`src-tauri/`). Pas de version web. Les accès fichiers passent par `src/io/files.ts`, qui utilise les plugins dialog et fs.
 - Données : rien ne quitte l'ordinateur de l'utilisateur. Aucun service en ligne, aucun CDN. Exceptions : téléchargement explicite d’un modèle local (catalogue figé, aucune donnée du projet, `src-tauri/src/local_models.rs`) ; option « mon compte IA », après accord explicite. Ses requêtes passent uniquement par `src-tauri/src/ai.rs` (liste stricte d'adresses, clé dans le trousseau).
 - Avant chaque commit : `npm run lint && npm run typecheck && npm test && npm run build`.
+- Livraison : suivre à chaque fois [docs/developpement/protocole-de-livraison.md](docs/developpement/protocole-de-livraison.md), de la modification au test par Hervé (version, contrôles, commit, push, lecture de la CI, lien de l'installeur, pas d'essai). Lire ce fichier avant le premier commit d'une session.
