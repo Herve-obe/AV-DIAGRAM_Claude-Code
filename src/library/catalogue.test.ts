@@ -4,8 +4,8 @@ import { LIBRARY, LIBRARY_INDEX } from '.'
 import excludedDevices from './excluded.json'
 import { groupByDomain } from './domains'
 import { validateTemplate } from '../model/validateTemplate'
-import { addEquipment, createProject, DEFAULT_SHEET_ID, isProject } from '../model/project'
-import { createDraft, runTool, searchLibrary } from '../ai/tools'
+import { addEquipment, createProject, isProject } from '../model/project'
+import { matchesLibraryQuery } from '../model/librarySearch'
 import { connectorsMate } from '../model/connectors'
 import type { EquipmentTemplate } from '../model/types'
 
@@ -32,7 +32,7 @@ describe('références précisées : CCU Sony et Scarlett 2i2', () => {
     expect(new Set(models.map(t => t.id)).size).toBe(3)
     models.forEach((t, i) => {
       expect(t.status).toBe('verified')
-      expect(searchLibrary(LIBRARY, `Scarlett 2i2 Gen ${i + 2}`)[0].template_id).toBe(t.id)
+      expect(LIBRARY.filter(fiche => matchesLibraryQuery(fiche, `Scarlett 2i2 Gen ${i + 2}`)).map(found => found.id)).toEqual([t.id])
     })
     expect(models[0].ports.find(p => p.id === 'usb')?.connector).toBe('usb-b')
     expect(models[1].ports.map(p => p.id)).toEqual(['in1', 'in2', 'outL', 'outR', 'phones', 'usb'])
@@ -129,11 +129,10 @@ describe('catalogue Novelty hors Structure', () => {
     expect(loaded.equipment[id].templateId).toBe(tpl.id)
   })
 
-  it('retrouve les références alternatives et indique à l’assistant la connectique manquante', () => {
+  it('retrouve une fiche par ses références alternatives', () => {
     const t = template('rme-madi-routeur')
-    expect(searchLibrary([t], 'MADI Routeur')[0].template_id).toBe(t.id)
-    const pending = undocumented
-    expect(searchLibrary([pending], 'Fiche test')[0].portStatus).toBe('pending')
+    expect([t].filter(fiche => matchesLibraryQuery(fiche, 'MADI Routeur'))).toEqual([t])
+    expect([undocumented].filter(fiche => matchesLibraryQuery(fiche, 'Fiche test'))).toEqual([undocumented])
   })
 })
 
@@ -182,7 +181,7 @@ describe('audit intégral du périmètre et du classement du catalogue', () => {
   it('écarte les accessoires et les ensembles, et conserve les appareils physiques', () => {
     for (const id of ['adam-hall-slt005', 'compulocks-ipadair-stand', 'luke-asb-i', 'novelty-siege-de-pont-pour-poursuite', 'novelty-cmx', 'novelty-hmi2500the-h', 'apple-logic-pro-x', 'shure-sbrc-e', 'audio-technica-at8601', 'l-acoustics-syva-base']) expect(LIBRARY_INDEX.has(id), id).toBe(false)
     for (const id of ['l-acoustics-108p', 'motorola-dp1400', 'barco-tld-1-2', 'look-solutions-unique-2']) expect(LIBRARY_INDEX.has(id), id).toBe(true)
-    expect(searchLibrary(LIBRARY, 'SLT005')).toEqual([])
+    expect(LIBRARY.filter(fiche => matchesLibraryQuery(fiche, 'SLT005'))).toEqual([])
     expect(template('audio-technica-at8615').ports.map(p => p.direction)).toEqual(['in', 'out'])
   })
 
@@ -268,22 +267,3 @@ describe('appareils unitaires — décision du 26 octobre', () => {
   })
 })
 
-it('traite les prises parallèles de l’AR-133 comme une seule entrée mono en jack ou XLR', () => {
-  const di = template('bss-audio-ar133')
-  for (const connector of ['jack-ts', 'xlr3']) {
-    const source: EquipmentTemplate = { id: 'source-instrument-test', model: 'Source fictive', family: 'capture', pictogram: 'di', status: 'generic',
-      ports: [{ id: 'out', name: 'Sortie', direction: 'out', signal: 'audioAnalog', connector, level: 'instrument' }] }
-    const draft = createDraft(createProject('Entrée mono fictive'), DEFAULT_SHEET_ID)
-    const ctx = { library: [source, di], describe: (i: { code: string }) => i.code }
-    const args = { equipment: [{ ref: 'source', template_id: source.id, count: 2 }, { ref: 'di', template_id: di.id }],
-      connections: [{ from: 'source', to: 'di', signal: 'audioAnalog' }] }
-    const two = runTool(draft, { id: 'two', name: 'propose_system', args }, ctx)
-    expect(JSON.parse(two.content).error).toBeTruthy()
-    expect(two.draft).toBe(draft)
-    const one = runTool(draft, { id: 'one', name: 'propose_system', args: { ...args,
-      equipment: [{ ...args.equipment[0], count: 1 }, args.equipment[1]] } }, ctx)
-    expect(JSON.parse(one.content).error).toBeUndefined()
-    expect(one.draft.addedLinks).toHaveLength(1)
-    expect(Object.keys(draft.base.equipment)).toHaveLength(0)
-  }
-})

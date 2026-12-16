@@ -8,7 +8,7 @@ import { crossLayerHints, hintKey } from '../model/layers'
 import { findPort } from '../model/rules'
 import { SIGNAL_STYLE } from '../model/signals'
 import { groupInterface, isGroupNodeId, isInside, sheetIdOfGroupNode } from '../model/groups'
-import { DEFAULT_SHEET_ID, firstFreePair, multicoreUsage, templateFromEquipment, removeElements } from '../model/project'
+import { firstFreePair, multicoreUsage, templateFromEquipment, removeElements, sheetOf } from '../model/project'
 import type { Annotation, Equipment, EquipmentFamily, Link, PictogramId, PortDef } from '../model/types'
 import { getTemplate, useLibrary } from '../store/libraryStore'
 import { useProject } from '../store/projectStore'
@@ -23,7 +23,7 @@ import { Pictogram } from './Pictogram'
 import { PortEditor } from './PortEditor'
 import { ModuleEditor } from './ModuleEditor'
 import { PlanFields } from './FloorPlanView'
-import { openExternal } from '../ai/transport'
+import { openExternal } from '../io/external'
 import { useEditing } from '../collab/useEditing'
 import { PORTS_COMPACT_THRESHOLD } from '../model/portDisplay'
 import { BLOCK_SCALE_MAX, BLOCK_SCALE_MIN, BLOCK_SCALE_STEP, blockScale } from '../model/blockScale'
@@ -76,7 +76,7 @@ function SourceNote({ templateId }: { templateId: string }) {
           <ul>
           {tpl.sources?.map((s, i) => (
             <li key={i}>
-              {s.url && /^https?:\/\//.test(s.url) ? <a href={s.url} target="_blank" rel="noopener noreferrer" onClick={e => { e.preventDefault(); void openExternal(s.url!).catch(console.error) }}>{s.document ?? s.url}</a> : s.document}
+              {s.url && s.url.startsWith('https://') ? <a href={s.url} target="_blank" rel="noopener noreferrer" onClick={e => { e.preventDefault(); void openExternal(s.url!).catch(console.error) }}>{s.document ?? s.url}</a> : s.document}
               {' '}<span className="dim">({s.accessed})</span>
             </li>
           ))}
@@ -554,7 +554,7 @@ function GroupInspector({ sheetId }: { sheetId: string }) {
   const project = useProject((s) => s.project)
   const sheet = project.sheets?.find((sh) => sh.id === sheetId)
   if (!sheet) return null
-  const count = Object.values(project.equipment).filter((e) => isInside(project, e.sheetId ?? DEFAULT_SHEET_ID, sheetId)).length
+  const count = Object.values(project.equipment).filter((e) => isInside(project, sheetOf(e), sheetId)).length
   const ports = groupInterface(project, sheetId)
   return (
     <>

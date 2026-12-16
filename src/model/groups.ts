@@ -1,7 +1,8 @@
 // Groupes et sous-schémas. Un groupe est une feuille rattachée à une feuille parente (parentId) :
 // sur la parente, il s'affiche replié en un bloc dont les ports sont les liaisons qui franchissent
 // sa frontière. Les groupes s'imbriquent sans limite de profondeur.
-import { DEFAULT_SHEET_ID, uid } from './project'
+import { snapToGrid } from './geometry'
+import { sheetOf, uid } from './project'
 import type { SignalFamily } from './signals'
 import type { Equipment, Project, Sheet } from './types'
 
@@ -10,7 +11,6 @@ export const groupNodeId = (sheetId: string) => `${GROUP_NODE_PREFIX}${sheetId}`
 export const isGroupNodeId = (id: string) => id.startsWith(GROUP_NODE_PREFIX)
 export const sheetIdOfGroupNode = (id: string) => id.slice(GROUP_NODE_PREFIX.length)
 
-const sheetOf = (e: Equipment) => e.sheetId ?? DEFAULT_SHEET_ID
 
 function sheetsById(project: Project): Map<string, Sheet> {
   return new Map((project.sheets ?? []).map((s) => [s.id, s]))
@@ -91,7 +91,7 @@ export function groupSelection(
   const id = uid('sh')
   const cx = eqs.reduce((s, e) => s + e.position.x, 0) / eqs.length
   const cy = eqs.reduce((s, e) => s + e.position.y, 0) / eqs.length
-  const groupPosition = { x: Math.round(cx / 10) * 10, y: Math.round(cy / 10) * 10 }
+  const groupPosition = { x: snapToGrid(cx), y: snapToGrid(cy) }
   const equipment = { ...project.equipment }
   for (const e of eqs) equipment[e.id] = { ...e, sheetId: id }
   const annotations = { ...project.annotations }

@@ -1,4 +1,4 @@
-// Barre supérieure : menus complets, raccourcis personnalisables et accès à l'assistant.
+// Barre supérieure : menus complets et raccourcis personnalisables.
 import { useCallback, useEffect, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { useTranslation } from 'react-i18next'
@@ -19,7 +19,6 @@ import { closePanelsWindow, openPanelsWindow } from '../store/windowSync'
 import { exportCableCsv, exportCanvasImage, notifyError, saveContent, slug } from '../io/files'
 import { closeDocument, openDocument, saveCurrentProject } from '../io/documentLifecycle'
 import { useCollab } from '../collab/session'
-import { isReady, useAi } from '../store/aiStore'
 import { useProject } from '../store/projectStore'
 import { useUi, type ThemePref } from '../store/uiStore'
 import { Icon } from './Icon'
@@ -55,8 +54,6 @@ export function TopBar() {
   const [manualOpen, setManualOpen] = useState(false)
   const closeManual = useCallback(() => setManualOpen(false), [])
   const [name, setName] = useState(project.name)
-  const aiOpen = useAi((s) => s.panelOpen)
-  const aiReady = useAi((s) => isReady(s.settings))
 
   useEffect(() => setName(project.name), [project.name])
 
@@ -95,7 +92,7 @@ export function TopBar() {
     dual: () => detached ? closePanelsWindow() : openPanelsWindow(), present: () => useUi.getState().setPresenting(true),
     mode: () => setPref('mode', mode === 'expert' ? 'beginner' : 'expert'), theme: () => setPref('theme', THEME_NEXT[theme]), lang: () => setPref('lang', lang === 'fr' ? 'en' : 'fr'),
     collab: () => useCollab.getState().setDialogOpen(true), chat: () => useCollab.getState().setChatOpen(!chatOpen),
-    aiSetup: () => useAi.getState().setSetupOpen(true), settings: () => useUi.getState().setSettingsOpen(true, 'project'),
+    settings: () => useUi.getState().setSettingsOpen(true, 'project'),
     toolbar: () => useUi.getState().setSettingsOpen(true, 'interface'), manual: () => setManualOpen(true),
   }
   const disabled: Partial<Record<TopActionId, boolean>> = {
@@ -155,7 +152,6 @@ export function TopBar() {
           <kbd>Ctrl K</kbd>
         </button>
 
-        <button className="btn assistant-btn" disabled={!aiReady} aria-pressed={aiOpen} onClick={() => useAi.getState().setPanelOpen(!aiOpen)} title={t(aiReady ? 'ai.open' : 'ai.installHint')}><Icon name="assistant" size={16} />{t('ai.title')}</button>
       </div>
       {manualOpen && <ManualDialog onClose={closeManual} />}
     </header>

@@ -1,6 +1,6 @@
 // Modèles de projets proposés à la création : points de départ modifiables, avec des blocs génériques.
 // Les liaisons sont décrites par NOMS de ports, plus lisibles et plus robustes que les identifiants.
-import { addAnnotation, addEquipment, addSheet, connect, createProject, DEFAULT_SHEET_ID } from '../model/project'
+import { addAnnotation, addEquipment, addSheet, connect, createProject, DEFAULT_SHEET_ID, sheetOf } from '../model/project'
 import type { Project } from '../model/types'
 import { LIBRARY_BY_ID } from './generic'
 import { buildSampleProject } from './sample'
@@ -124,7 +124,7 @@ export function buildTemplate(id: TemplateId, blankName: string): Project {
   // Marge autour de chaque modèle neuf : cadres et câbles ne chevauchent pas l'origine des pages.
   for (const sheet of project.sheets ?? []) {
     const items = [...Object.values(project.equipment), ...Object.values(project.annotations ?? {})]
-      .filter(item => (item.sheetId ?? DEFAULT_SHEET_ID) === sheet.id)
+      .filter(item => sheetOf(item) === sheet.id)
     if (!items.length) continue
     const dx = 40 - Math.min(...items.map(item => item.position.x))
     const dy = 40 - Math.min(...items.map(item => item.position.y))

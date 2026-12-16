@@ -14,8 +14,6 @@ import { Field, toNumber } from './Field'
 import { Icon } from './Icon'
 import { useDialog } from './useDialog'
 import { SaveFolderSettings } from './SaveFolderSettings'
-import { isReady, useAi } from '../store/aiStore'
-import { providerInfo } from '../ai/providers'
 import { InterfaceSettings } from './InterfaceSettings'
 
 export function ProjectSettings() {
@@ -25,7 +23,6 @@ export function ProjectSettings() {
   const store = useProject.getState()
   const [newZone, setNewZone] = useState({ name: '', code: '' })
   const tab = useUi(s => s.settingsTab)
-  const aiSettings = useAi((s) => s.settings)
   // Brouillons du cartouche et des réglages d'export : enregistrés en un seul pas d'annulation
   // quand on change d'onglet ou qu'on ferme
   const [infoDraft, setInfoDraft] = useState<ProjectInfo | null>(null)
@@ -70,17 +67,11 @@ export function ProjectSettings() {
           <button className="icon-btn" onClick={close} aria-label={t('settings.close')}><Icon name="close" /></button>
         </header>
         <div className="segmented export-tabs" role="tablist">
-          {(['interface', 'project', 'titleBlock', 'export', 'template', 'storage', 'ai'] as const).map((k) => (
+          {(['interface', 'project', 'titleBlock', 'export', 'template', 'storage'] as const).map((k) => (
             <button key={k} role="tab" aria-selected={tab === k} aria-pressed={tab === k} onClick={() => goTo(k)}>{t(`settings.tabs.${k}`)}</button>
           ))}
         </div>
         {tab === 'interface' && <div className="dialog-body"><InterfaceSettings /></div>}
-        {tab === 'ai' && <div className="dialog-body"><section>
-          <h3 className="group-title">{t('ai.title')}</h3>
-          <p className="dialog-hint">{t('ai.settingsHint')}</p>
-          <p className="dialog-hint">{t(isReady(aiSettings) ? 'ai.configured' : 'ai.notConfigured')}{aiSettings.provider && aiSettings.model ? ` · ${providerInfo(aiSettings.provider).label} · ${aiSettings.model}` : ''}</p>
-          <div className="dialog-actions"><button className="btn btn-primary" onClick={() => { close(); useAi.getState().setSetupOpen(true) }}>{t('ai.configure')}</button></div>
-        </section></div>}
         {tab === 'titleBlock' && (
           <div className="dialog-body">
             <section>

@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useReactFlow } from '@xyflow/react'
 import { useTranslation } from 'react-i18next'
 import { saveProjectFile } from '../io/files'
-import { DEFAULT_SHEET_ID } from '../model/project'
+import { sheetOf } from '../model/project'
 import type { Equipment } from '../model/types'
 import { useProject } from '../store/projectStore'
 import { useSaveFolder } from '../store/saveFolderStore'
@@ -20,7 +20,7 @@ const searchLibrary = (text: string) => window.dispatchEvent(new CustomEvent(LIB
 function useSheetEquipment(): Equipment[] {
   const project = useProject((s) => s.project)
   const sheet = useUi((s) => s.currentSheetId)
-  return Object.values(project.equipment).filter((e) => (e.sheetId ?? DEFAULT_SHEET_ID) === sheet)
+  return Object.values(project.equipment).filter((e) => sheetOf(e) === sheet)
 }
 
 /** Panneau « Pas à pas » : affiché dans l'inspecteur quand rien n'est sélectionné. */

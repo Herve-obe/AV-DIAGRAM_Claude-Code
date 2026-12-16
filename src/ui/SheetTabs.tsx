@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { useTranslation } from 'react-i18next'
 import { useReactFlow } from '@xyflow/react'
+import { snapToGrid } from '../model/geometry'
 import { depthOf, sheetTree } from '../model/groups'
 import type { Annotation } from '../model/types'
 import { useProject } from '../store/projectStore'
@@ -29,7 +30,7 @@ export function SheetTabs() {
     const el = document.querySelector('.react-flow')?.getBoundingClientRect()
     const c = el ? rf.screenToFlowPosition({ x: el.left + el.width / 2, y: el.top + el.height / 2 }) : { x: 0, y: 0 }
     const size = kind === 'frame' ? { w: 480, h: 320 } : { w: 220, h: 90 }
-    const position = { x: Math.round((c.x - size.w / 2) / 10) * 10, y: Math.round((c.y - size.h / 2) / 10) * 10 }
+    const position = { x: snapToGrid(c.x - size.w / 2), y: snapToGrid(c.y - size.h / 2) }
     // Le cadre posé depuis la barre est une zone : les blocs posés dedans en prennent le code
     const id = kind === 'frame'
       ? useProject.getState().addZoneFrame({ sheetId: currentSheetId, position, size, color: 'var(--sig-audio-analog)' })

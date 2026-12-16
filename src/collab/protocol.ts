@@ -64,7 +64,7 @@ export const send = (data: Uint8Array) => {
   live?.ws?.send(data)
 }
 
-export function sendSyncStep1(peerId?: number) {
+function sendSyncStep1(peerId?: number) {
   if (!live) return
   const enc = encoding.createEncoder()
   encoding.writeVarUint(enc, MSG_SYNC)

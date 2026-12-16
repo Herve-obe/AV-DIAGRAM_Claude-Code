@@ -402,103 +402,6 @@ FunctionEnd
 !define MUI_PAGE_CUSTOMFUNCTION_PRE SkipIfPassive
 !insertmacro MUI_PAGE_DIRECTORY
 
-; IA facultative : le téléchargement reste annulable dans l'application, sans bloquer NSIS.
-Var AiInstall
-Var AiCheckbox
-Var AiDirectory
-Var AiDirectoryEdit
-Var AiBrowse
-; Modèle choisi : qwen3-4b (défaut), qwen3-8b ou qwen3-14b, transmis au premier lancement.
-Var AiModel
-Var AiRadio4b
-Var AiRadio8b
-Var AiRadio14b
-Page custom PageLocalAi PageLeaveLocalAi
-Function PageLocalAi
-  Call SkipIfPassive
-  !insertmacro MUI_HEADER_TEXT "$(aiTitle)" "$(aiSubtitle)"
-  nsDialogs::Create 1018
-  Pop $0
-  ${If} $0 == error
-    Abort
-  ${EndIf}
-  ${NSD_CreateCheckbox} 0 0 100% 12u "$(aiInstall)"
-  Pop $AiCheckbox
-  ${NSD_SetState} $AiCheckbox $AiInstall
-  ${NSD_OnClick} $AiCheckbox LocalAiToggle
-  ${NSD_CreateRadioButton} 12u 14u -12u 11u "$(aiModel4b)"
-  Pop $AiRadio4b
-  ${NSD_AddStyle} $AiRadio4b ${WS_GROUP}
-  ${NSD_CreateRadioButton} 12u 26u -12u 11u "$(aiModel8b)"
-  Pop $AiRadio8b
-  ${NSD_CreateRadioButton} 12u 38u -12u 11u "$(aiModel14b)"
-  Pop $AiRadio14b
-  ${If} $AiModel == "qwen3-14b"
-    ${NSD_Check} $AiRadio14b
-  ${ElseIf} $AiModel == "qwen3-8b"
-    ${NSD_Check} $AiRadio8b
-  ${Else}
-    ${NSD_Check} $AiRadio4b
-  ${EndIf}
-  ${NSD_CreateLabel} 0 52u 100% 34u "$(aiDownloadHint)"
-  Pop $0
-  ${NSD_CreateLabel} 0 88u 100% 10u "$(aiDirectory)"
-  Pop $0
-  ${NSD_CreateDirRequest} 0 99u 76% 13u "$AiDirectory"
-  Pop $AiDirectoryEdit
-  ${NSD_CreateBrowseButton} 79% 99u 21% 13u "$(aiBrowse)"
-  Pop $AiBrowse
-  ${NSD_OnClick} $AiBrowse LocalAiBrowse
-  ${NSD_CreateLabel} 0 116u 100% 24u "$(aiLaterHint)"
-  Pop $0
-  Push $AiCheckbox
-  Call LocalAiToggle
-  nsDialogs::Show
-FunctionEnd
-
-Function LocalAiToggle
-  Pop $0
-  ${NSD_GetState} $AiCheckbox $AiInstall
-  EnableWindow $AiDirectoryEdit $AiInstall
-  EnableWindow $AiBrowse $AiInstall
-  EnableWindow $AiRadio4b $AiInstall
-  EnableWindow $AiRadio8b $AiInstall
-  EnableWindow $AiRadio14b $AiInstall
-FunctionEnd
-
-Function LocalAiBrowse
-  Pop $0
-  ${NSD_GetText} $AiDirectoryEdit $AiDirectory
-  nsDialogs::SelectFolderDialog "$(aiDirectory)" "$AiDirectory"
-  Pop $0
-  ${If} $0 != error
-    ${NSD_SetText} $AiDirectoryEdit $0
-  ${EndIf}
-FunctionEnd
-
-Function PageLeaveLocalAi
-  ${NSD_GetText} $AiDirectoryEdit $AiDirectory
-  StrCpy $AiModel "qwen3-4b"
-  ${NSD_GetState} $AiRadio8b $0
-  ${If} $0 = ${BST_CHECKED}
-    StrCpy $AiModel "qwen3-8b"
-  ${EndIf}
-  ${NSD_GetState} $AiRadio14b $0
-  ${If} $0 = ${BST_CHECKED}
-    StrCpy $AiModel "qwen3-14b"
-  ${EndIf}
-  ${If} $AiInstall = ${BST_CHECKED}
-    System::Call 'shlwapi::PathIsRelativeW(w "$AiDirectory") i .r0'
-    ${StrLoc} $1 $AiDirectory '$\"' '>'
-    ${If} $0 <> 0
-    ${OrIf} $AiDirectory == ""
-    ${OrIf} $1 != ""
-      MessageBox MB_ICONEXCLAMATION "$(aiInvalidDirectory)"
-      Abort
-    ${EndIf}
-  ${EndIf}
-FunctionEnd
-
 ; 6. Start menu shortcut page
 Var AppStartMenuFolder
 !if "${STARTMENUFOLDER}" != ""
@@ -525,24 +428,10 @@ Var AppStartMenuFolder
 !define MUI_FINISHPAGE_RUN
 !define MUI_FINISHPAGE_RUN_FUNCTION RunMainBinary
 !define MUI_PAGE_CUSTOMFUNCTION_PRE SkipIfPassive
-!define MUI_PAGE_CUSTOMFUNCTION_SHOW LocalAiFinishShow
 !insertmacro MUI_PAGE_FINISH
 
-Function LocalAiFinishShow
-  ${If} $AiInstall = ${BST_CHECKED}
-    ${NSD_Check} $mui.FinishPage.Run
-    ${NSD_SetText} $mui.FinishPage.Run "$(aiFinishRun)"
-    EnableWindow $mui.FinishPage.Run 0
-  ${EndIf}
-FunctionEnd
-
 Function RunMainBinary
-  ${If} $AiInstall = ${BST_CHECKED}
-    ; Le point final évite qu'un antislash de dossier échappe le guillemet de fin.
-    nsis_tauri_utils::RunAsUser "$INSTDIR\${MAINBINARYNAME}.exe" '--install-local-ai "$AiDirectory\." --model $AiModel'
-  ${Else}
-    nsis_tauri_utils::RunAsUser "$INSTDIR\${MAINBINARYNAME}.exe" ""
-  ${EndIf}
+  nsis_tauri_utils::RunAsUser "$INSTDIR\${MAINBINARYNAME}.exe" ""
 FunctionEnd
 
 ; Uninstaller Pages
@@ -595,30 +484,6 @@ FunctionEnd
 !insertmacro MUI_LANGUAGE "{{this}}"
 {{/each}}
 !insertmacro MUI_RESERVEFILE_LANGDLL
-LangString aiTitle 1033 "Assistant AI (optional)"
-LangString aiTitle 1036 "Assistant IA (facultatif)"
-LangString aiSubtitle 1033 "Install local AI now or configure it later in Settings."
-LangString aiSubtitle 1036 "Installez l'IA locale maintenant ou depuis les Paramètres."
-LangString aiInstall 1033 "Install local AI (free, offline) - choose a model:"
-LangString aiInstall 1036 "Installer l'IA locale (gratuite, hors ligne) - choisir un modèle :"
-LangString aiModel4b 1033 "Qwen3 4B - 2.5 GB, 8 GB RAM minimum (light computers)"
-LangString aiModel4b 1036 "Qwen3 4B - 2,5 Go, 8 Go de mémoire minimum (ordinateurs légers)"
-LangString aiModel8b 1033 "Qwen3 8B - 5.0 GB, 16 GB RAM minimum (recommended balance)"
-LangString aiModel8b 1036 "Qwen3 8B - 5,0 Go, 16 Go de mémoire minimum (bon compromis)"
-LangString aiModel14b 1033 "Qwen3 14B - 9.0 GB, 32 GB RAM minimum (best local results)"
-LangString aiModel14b 1036 "Qwen3 14B - 9,0 Go, 32 Go de mémoire minimum (meilleurs résultats en local)"
-LangString aiDownloadHint 1033 "AV Diagram downloads the model at first launch, with a progress window (Internet required). License: Apache-2.0. Local AI is experimental: it suits explanations and checks, but does not yet build a complete diagram reliably."
-LangString aiDownloadHint 1036 "AV Diagram télécharge le modèle au premier lancement, avec une progression (Internet nécessaire). Licence : Apache-2.0. L'IA locale est expérimentale : elle convient aux explications et aux vérifications, mais ne construit pas encore un schéma complet de façon fiable."
-LangString aiDirectory 1033 "Model installation folder"
-LangString aiDirectory 1036 "Dossier d'installation des modèles"
-LangString aiBrowse 1033 "Browse..."
-LangString aiBrowse 1036 "Parcourir..."
-LangString aiLaterHint 1033 "You can skip this step and use Settings > Assistant AI later, including an external API. No account is needed for local AI."
-LangString aiLaterHint 1036 "Vous pouvez passer cette étape puis utiliser Paramètres > Assistant IA, y compris pour une API externe. Aucun compte n'est nécessaire pour l'IA locale."
-LangString aiInvalidDirectory 1033 "Choose an absolute folder path without quotation marks."
-LangString aiInvalidDirectory 1036 "Choisissez un chemin de dossier absolu, sans guillemets."
-LangString aiFinishRun 1033 "Open AV Diagram and download local AI"
-LangString aiFinishRun 1036 "Ouvrir AV Diagram et télécharger l'IA locale"
 {{#each language_files}}
   !include "{{this}}"
 {{/each}}
@@ -628,9 +493,6 @@ Function .onInit
   ${If} $INSTDIR != "${PLACEHOLDER_INSTALL_DIR}"
     StrCpy $InstallDirectoryOverride $INSTDIR
   ${EndIf}
-  StrCpy $AiInstall 0
-  StrCpy $AiModel "qwen3-4b"
-  StrCpy $AiDirectory "$LOCALAPPDATA\${BUNDLEID}\local-ai\models"
   ${GetOptions} $CMDLINE "/P" $PassiveMode
   ${IfNot} ${Errors}
     StrCpy $PassiveMode 1

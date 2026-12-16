@@ -4,7 +4,6 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import '../i18n'
 import { useUi } from '../store/uiStore'
-import { useAi } from '../store/aiStore'
 import { TopBar } from './TopBar'
 import { PageBar, ViewNavigation } from './PageBar'
 import { useProject } from '../store/projectStore'
@@ -27,7 +26,6 @@ const draw = (settings = false) => act(async () => root.render(<><TopBar />{sett
 beforeEach(() => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true }); vi.clearAllMocks(); localStorage.clear()
   useUi.setState({ toolbar: [...DEFAULT_TOOLBAR], view: 'diagram', settingsOpen: false, mode: 'expert', theme: 'system', lang: 'fr' })
-  useAi.setState({ settings: { enabled: false, consent: false } })
   element = document.createElement('div'); document.body.append(element); root = createRoot(element)
 })
 afterEach(() => { act(() => root.unmount()); element.remove() })
@@ -58,7 +56,6 @@ it('migre les anciennes préférences et filtre les commandes inconnues sans ré
 it('allège la barre, conserve les imports et distingue Enregistrer / Enregistrer sous', async () => {
   await draw()
   expect(element.querySelectorAll('.quick-toolbar button')).toHaveLength(5)
-  expect(element.querySelector<HTMLButtonElement>('.assistant-btn')?.disabled).toBe(true)
   await click(item('Fichier'))
   for (const text of ['Importer DXF / DWG', 'Importer draw.io / Visio', 'Enregistrer sous…']) expect(item(text)).toBeDefined()
   await click(item('Enregistrer sous…')); expect(actions.save).toHaveBeenCalledExactlyOnceWith(true)

@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "AV Diagram",
-  "version": "0.5.40",
+  "version": "0.5.41",
   "identifier": "io.github.herveobe.avdiagram",
   "build": {
     "frontendDist": "../dist",
@@ -43,9 +43,7 @@
     "copyright": "Copyright (c) 2026 Hervé Obejero",
     "licenseFile": "../LICENSE.md",
     "resources": {
-      "../docs/third-party/import-licenses.txt": "licenses/import-licenses.txt",
-      "../docs/third-party/Qwen3-LICENSE.txt": "licenses/Qwen3-LICENSE.txt",
-      "../resources/local-ai/": "local-ai/"
+      "../docs/third-party/import-licenses.txt": "licenses/import-licenses.txt"
     },
     "macOS": {
       "minimumSystemVersion": "12.3"

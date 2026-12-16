@@ -1,6 +1,6 @@
 // Liaisons en série : relier d'un coup, dans l'ordre, les sorties d'un ou plusieurs équipements
 // (dix micros, une stagebox…) aux entrées d'un autre (console…), éventuellement dans un multipaire.
-import { assignToMulticore, connect, DEFAULT_SHEET_ID } from './project'
+import { assignToMulticore, connect, sheetOf } from './project'
 import { familiesCompatible, type SignalFamily } from './signals'
 import type { Equipment, PortDef, Project } from './types'
 
@@ -30,8 +30,8 @@ const isIn = (p: PortDef) => p.direction === 'in' || p.direction === 'bidir'
 
 /** Ordre du schéma : de haut en bas, puis de gauche à droite (feuille par feuille). */
 export function schemaOrder(a: Equipment, b: Equipment): number {
-  const sa = a.sheetId ?? DEFAULT_SHEET_ID
-  const sb = b.sheetId ?? DEFAULT_SHEET_ID
+  const sa = sheetOf(a)
+  const sb = sheetOf(b)
   if (sa !== sb) return sa.localeCompare(sb)
   return a.position.y - b.position.y || a.position.x - b.position.x
 }

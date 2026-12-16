@@ -11,7 +11,7 @@ import * as series from '../model/series'
 import type { Annotation, Equipment, EquipmentTemplate, FloorPlan, PlanPlacement, Link, Multicore, PortDef, Rack, RackFace, Project, ProjectInfo, ProjectSettings, Zone } from '../model/types'
 import i18n from '../i18n'
 
-// Le garde est partagé par toutes les commandes (souris, clavier, assistant et fenêtres).
+// Le garde est partagé par toutes les commandes (souris, clavier et fenêtres).
 let guard: (prev: Project, next: Project) => boolean = () => true
 export const setProjectGuard = (next: typeof guard) => { guard = next }
 export const projectChangeAllowed = (prev: Project, next: Project) => guard(prev, next)

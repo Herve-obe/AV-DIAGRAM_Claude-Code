@@ -1,11 +1,10 @@
 import { assignFreshNum, connect, relabelAll } from './project'
 import { checkLink, type Issue } from './rules'
 import type { Equipment, Link, PatchKey, PortDef, Project, TableCell, WorkbookTable } from './types'
-import { fold } from './text'
+import { compact } from './text'
 
 export interface PatchProblem { row: number; code: string; value?: string; params?: Record<string, string> }
 export interface PatchRow { row: number; values: Partial<Record<PatchKey, TableCell>> }
-const norm = (s: string) => fold(s).replace(/[^a-z0-9]/g, '')
 const names: Record<PatchKey, string[]> = {
   sourceEquipment: ['equipementsource', 'sourceequipment', 'fromequipment'], sourcePort: ['portsource', 'sourceport', 'fromport'], targetEquipment: ['equipementdestination', 'targetequipment', 'destinationequipment', 'toequipment'], targetPort: ['portdestination', 'targetport', 'destinationport', 'toport'],
   sourceEquipmentId: ['sourceequipmentid', 'idequipementsource'], sourcePortId: ['sourceportid', 'idportsource'], targetEquipmentId: ['targetequipmentid', 'idequipementdestination'], targetPortId: ['targetportid', 'idportdestination'],
@@ -15,7 +14,7 @@ export function patchRows(table: WorkbookTable): { rows: PatchRow[]; problems: P
   let header = -1, columns = new Map<number, PatchKey>()
   for (const [i, row] of table.rows.slice(0, 30).entries()) {
     const found = new Map<number, PatchKey>()
-    row.forEach((v, n) => { if (typeof v === 'string') { const key = (Object.keys(names) as PatchKey[]).find(k => names[k].includes(norm(v))); if (key) found.set(n, key) } })
+    row.forEach((v, n) => { if (typeof v === 'string') { const key = (Object.keys(names) as PatchKey[]).find(k => names[k].includes(compact(v))); if (key) found.set(n, key) } })
     const keys = new Set(found.values())
     if ((keys.has('sourceEquipment') || keys.has('sourceEquipmentId')) && (keys.has('sourcePort') || keys.has('sourcePortId')) && (keys.has('targetEquipment') || keys.has('targetEquipmentId')) && (keys.has('targetPort') || keys.has('targetPortId'))) { header = i; columns = found; break }
   }

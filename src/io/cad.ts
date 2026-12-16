@@ -1,14 +1,12 @@
 import DxfParser, { type IEntity, type IInsertEntity, type ILineEntity, type ILwpolylineEntity, type IPolylineEntity, type ICircleEntity, type IArcEntity, type IEllipseEntity, type ITextEntity, type IMtextEntity } from 'dxf-parser'
 import { CAD_UNITS, isCadDrawing } from '../model/floorPlan'
-export { CAD_UNITS }
 import type { CadDrawing } from '../model/types'
 import type { PdfPage } from './pdfImport/extract'
 import { PRINT_COLORS } from '../model/printColors'
+import { multiplyMatrix, type Matrix } from '../model/geometry'
 
 type Point = { x: number; y: number }
-type Matrix = [number, number, number, number, number, number]
 export interface CadImport { drawing: CadDrawing; factor: number; declaredUnit: number; skipped: Record<string, number>; curves: number; inserts: { name: string; x: number; y: number; w: number; h: number }[]; hiddenLayers: string[] }
-const mul = (m: Matrix, n: Matrix): Matrix => [m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[1], m[0] * n[2] + m[2] * n[3], m[1] * n[2] + m[3] * n[3], m[0] * n[4] + m[2] * n[5] + m[4], m[1] * n[4] + m[3] * n[5] + m[5]]
 const apply = (m: Matrix, p: Point): Point => ({ x: m[0] * p.x + m[2] * p.y + m[4], y: m[1] * p.x + m[3] * p.y + m[5] })
 const identity: Matrix = [1, 0, 0, 1, 0, 0]
 const decodeText = (s: string) => s.replace(/\\U\+([0-9a-f]{4})/gi, (_, n: string) => String.fromCharCode(parseInt(n, 16))).replace(/\\P/g, '\n').replace(/\\[A-Za-z][^;]*;/g, '').replace(/[{}]/g, '').replace(/%%d/gi, '°').replace(/%%p/gi, '±').slice(0, 2000)
@@ -55,7 +53,7 @@ export function parseCad(text: string, name: string, unitOverride?: number): Cad
       const extrusion = e as IEntity & { extrusionDirection?: { x: number; y: number; z: number }; extrusionDirectionX?: number; extrusionDirectionY?: number; extrusionDirectionZ?: number }
       const normal = extrusion.extrusionDirection ?? { x: extrusion.extrusionDirectionX ?? 0, y: extrusion.extrusionDirectionY ?? 0, z: extrusion.extrusionDirectionZ ?? 1 }
       if (Math.abs(normal.x) > 1e-8 || Math.abs(normal.y) > 1e-8) { skip('3D'); continue }
-      const m = ['CIRCLE', 'ARC', 'LWPOLYLINE', 'POLYLINE', 'INSERT'].includes(e.type) && normal.z < 0 ? mul(parent, [-1, 0, 0, 1, 0, 0]) : parent
+      const m = ['CIRCLE', 'ARC', 'LWPOLYLINE', 'POLYLINE', 'INSERT'].includes(e.type) && normal.z < 0 ? multiplyMatrix(parent, [-1, 0, 0, 1, 0, 0]) : parent
       if (e.type === 'INSERT') {
         const q = e as IInsertEntity, block = parsed.blocks?.[q.name]
         if (!block?.entities?.length || block.xrefPath) { skip(block?.xrefPath ? 'XREF' : 'INSERT'); continue }
@@ -63,10 +61,10 @@ export function parseCad(text: string, name: string, unitOverride?: number): Cad
         const ncols = Math.max(1, q.columnCount || 1), nrows = Math.max(1, q.rowCount || 1)
         if (!Number.isInteger(ncols) || !Number.isInteger(nrows) || ncols * nrows > 25_000) throw new Error('large')
         const a = (q.rotation ?? 0) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a)
-        const rotate = mul(m, [c, s, -s, c, q.position?.x ?? 0, q.position?.y ?? 0])
+        const rotate = multiplyMatrix(m, [c, s, -s, c, q.position?.x ?? 0, q.position?.y ?? 0])
         for (let row = 0; row < nrows; row++) for (let col = 0; col < ncols; col++) {
           const sx = q.xScale ?? 1, sy = q.yScale ?? 1
-          const transform = mul(rotate, [sx, 0, 0, sy, col * (q.columnSpacing || 0) - (block.position?.x ?? 0) * sx, row * (q.rowSpacing || 0) - (block.position?.y ?? 0) * sy])
+          const transform = multiplyMatrix(rotate, [sx, 0, 0, sy, col * (q.columnSpacing || 0) - (block.position?.x ?? 0) * sx, row * (q.rowSpacing || 0) - (block.position?.y ?? 0) * sy])
           const first = paths.length
           visit(block.entities, transform, [...ancestry, q.name], layer)
           if (!ancestry.length && first < paths.length) { const box = bounds(paths.slice(first).flatMap(p => p.points)); if (box.w > 0 && box.h > 0) inserts.push({ name: q.name, ...box }) }
@@ -132,16 +130,6 @@ export function parseCad(text: string, name: string, unitOverride?: number): Cad
   const drawing: CadDrawing = { name, width: Math.max(0.001, b.w * factor), height: Math.max(0.001, b.h * factor), paths: paths.map(p => ({ ...p, points: p.points.map(convert) })), texts: texts.map(p => ({ ...p, ...convert(p), height: p.height * factor, angle: -p.angle })) }
   if (!isCadDrawing(drawing)) throw new Error('large')
   return { drawing, factor, declaredUnit: code, skipped, curves, inserts: inserts.map(q => ({ name: q.name, x: (q.x - b.x) * factor, y: (b.y + b.h - q.y - q.h) * factor, w: q.w * factor, h: q.h * factor })), hiddenLayers: Object.values(parsed.tables?.layer?.layers ?? {}).filter(l => l.visible === false || l.frozen).map(l => l.name) }
-}
-
-export function rescaleCad(input: CadImport, factor: number): CadImport {
-  if (!(factor > 0) || !Number.isFinite(factor)) throw new Error('invalid')
-  const ratio = factor / input.factor
-  const point = (p: Point) => ({ x: p.x * ratio, y: p.y * ratio })
-  const d = input.drawing
-  const drawing = { ...d, width: d.width * ratio, height: d.height * ratio, paths: d.paths.map(p => ({ ...p, points: p.points.map(point) })), texts: d.texts.map(t => ({ ...t, ...point(t), height: t.height * ratio })) }
-  if (!isCadDrawing(drawing)) throw new Error('large')
-  return { ...input, drawing, factor, inserts: input.inserts.map(q => ({ ...q, ...point(q), w: q.w * ratio, h: q.h * ratio })) }
 }
 
 /** Adapte le dessin au même moteur de reconnaissance et de vérification que l'import PDF. */

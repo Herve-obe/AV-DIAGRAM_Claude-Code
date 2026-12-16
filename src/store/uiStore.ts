@@ -9,7 +9,7 @@ import { DEFAULT_TOOLBAR, toolbarPreference, type TopActionId } from '../ui/topB
 
 export type UiMode = 'beginner' | 'expert'
 export type ThemePref = 'system' | 'dark' | 'light'
-export type SettingsTab = 'project' | 'titleBlock' | 'export' | 'template' | 'storage' | 'ai' | 'interface'
+export type SettingsTab = 'project' | 'titleBlock' | 'export' | 'template' | 'storage' | 'interface'
 export type DockTab = 'cables' | 'multicores' | 'bom' | 'issues'
 /** Vue des liaisons : chaque flux, ou les câbles physiques (un trait par multipaire) */
 export type LinkView = 'flows' | 'cables'

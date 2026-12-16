@@ -8,7 +8,7 @@ export interface CompanyAlert {
   quantity?: number
 }
 
-/** Même contrôle pour les ajouts manuels et les brouillons IA ; aucun stock n'est réservé. */
+/** Contrôle du projet contre le parc de l'entreprise ; aucun stock n'est réservé. */
 export function companyAlerts(project: Project, company: EquipmentTemplate[]): CompanyAlert[] {
   if (!company.length) return []
   const groups = new Map<string, { name: string; equipmentIds: string[] }>()

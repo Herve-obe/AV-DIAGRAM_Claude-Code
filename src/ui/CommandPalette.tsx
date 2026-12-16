@@ -7,7 +7,6 @@ import { LIBRARY } from '../library'
 import { planOf } from '../model/floorPlan'
 import { useExportPdf } from '../store/exportPdfStore'
 import { groupSelected, ungroupSelected } from './groupActions'
-import { useAi } from '../store/aiStore'
 import { startMerge } from './MergeDialog'
 import { useProject } from '../store/projectStore'
 import { useUi } from '../store/uiStore'
@@ -55,8 +54,6 @@ export function CommandPalette() {
       { id: 'new', label: t('palette.newProject'), run: () => ui.setNewProjectOpen(true) },
       { id: 'merge', label: t('merge.menu'), run: () => startMerge(t) },
       { id: 'catalogue', label: t('catalogue.title'), run: () => void startCatalogueImport(t) },
-      { id: 'assistant', label: t('ai.open'), run: () => useAi.getState().setPanelOpen(true) },
-      { id: 'assistant-setup', label: t('ai.setup.title'), run: () => useAi.getState().setSetupOpen(true) },
       { id: 'settings', label: t('palette.settings'), run: () => ui.setSettingsOpen(true) },
       { id: 'present', label: t('presentation.enter'), hint: 'F5', run: () => ui.setPresenting(true) },
       { id: 'pdf', label: t('palette.exportPdf'), run: () => useExportPdf.getState().setOpen(true) },

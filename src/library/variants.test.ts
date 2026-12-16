@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import excludedDevices from './excluded.json'
 import { LIBRARY, LIBRARY_INDEX } from '.'
-import { searchLibrary } from '../ai/tools'
+import { matchesLibraryQuery } from '../model/librarySearch'
 import { addEquipment, createProject, isProject } from '../model/project'
 import type { EquipmentTemplate } from '../model/types'
 
@@ -27,8 +27,8 @@ describe('variantes choisies dans les lots audio 04 et lumière 02', () => {
     for (const row of feedback.records) for (const id of row.targetIds) if (!deleted.has(id) && !Object.hasOwn(excludedDevices, id)) get(id)
     for (const id of feedback.excludedIds) expect(LIBRARY_INDEX.has(id), id).toBe(false)
     for (const id of feedback.canonicalReused) expect(get(id).status, id).toBe('verified')
-    expect(searchLibrary(LIBRARY, 'e609')[0].template_id).toBe('sennheiser-e609-silver')
-    expect(searchLibrary(LIBRARY, 'MD421')[0].template_id).toBe('sennheiser-md421-ii')
+    expect(LIBRARY.filter(fiche => matchesLibraryQuery(fiche, 'e609')).map(t => t.id)).toContain('sennheiser-e609-silver')
+    expect(LIBRARY.filter(fiche => matchesLibraryQuery(fiche, 'MD421')).map(t => t.id)).toContain('sennheiser-md421-ii')
   })
 
   it('recharge les anciens appareils et leurs ports même lorsque leur fiche a été dédoublonnée', () => {

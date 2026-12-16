@@ -100,8 +100,6 @@ Marche à suivre :
 4. Un job est rouge : lire ses journaux, trouver la cause, corriger, refaire les étapes 4 à 7. « Instable » n'est pas une cause. Une seule relance des jobs échoués est admise, et seulement si l'échec est survenu avant tout test (installation, perte de la machine) ; un second échec est réel.
 5. Ne jamais annoncer « la CI est verte » sans l'avoir lue sur le commit exact.
 
-Le workflow `Local AI` (essai du modèle réel) ne bloque rien : il tourne à la demande ou le lundi.
-
 ## Étape 8. Remise à Hervé
 
 Message de remise, dans cet ordre :
@@ -119,8 +117,8 @@ Ne pas présenter comme vérifié ce qui ne l'a pas été. Si un essai a échou�
 1. Ouvrir le lien du run, descendre à « Artifacts », télécharger `AV-Diagram-Windows-test` (archive zip contenant `…-setup.exe`). Il faut être connecté à GitHub.
 2. Installer par-dessus la version précédente. L'installeur n'est pas signé : Windows affiche un avertissement, choisir « Informations complémentaires » puis « Exécuter quand même ».
 3. Vérifier le numéro de version dans le logiciel avant tout essai : il doit être celui annoncé.
-4. Suivre les pas d'essai du message de remise. Pour l'assistant IA : projet vide, conversation effacée, moteur local uniquement (aucun essai payant sans accord).
-5. Rapporter à la session : la version essayée, ce qui a été fait, ce qui était attendu, ce qui s'est produit, le temps de réponse affiché si l'assistant est en cause, et une capture d'écran si l'affichage est en cause.
+4. Suivre les pas d'essai du message de remise.
+5. Rapporter à la session : la version essayée, ce qui a été fait, ce qui était attendu, ce qui s'est produit, et une capture d'écran si l'affichage est en cause.
 
 ## Étape 10. Après le retour d'Hervé
 
@@ -131,7 +129,7 @@ Ne pas présenter comme vérifié ce qui ne l'a pas été. Si un essai a échou�
 ## Ce qui ne se fait pas sans accord explicite
 
 - créer une pull request, fusionner, pousser sur une autre branche ;
-- utiliser une clé d'IA payante pour un essai ;
+- utiliser un service payant pour un essai ;
 - supprimer des fiches du dépôt (une fiche écartée passe par `src/library/excluded.json`) ;
 - contourner un site qui refuse l'accès automatisé ;
 - envoyer vers un service extérieur autre chose que des noms de marques et de modèles.

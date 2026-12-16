@@ -131,11 +131,6 @@ def install_silently():
     expected = json.loads(Path("src-tauri/tauri.conf.json").read_text(encoding="utf-8"))["version"]
     assert installed["DisplayVersion"] == expected, installed
     assert Path(installed["InstallLocation"].strip('"')).resolve() == install_dir.resolve(), installed
-    engine_dir = install_dir / 'local-ai' / 'win-x64'
-    assert all((engine_dir / name).is_file() for name in ['llama-server.exe', 'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll']), 'Moteur local ou dépendances Visual C++ absents de l’installation'
-    engine = subprocess.run([str(engine_dir / 'llama-server.exe'), '--version'], capture_output=True, timeout=30, creationflags=subprocess.CREATE_NO_WINDOW)
-    assert engine.returncode == 0, f'Moteur installé inutilisable : {engine.stderr!r}'
-    print('PASS: installed local AI engine and app-local Visual C++ runtime', flush=True)
     print(f"Installed metadata: {installed}", flush=True)
 
 
@@ -169,10 +164,6 @@ def test_install_modes():
     wait_for(lambda: page_signature(hwnd) and not set(before).intersection(page_signature(hwnd)), 'leave install mode page')
     directory = wait_for(lambda: next((x for x in windows(hwnd) if x['cls'] == 'Edit' and x['text']), None), 'all-users directory')
     assert Path(directory['text']).resolve() == machine_dir.resolve(), directory
-    click(button(hwnd, 1))
-    wait_for(lambda: any(x['text'].startswith('Install local AI') for x in windows(hwnd)), 'AI page')
-    models = next(x for x in windows(hwnd) if x['cls'] == 'Edit')
-    assert Path(models['text']).resolve() == (profile / 'local-ai' / 'models').resolve(), models
     cancel(hwnd)
     proc.wait(timeout=20)
     assert not machine_dir.exists(), 'Cancelling must not install anything'
@@ -195,7 +186,7 @@ def test_install_modes():
     assert binary.is_file(), 'All-users uninstall removed the personal copy'
     with winreg.OpenKey(winreg.HKEY_CURRENT_USER, UNINSTALL_KEY):
         pass
-    print('PASS: scope selection, Program Files installation, independent AI folder and scoped uninstall', flush=True)
+    print('PASS: scope selection, Program Files installation and scoped uninstall', flush=True)
 
 
 def page_signature(hwnd):
@@ -254,40 +245,24 @@ try:
     assert binary.is_file(), "Cancelling reinstall removed the application"
     print("PASS: reinstall still reaches the directory page", flush=True)
 
-    # Parcours réel : choix explicite, dossier avec espaces/Unicode, lancement et réception native.
+    # Parcours réel : réinstallation menée à son terme, puis lancement de l'application depuis la page de fin.
     proc, hwnd = maintenance('Add/Reinstall components')
+    wait_for(lambda: any(x['cls'] == 'Edit' for x in windows(hwnd)), 'reinstall directory page')
+    # Le menu Démarrer n'a pas de page dans notre configuration : InstFiles suit le choix du dossier.
     click(button(hwnd, 1))
-    checkbox = wait_for(lambda: next((x for x in windows(hwnd) if x['cls'] == 'Button'
-                                     and x['text'].startswith('Install local AI')), None), 'optional local AI page')
-    assert user.SendMessageW(checkbox['hwnd'], 0xF0, 0, 0) == 0, 'Local AI must be opt-in'
-    edit = next(x for x in windows(hwnd) if x['cls'] == 'Edit')
-    assert not edit['enabled'], 'Model folder must be disabled until local AI is selected'
-    click(checkbox)
-    models = Path(os.environ['RUNNER_TEMP']) / 'IA locale é test'
-    text = c.create_unicode_buffer(str(models))
-    assert user.SendMessageW(edit['hwnd'], 0x0C, 0, c.cast(text, c.c_void_p).value)
-    before = page_signature(hwnd)
-    click(button(hwnd, 1))
-    wait_for(lambda: page_signature(hwnd) and not set(before).intersection(page_signature(hwnd)), 'leave optional AI page')
-    # Le menu Démarrer n'a pas de page dans notre configuration : InstFiles démarre directement.
     wait_for(lambda: any(x['cls'] == 'msctls_progress32' for x in windows(hwnd)), 'installation progress page')
     wait_for(lambda: button(hwnd, 1)['text'] == 'Next >', 'installation completed')
     click(button(hwnd, 1))
-    finish_run = wait_for(lambda: next((x for x in windows(hwnd) if x['cls'] == 'Button'
-                                       and x['text'] == 'Open AV Diagram and download local AI'), None), 'AI launch on finish')
-    assert user.SendMessageW(finish_run['hwnd'], 0xF0, 0, 0) == 1 and not finish_run['enabled']
+    wait_for(lambda: button(hwnd, 1)['text'] == 'Finish', 'finish page')
     click(button(hwnd, 1))
     proc.wait(timeout=20)
     app = wait_for(lambda: next((x for x in windows() if x['text'] == 'AV Diagram'
                                 and x['pid'] != proc.pid and x['cls'] != '#32770'), None), 'application launched by installer')
     launched_app = app['pid']
-    config = profile / 'local-ai' / 'models-directory.json'
-    wait_for(config.is_file, 'installer folder received by the local AI setup')
-    assert Path(json.loads(config.read_text(encoding='utf-8'))).resolve() == models.resolve()
     user.PostMessageW(app['hwnd'], 0x10, 0, 0)
-    wait_for(lambda: not user.IsWindow(app['hwnd']), 'setup application closed')
+    wait_for(lambda: not user.IsWindow(app['hwnd']), 'launched application closed')
     launched_app = None
-    print('PASS: optional AI selection, Unicode model folder and native setup handoff', flush=True)
+    print('PASS: reinstall completes and the finish page launches the application', flush=True)
 
     proc, hwnd = maintenance("Uninstall AV Diagram")
     child = uninstaller()

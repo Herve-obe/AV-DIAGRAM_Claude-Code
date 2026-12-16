@@ -9,7 +9,7 @@
 import { domainOf } from '../../library/domains'
 import type { SignalFamily } from '../../model/signals'
 import type { EquipmentFamily, EquipmentTemplate, PictogramId, PortDirection } from '../../model/types'
-import { fold } from '../../model/text'
+import { compact } from '../../model/text'
 import type { Rect } from '../../model/geometry'
 import type { PdfPage, PdfRect, PdfSegment, PdfText } from './extract'
 
@@ -169,18 +169,17 @@ const DOMAIN_SIGNAL: Record<string, SignalFamily> = {
   sound: 'audioAnalog', image: 'video', light: 'dmx', network: 'network', distribution: 'power',
 }
 
-const norm = (s: string) => fold(s).replace(/[^a-z0-9]/g, '')
 
 /** Fiche de la bibliothèque dont le fabricant et le modèle figurent dans le cadre. */
 export function matchTemplate(text: string, library: EquipmentTemplate[]): EquipmentTemplate | null {
-  const t = norm(text)
+  const t = compact(text)
   let best: EquipmentTemplate | null = null
   let bestLen = 0
   for (const tpl of library) {
     if (!tpl.manufacturer || tpl.status === 'generic') continue
-    const model = norm(tpl.model)
+    const model = compact(tpl.model)
     if (model.length < 3 || !t.includes(model)) continue
-    const maker = norm(tpl.manufacturer.split(/[\s(]/)[0])
+    const maker = compact(tpl.manufacturer.split(/[\s(]/)[0])
     // Modèle court (ex. D80) : le fabricant doit aussi être écrit
     if (!(t.includes(maker) || (model.length >= 5 && /\d/.test(model)))) continue
     if (model.length > bestLen) {

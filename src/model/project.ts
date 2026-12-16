@@ -37,6 +37,11 @@ export function createProject(name: string): Project {
 
 export const DEFAULT_SHEET_ID = 'sh-1'
 
+/** Feuille d'un élément ; un projet ancien n'en précise pas : première feuille. */
+export function sheetOf(item: { sheetId?: string }): string {
+  return item.sheetId ?? DEFAULT_SHEET_ID
+}
+
 /**
  * Complète un projet ancien ou importé : feuilles, annotations, feuille de chaque équipement.
  * À appeler à chaque ouverture de fichier.

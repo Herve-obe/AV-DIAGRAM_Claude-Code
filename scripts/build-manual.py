@@ -16,7 +16,8 @@ ROOT = Path(__file__).resolve().parent.parent
 VERSION = json.loads((ROOT / "package.json").read_text(encoding="utf8"))["version"]
 blocks = (ROOT / "docs/manuel-utilisateur.md").read_text(encoding="utf8").split("\n\n")
 chapters = [b[3:].strip() for b in blocks if b.startswith("## ")]
-assert len(chapters) == 22
+# Numérotation continue à partir de 1 : un chapitre retiré ou ajouté sans renuméroter est signalé
+assert chapters and all(t.startswith(f"{i}. ") for i, t in enumerate(chapters, 1)), "chapitres mal numérotés"
 public = ROOT / "public"
 public.mkdir(exist_ok=True)
 html = [f'<header><p>AV Diagram · {escape(VERSION)}</p><h1>Manuel utilisateur</h1><p>Windows et macOS · Version de développement</p></header><nav aria-label="Sommaire"><h2>Sommaire</h2><ol>']
@@ -81,7 +82,7 @@ for index, block in enumerate(blocks):
         story.append(Paragraph(text, styles["BodyManual"]))
 
 # Le dernier chapitre court reste entier, au lieu de laisser deux lignes seules en dernière page.
-last_chapter = next(i for i, flow in enumerate(story) if isinstance(flow, Paragraph) and flow.style.name == 'Chapter' and flow.getPlainText().startswith('22.'))
+last_chapter = max(i for i, flow in enumerate(story) if isinstance(flow, Paragraph) and flow.style.name == 'Chapter')
 story = story[:last_chapter] + [KeepTogether(story[last_chapter:])]
 
 html.append('</main><footer>AV Diagram — conserver le .avd et les sauvegardes de chaque projet.</footer>')
@@ -107,4 +108,4 @@ def footer(canvas, doc):
 
 doc = Manual(str(public / "manuel.pdf"), pagesize=A4, rightMargin=48, leftMargin=48, topMargin=45, bottomMargin=46, title="AV Diagram — Manuel utilisateur", author="AV Diagram")
 doc.multiBuild(story, onFirstPage=footer, onLaterPages=footer)
-print(f"Manuel {VERSION} : HTML et PDF générés, 22 chapitres, {figures} captures")
+print(f"Manuel {VERSION} : HTML et PDF générés, {len(chapters)} chapitres, {figures} captures")

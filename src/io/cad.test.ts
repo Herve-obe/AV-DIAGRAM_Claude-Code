@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { cadPage, drawingDxf, parseCad, rescaleCad } from './cad'
+import { cadPage, drawingDxf, parseCad } from './cad'
 import { cadText } from './pickFile'
 import { interpretPage } from './pdfImport/interpret'
 import { GENERIC_LIBRARY } from '../library/generic'
@@ -19,7 +19,6 @@ it('lit les unités métriques et les blocs avec origine, rotation et échelle',
   expect(r.inserts[0].name).toBe('Device')
   const mm = parseCad(fixture(pairs(0, 'LINE', 10, 0, 20, 0, 11, 1000, 21, 2000), 4), 'mm.dxf')
   expect(mm.drawing.width).toBe(1); expect(mm.drawing.height).toBe(2)
-  expect(rescaleCad(mm, 0.01).drawing.width).toBe(10)
 })
 it('approche les arcs et bulges, signale les objets ignorés et refuse les fichiers invalides', () => {
   const r = parseCad(fixture(pairs(0, 'LWPOLYLINE', 90, 2, 70, 0, 10, 0, 20, 0, 42, 1, 10, 2, 20, 0, 0, '3DSOLID', 8, '3D')), 'arc.dxf')

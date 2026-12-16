@@ -1,6 +1,7 @@
 // Bibliothèque : recherche, « Mon entreprise », menus dépliables (Audio, Image, Lumière, Réseau, Distribution, Divers)
 // puis sous-menus par famille ; glisser-déposer vers le canevas (ou double-clic). Sur un calque, la
 // liste se limite aux équipements de ce calque, pour ne pas en poser un d'un autre domaine par erreur.
+import { matchesLibraryQuery } from '../model/librarySearch'
 import { freeSpot, NEW_BLOCK_SIZE } from '../model/placement'
 import { useEffect, useMemo, useState, type DragEvent } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -77,8 +78,7 @@ export function LibraryPanel() {
 
   const q = query.trim().toLowerCase()
   const { mine, domains, total, hidden } = useMemo(() => {
-    const match = (tpl: EquipmentTemplate) =>
-      !q || `${tpl.model} ${tpl.manufacturer ?? ''} ${(tpl.aliases ?? []).join(' ')} ${t(`family.${tpl.family}`)}`.toLowerCase().includes(q)
+    const match = (tpl: EquipmentTemplate) => matchesLibraryQuery(tpl, q, (family) => t(`family.${family}`))
     const matching = LIBRARY.filter(match)
     // Les modèles de « Mon entreprise » restent tous visibles : ce sont des blocs choisis à la main
     const found = filtered ? matching.filter((tpl) => equipmentInView(tpl, layer)) : matching

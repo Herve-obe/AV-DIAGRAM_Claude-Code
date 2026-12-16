@@ -19,10 +19,9 @@ export function issuesOf(project: Project): Issue[] {
   return issues
 }
 
-/** Alertes du projet courant, ou du projet donné (aperçu d'une proposition de l'assistant). */
-export function useIssues(project?: Project): Issue[] {
-  const stored = useProject((s) => s.project)
-  return issuesOf(project ?? stored)
+/** Alertes du projet courant. */
+export function useIssues(): Issue[] {
+  return issuesOf(useProject((s) => s.project))
 }
 
 /** Gravité la plus haute par liaison (pour colorer les étiquettes de câble). */

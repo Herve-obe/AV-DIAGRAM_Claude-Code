@@ -3,8 +3,8 @@
 | Champ | Valeur |
 |---|---|
 | Projet | AV Diagram |
-| Version du document | 0.4 |
-| Date | 2026-09-24 (v0.4 : assistant IA à deux options, local ou compte personnel) |
+| Version du document | 0.5 |
+| Date | 2026-12-16 (v0.5 : assistant IA retiré du logiciel et reporté en fin de projet, section 12) |
 | Porteur | Hervé Obejero |
 | Statut | Validé pour démarrer. Lot 0 livré, lot 1 en cours (section 17) |
 
@@ -307,110 +307,32 @@ La colonne « Faisabilité » est une estimation technique. Les licences des bib
 - **Fiches pédagogiques** liées aux équipements et aux signaux : rôle, niveaux nominaux, connectique, pièges courants, liens vers des ressources. Le contenu des fiches cite ses sources.
 - **Vidéos IA** : hors périmètre pour l'instant. Les fiches prévoient un champ pour lier des médias externes.
 
-## 12. Assistant IA dédié (lot 6)
+## 12. Assistant IA (reporté en fin de projet)
 
-Reprise du 26 octobre 2026 : le [cahier des charges détaillé de l’assistant](cahier-des-charges-ia.md) décrit les besoins d’édition, de mise en page, de dialogue et de recette. Les paragraphes historiques ci-dessous ne signifient pas que l’IA actuelle sait modifier les éléments existants.
+**Décision du 16 décembre 2026.** L'assistant IA livré jusqu'à la version 0.5.40 est retiré du logiciel à partir de la 0.5.41. La priorité est le cœur du logiciel : synoptique, vues techniques, bibliothèque, imports et exports. L'IA sera reprise en dernier, quand tout le logiciel sera fonctionnel, sur une base neuve : le code retiré ne sera pas réintégré tel quel.
 
-**Reprise du 21 octobre 2026 : version 0.5.1.** Moteur local embarqué, téléchargement guidé et dossier choisi, option dans l’installeur Windows, accès explicite au chat et aux paramètres, API externes avec clé sécurisée/consentement/test des outils : voir [la portée actuelle](ia-locale.md). Les descriptions du 25 septembre ci-dessous conservent l’historique du prototype ; les limites déjà levées ne décrivent pas cette version.
+Le logiciel livré ne contient donc plus aucun code d'IA, aucun moteur embarqué, aucun téléchargement de modèle et aucun appel à un fournisseur en ligne. Rien ne quitte l'ordinateur de l'utilisateur.
 
-### 12.1 Deux options, au choix de l'utilisateur (décision v0.4)
+### 12.1 Points à traiter en dernier
 
-L'assistant est le même dans les deux cas : mêmes connaissances métier, mêmes outils, même moteur de règles. Seul change le « cerveau » qui répond. Le réglage se fait dans **Préférences > Assistant IA**.
+1. **Une IA pour aider à la création et à la modification des schémas, et à l'utilisation de l'application.**
+2. **Une liaison à distance avec l'IA.** But recherché : être en rendez-vous technique à l'extérieur et, avec son téléphone, parler à l'IA, qui crée la base du schéma à distance sur le poste resté allumé, logiciel ouvert.
 
-| | Option A : IA locale | Option B : mon compte IA |
-|---|---|---|
-| Coût pour le projet | 0 € | 0 € |
-| Coût pour l'utilisateur | 0 € | Facturation à l'usage par son fournisseur. Gemini propose une offre gratuite limitée (à vérifier au moment du développement) |
-| Qualité | Correcte, limitée par la taille du modèle | La meilleure (grands modèles) |
-| Internet | Inutile | Nécessaire |
-| Confidentialité | Aucune donnée ne sort de l'ordinateur | Le schéma envoyé est traité par le fournisseur choisi, parfois hors UE. L'utilisateur doit donner son accord explicite |
-| Matériel | Ordinateur assez récent, plusieurs Go de disque et de mémoire | Aucun |
+### 12.2 Questions à trancher à la reprise
 
-**Point important sur les abonnements** : un abonnement grand public (Claude Pro ou Max, ChatGPT Plus, Gemini) **ne donne pas accès à l'API** qu'utilise une application tierce comme AV Diagram. L'utilisateur doit créer une **clé API** sur la console de son fournisseur, facturée séparément à la consommation. Anthropic et OpenAI l'indiquent dans leurs centres d'aide (voir 12.6). L'assistant pas à pas doit l'expliquer clairement, pour éviter toute mauvaise surprise.
+Ces questions ne sont pas des décisions. Elles découlent des deux points ci-dessus et devront être arbitrées par Hervé avant tout développement.
 
-### 12.2 Parcours de configuration guidé
+- La liaison à distance fait sortir des données du poste, ce que la règle actuelle interdit (`CLAUDE.md`, règle « Données »). Il faudra décider par où passe la liaison (réseau privé, relais, service tiers), qui héberge quoi, et ce qui transite : la voix, le texte de la demande, le projet.
+- Comment le téléphone s'identifie auprès du poste, et comment le poste refuse toute autre demande.
+- Où tourne le modèle : sur le poste, chez un fournisseur avec le compte de l'utilisateur, ou les deux. Aucun essai payant sans accord explicite.
+- Ce que l'IA a le droit de faire sans validation sur un poste sans personne devant l'écran. Dans la version retirée, toute proposition restait un brouillon à accepter ; avec une commande à distance, cette validation doit être repensée.
+- La saisie vocale : transcription sur le téléphone ou sur le poste.
 
-**Option A, IA locale (3 étapes)** :
+### 12.3 Acquis de la version retirée
 
-1. Choisir la taille du modèle. L'application propose une valeur adaptée à la mémoire détectée de l'ordinateur.
-2. Télécharger le modèle, avec une barre de progression et la taille affichée avant de commencer.
-3. Faire un test automatique, avec une question audiovisuelle simple. L'assistant est alors prêt.
+La version retirée a servi de prototype. Ses documents sont conservés dans [`docs/archives/ia-2026/`](archives/ia-2026/README.md) : cahier des charges détaillé, plan de l'assistant, fiches métier et procédures, cas d'évaluation, résultats des essais du modèle local, correctifs. Le code complet se retrouve dans le commit `fe6cc39` (version 0.5.40) ; la marche à suivre pour le consulter est dans ce même dossier.
 
-Variante pour les utilisateurs avancés : détecter un serveur local déjà installé, comme Ollama ou LM Studio, et s'y connecter.
-
-**Option B, mon compte IA (5 étapes)** :
-
-1. **Choisir le fournisseur** : Claude (Anthropic), ChatGPT (OpenAI), Gemini (Google), Mistral, ou « Autre (compatible OpenAI) ».
-2. **Créer la clé** : un bouton ouvre la bonne page de la console du fournisseur dans le navigateur. Une fiche illustrée, propre à chaque fournisseur, montre où cliquer. Elle rappelle que l'abonnement de chat ne suffit pas et qu'il faut activer la facturation API. Pour Gemini, elle signale l'offre gratuite et ses limites, y compris sur l'usage des données.
-3. **Coller la clé** : elle est vérifiée immédiatement (format attendu), puis stockée dans le **trousseau sécurisé du système** (Trousseau macOS, Gestionnaire d'identification Windows, Secret Service sous Linux), jamais en clair dans un fichier.
-4. **Tester la connexion** : l'application envoie une toute petite requête. Les messages d'erreur disent en clair ce qui ne va pas : clé invalide, facturation non activée, quota dépassé.
-5. **Choisir le modèle** : la liste vient du fournisseur, avec un modèle recommandé présélectionné. L'écran rappelle l'estimation des coûts et ce qui est envoyé au fournisseur, et l'utilisateur donne son accord.
-
-L'utilisateur peut à tout moment changer d'option, supprimer la clé ou désactiver l'assistant.
-
-### 12.3 Principe « dédié »
-
-Il est hors de portée d'entraîner un modèle de zéro. L'assistant s'appuie donc sur un modèle existant, rendu « dédié » par trois couches :
-
-| Couche | Rôle | Coût |
-|---|---|---|
-| 1. Connaissances métier (RAG) | Une base de connaissances rédigée et vérifiée pour le projet : fiches pédagogiques, glossaire, bonnes pratiques, bibliothèque, règles de compatibilité. L'assistant y cherche les passages pertinents et cite ses sources. | Gratuit, mais demande de la rédaction |
-| 2. Outils (appel de fonctions) | L'assistant agit sur le schéma **uniquement via les fonctions de l'application** : chercher dans la bibliothèque, poser un équipement, relier deux ports, lancer les vérifications. Il ne peut pas inventer un équipement ou une caractéristique. | Gratuit : ces fonctions existent déjà dans `src/model/` |
-| 3. Spécialisation du modèle (option A seulement, optionnel) | Un affinage de type LoRA sur un jeu d'exemples (synoptiques commentés, questions et réponses de formation). | Demande une carte graphique pendant l'entraînement. À évaluer plus tard |
-
-Chaque proposition passe par le **moteur de règles déterministe** (section 5.4), puis s'affiche en aperçu. L'utilisateur l'accepte ou la refuse.
-
-### 12.4 Fonctions visées
-
-- Guide pas à pas pour les débutants : « Tu as posé une console et une stagebox. Il te manque la liaison réseau entre les deux. Veux-tu que je la crée ? »
-- Génération d'un premier synoptique à partir d'une description (« concert, 24 entrées, façade et retours, stagebox Dante »), avec des équipements tirés de la bibliothèque.
-- Lecture d'une fiche technique (rider) importée, puis création du patch.
-- Revue de conception : oublis, absence de redondance, horloge maître manquante.
-- Réponses aux questions de cours (« Pourquoi une DI sur un clavier ? »), avec citation de la fiche pédagogique utilisée.
-
-### 12.5 Technique
-
-- **Une interface commune** (`AiProvider`) avec plusieurs adaptateurs : Anthropic (SDK officiel), OpenAI, Gemini, et « compatible OpenAI ». Ce dernier couvre Mistral, Ollama, LM Studio et le serveur llama.cpp. Les connaissances, les outils et les règles sont partagés par tous les adaptateurs.
-- **Appels réseau faits par la partie native** de l'application (Rust, via Tauri), avec une liste stricte d'adresses autorisées (uniquement le fournisseur choisi). La clé ne transite pas par l'interface web interne.
-- **IA locale** : llama.cpp (licence MIT), lancé comme processus local. Le modèle est au format GGUF et se télécharge à la demande ; il n'est pas inclus dans l'installateur. On choisira un modèle multilingue, capable d'appeler des fonctions, et sous une licence qui autorise la redistribution.
-- **Sans assistant**, l'application reste complète.
-
-### 12.6 Limites et sources
-
-- Un petit modèle local est moins performant qu'un grand modèle en ligne. C'est pour cela que les couches 1 et 2 et le moteur de règles sont essentiels : ils cadrent ce qu'il peut faire et vérifient ce qu'il produit.
-- La qualité de l'assistant dépend directement de la base de connaissances. Ta rédaction de fiches pédagogiques, prévue au lot 5, sert donc aussi à l'IA.
-- Les offres des fournisseurs (prix, offres gratuites, modèles) changent souvent. Elles seront revérifiées au moment du développement, et les fiches d'aide seront mises à jour.
-- Sources, consultées le 2026-09-24 :
-  - Anthropic, [abonnement Claude et API facturés séparément](https://support.claude.com/en/articles/9876003-i-have-a-paid-claude-subscription-pro-max-team-or-enterprise-plans-why-do-i-have-to-pay-separately-to-use-the-claude-api-and-console) ;
-  - OpenAI, [facturation ChatGPT et plateforme API](https://help.openai.com/en/articles/9039756-billing-settings-in-chatgpt-vs-platform) ;
-  - Google, [facturation de l'API Gemini](https://ai.google.dev/gemini-api/docs/billing).
-
-### 12.7 État de réalisation (2026-09-25)
-
-**Assistant IA en attente (décision d'Hervé Obejero, 2026-09-25)** : le développement est suspendu après un premier test de l'application Windows. Le code reste en place et désactivé par défaut. À reprendre : téléchargement de modèles intégré (catalogue vérifié : adresse, taille, empreinte SHA-256, licence), essais réels avec Ollama (qwen2.5:7b) et avec un compte en ligne.
-
-Fait :
-
-- **Partie native** (`src-tauri/src/ai.rs`) : seule partie de l'application qui parle au réseau. Adresses fixes pour Anthropic, OpenAI, Gemini (point d'accès compatible OpenAI) et Mistral. Une adresse saisie par l'utilisateur est acceptée seulement si elle est locale (localhost, 127.0.0.1), ou en HTTPS pour « compatible OpenAI ». Seuls trois chemins sont autorisés : discussion, messages et liste des modèles. Les redirections sont refusées. La clé est rangée dans le trousseau du système (crate keyring) et n'est jamais renvoyée à l'interface.
-- **Deux formats d'échange** (`src/ai/providers.ts`) : l'API Messages d'Anthropic, et l'API « chat completions » d'OpenAI. Le second couvre OpenAI, Gemini, Mistral, Ollama, LM Studio et llama-server.
-- **Outils** (`src/ai/tools.ts`) :
-  - lecture : chercher dans la bibliothèque, lire une fiche, lire le schéma, lire un équipement ;
-  - proposition : poser un équipement, relier deux ports ;
-  - vérification : lancer le moteur de règles.
-
-  Les propositions sont faites sur un brouillon. L'utilisateur l'applique (une seule étape d'annulation) ou le refuse. L'assistant ne peut ni supprimer ni modifier l'existant.
-- **Configuration guidée** : IA locale en 3 étapes (serveur local, modèle, test), compte IA en 5 étapes (fournisseur, création de la clé, clé, test de connexion, modèle et accord). L'accord sur l'envoi des données est obligatoire pour un compte en ligne.
-- **Aperçu sur le canevas** (2026-09-25) : les équipements et liaisons proposés s'affichent en pointillés sur le schéma, avec un bandeau Appliquer / Refuser. Ils ne peuvent être ni déplacés ni supprimés tant qu'ils ne sont pas appliqués. Si le schéma est modifié entre-temps, la proposition est écartée.
-- **Serveur local géré** (2026-09-25, `src-tauri/src/local.rs`) : AV Diagram lance llama-server avec un programme et un modèle .gguf choisis par l'utilisateur, sur 127.0.0.1 uniquement, avec `--jinja` (appel d'outils). Il attend la fin du chargement, relance le serveur avant une question s'il ne tourne plus, et l'arrête à la fermeture de l'application.
-- **Messages d'erreur clairs** : clé refusée, facturation non activée, quota, trop de requêtes, modèle introuvable, serveur local arrêté.
-
-Limites actuelles :
-
-- Le téléchargement d'un modèle depuis AV Diagram reste à faire. Il faut choisir un modèle (licence, taille, appel d'outils) et relever ses adresses et empreintes SHA-256 ; l'environnement de développement n'a pas accès à huggingface.co ni à github.com pour les vérifier.
-- Pas encore de base de connaissances (RAG) : l'assistant s'appuie sur la bibliothèque, le moteur de règles et quelques repères métier du prompt système. Elle dépend des fiches pédagogiques du lot 5.
-- La clé passe une fois par l'interface, au moment où l'utilisateur la colle ; ensuite, seule la partie native la lit.
-- Adresses des consoles et préfixes des clés relevés le 2026-09-25, à revérifier à chaque version.
-- Testé avec un faux fournisseur (tests automatiques et navigateur). Pas encore testé avec un vrai compte ni un vrai serveur local.
+Constats utiles pour la reprise, tirés de ces documents : un petit modèle local convient aux explications et aux vérifications, pas à la construction fiable d'un schéma complet ; l'IA ne doit jamais inventer une référence ni une prise, elle choisit dans la bibliothèque vérifiée ; toute modification du projet passe par les mêmes opérations que l'interface (`src/model/`), donc par les mêmes règles et la même annulation.
 
 ## 13. Interface et design
 
@@ -438,7 +360,6 @@ Critères de choix : 0 € de coût, outils libres, code lisible et maintenable 
 | Installateurs | GitHub Actions + tauri-action | Windows, macOS, Linux construits automatiquement |
 | Tests | Vitest + Playwright | Tests unitaires du modèle et des règles, tests de bout en bout de l'éditeur |
 | Application bureau | Tauri 2 + plugins dialog et fs | Binaire léger, fenêtres natives, aucun serveur |
-| Assistant IA (lot 6) | llama.cpp (MIT) + modèle ouvert GGUF téléchargé à la demande | Local, gratuit, hors ligne |
 | Backend (lot 4) | PocketBase + serveur Hocuspocus (Yjs), auto-hébergés sur un serveur d'un hébergeur européen | Retenu suite à la décision Q1. Supabase et les autres services américains sont écartés |
 
 Organisation du code, pour faciliter la reprise en vibe coding :
@@ -504,8 +425,9 @@ Le produit complet est l'objectif. Il est réalisé dans cet ordre, et chaque lo
 | 3 | Vues liées : rack (V4), plan (V3), réseau (V5), intercom (V6), synchro (V7), électrique (V8), calculs, matrice de routage | Codé en 0.4.0, voir les limites des budgets déclaratifs et de la matrice physique dans le manuel |
 | 4 | Cloud européen : comptes, rôles, collaboration temps réel, partage, versions | Reporté (pas de budget serveur) |
 | 5 | Mode formation : exercices, corrigés, comparaison, suivi, fiches pédagogiques | En attente pour V1 (20 octobre 2026) ; manuel complet livré |
-| 6 | Imports et exports avancés (DXF, draw.io, Visio, XLSX), assistant IA local (section 12) | DXF, XLSX/patch, draw.io codés ; Visio VSDX import partiel ; DWG via convertisseur local optionnel. Voir [les limites](echanges-0.4.2.md). Assistant IA toujours en attente |
+| 6 | Imports et exports avancés (DXF, draw.io, Visio, XLSX) | DXF, XLSX/patch, draw.io codés ; Visio VSDX import partiel ; DWG via convertisseur local optionnel. Voir [les limites](echanges-0.4.2.md) |
 | 7 | Signature des installateurs, portage tablette | En attente pour V1 (20 octobre 2026) |
+| 8 | Assistant IA et liaison à distance (section 12) | Reporté en fin de projet (16 décembre 2026). Prototype retiré en 0.5.41, archivé |
 | Continu | Bibliothèque de modèles réels vérifiés, à partir de `docs/bibliotheque-a-documenter.md`, en commençant par le son | Mécanisme de fiches et de validation prêt, fiches en attente des documents des constructeurs |
 
 ## 18. Décisions et questions ouvertes
@@ -522,7 +444,7 @@ Le produit complet est l'objectif. Il est réalisé dans cet ordre, et chaque lo
 | Q8 | Dépôt | https://github.com/Herve-obe/AV-DIAGRAM_Claude-Code |
 
 | Q1 (v0.3) | Données | Question reportée. Solution de repli : application locale uniquement, donc aucune donnée hébergée |
-| Q5 / Q10 | IA | Assistant dédié, à deux options : IA locale gratuite, ou compte IA personnel de l'utilisateur (section 12) |
+| Q5 / Q10 | IA | Retirée du logiciel le 16 décembre 2026 et reportée en fin de projet (section 12) |
 | Q6 (v0.3) | Plateforme | Application de bureau Windows, macOS et Linux uniquement, pas de version web |
 | Q11 | Bibliothèque | Commencer par le son (lot A) |
 

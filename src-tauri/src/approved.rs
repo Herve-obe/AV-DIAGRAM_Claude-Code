@@ -1,12 +1,12 @@
-// Programmes externes approuvés : llama-server (IA locale) et ODAFileConverter (import DWG).
-// L'interface ne fournit plus un chemin à lancer : elle demande à la partie native d'ouvrir elle-même la
+// Programmes externes approuvés. Un seul aujourd'hui : ODAFileConverter (import DWG).
+// L'interface ne fournit pas un chemin à lancer : elle demande à la partie native d'ouvrir elle-même la
 // fenêtre de sélection du système (`program_choose`). Le fichier choisi est validé, puis son chemin
 // canonique est mémorisé dans une liste d'approbation écrite uniquement par ce module (JSON dans
-// `app_local_data_dir`). `local_start` et `dwg_to_dxf` refusent tout chemin absent de cette liste
-// (code d'erreur `not-approved`) : une page ou un script de l'interface ne peut pas faire lancer un
-// exécutable que l'utilisateur n'a pas désigné dans la fenêtre du système.
-// Un chemin enregistré par une version précédente n'est pas dans la liste : l'interface demande alors de
-// choisir à nouveau le programme.
+// `app_local_data_dir`). `dwg_to_dxf` refuse tout chemin absent de cette liste (code d'erreur
+// `not-approved`) : une page ou un script de l'interface ne peut pas faire lancer un exécutable que
+// l'utilisateur n'a pas désigné dans la fenêtre du système.
+// Un chemin absent de la liste (autre poste, liste effacée) : l'interface demande de choisir à nouveau
+// le programme.
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -30,29 +30,22 @@ static WRITE: Mutex<()> = Mutex::new(());
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Kind {
-    LlamaServer,
     Oda,
 }
 
 impl Kind {
     fn id(self) -> &'static str {
-        match self { Kind::LlamaServer => "llama-server", Kind::Oda => "oda" }
+        match self { Kind::Oda => "oda" }
     }
 
     fn parse(id: &str) -> Option<Kind> {
-        [Kind::LlamaServer, Kind::Oda].into_iter().find(|k| k.id() == id)
+        [Kind::Oda].into_iter().find(|k| k.id() == id)
     }
 
     /// Valide le fichier choisi et renvoie son chemin canonique
     fn validate(self, path: &Path) -> Result<PathBuf, String> {
         match self {
             Kind::Oda => crate::dwg::checked_converter(path).map_err(|_| INVALID_PROGRAM.to_string()),
-            Kind::LlamaServer => {
-                if !path.is_absolute() { return Err(INVALID_PROGRAM.into()); }
-                let actual = path.canonicalize().map_err(|_| INVALID_PROGRAM.to_string())?;
-                crate::local::check_server_binary(&actual).map_err(|_| INVALID_PROGRAM.to_string())?;
-                Ok(actual)
-            }
         }
     }
 }
@@ -90,7 +83,8 @@ fn approve(file: &Path, kind: Kind, canonical: &Path) -> Result<(), String> {
     let _guard = WRITE.lock().unwrap_or_else(|e| e.into_inner());
     let mut programs = read_list(file);
     let entry = Entry { kind: kind.id().into(), path: key(canonical) };
-    programs.retain(|e| *e != entry);
+    // Les entrées d'un programme que l'application ne lance plus sont purgées au passage
+    programs.retain(|e| *e != entry && Kind::parse(&e.kind).is_some());
     programs.push(entry);
     // Au-delà du plafond, les approbations les plus anciennes de ce programme sont oubliées
     let same = programs.iter().filter(|e| e.kind == kind.id()).count();
@@ -141,7 +135,7 @@ fn choose_from(file: &Path, kind: Kind, picked: &Path) -> Result<String, String>
 }
 
 /// Ouvre la fenêtre de sélection du système, valide et approuve le programme choisi.
-/// `kind` : « llama-server » ou « oda ». Renvoie null si l'utilisateur annule.
+/// `kind` : « oda ». Renvoie null si l'utilisateur annule.
 #[tauri::command]
 pub async fn program_choose(app: tauri::AppHandle, kind: String, title: Option<String>) -> Result<Option<String>, String> {
     let kind = Kind::parse(&kind).ok_or("kind")?;
@@ -159,7 +153,7 @@ pub async fn program_choose(app: tauri::AppHandle, kind: String, title: Option<S
     .map_err(|_| "storage".to_string())?
 }
 
-/// Le chemin mémorisé par l'interface est-il encore approuvé ? (versions précédentes : non)
+/// Le chemin mémorisé par l'interface est-il encore approuvé ?
 #[tauri::command]
 pub fn program_is_approved(app: tauri::AppHandle, kind: String, path: String) -> bool {
     Kind::parse(&kind).is_some_and(|k| require(&app, k, &path).is_ok())
@@ -168,6 +162,8 @@ pub fn program_is_approved(app: tauri::AppHandle, kind: String, path: String) ->
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    const ODA: &str = if cfg!(windows) { "ODAFileConverter.exe" } else { "ODAFileConverter" };
 
     fn dossier(nom: &str) -> PathBuf {
         let d = std::env::temp_dir().join(format!("avd-approved-{nom}-{}-{:08x}", std::process::id(), rand::random::<u32>()));
@@ -181,44 +177,44 @@ mod tests {
         f
     }
 
-    const LLAMA: &str = if cfg!(windows) { "llama-server.exe" } else { "llama-server" };
-    const ODA: &str = if cfg!(windows) { "ODAFileConverter.exe" } else { "ODAFileConverter" };
-
     #[test]
     fn un_chemin_non_approuve_est_refuse() {
         let d = dossier("refus");
         let liste = d.join("liste.json");
-        let prog = faux_programme(&d, LLAMA);
-        assert_eq!(require_in(&liste, Kind::LlamaServer, &prog.to_string_lossy()).unwrap_err(), NOT_APPROVED);
+        let prog = faux_programme(&d, ODA);
+        assert_eq!(require_in(&liste, Kind::Oda, &prog.to_string_lossy()).unwrap_err(), NOT_APPROVED);
         // Un chemin relatif ou inexistant est refusé de la même façon
-        assert_eq!(require_in(&liste, Kind::LlamaServer, "llama-server").unwrap_err(), NOT_APPROVED);
-        assert_eq!(require_in(&liste, Kind::LlamaServer, &d.join("absent").to_string_lossy()).unwrap_err(), NOT_APPROVED);
+        assert_eq!(require_in(&liste, Kind::Oda, ODA).unwrap_err(), NOT_APPROVED);
+        assert_eq!(require_in(&liste, Kind::Oda, &d.join("absent").to_string_lossy()).unwrap_err(), NOT_APPROVED);
         fs::remove_dir_all(&d).ok();
     }
 
     #[test]
-    fn un_chemin_approuve_est_accepte_pour_son_programme_seulement() {
+    fn seul_le_fichier_choisi_est_approuve() {
         let d = dossier("accepte");
         let liste = d.join("liste.json");
-        let prog = faux_programme(&d, LLAMA);
-        let shown = choose_from(&liste, Kind::LlamaServer, &prog).unwrap();
-        assert_eq!(require_in(&liste, Kind::LlamaServer, &shown).unwrap(), prog);
-        // Approuvé comme llama-server : pas utilisable comme convertisseur
-        assert_eq!(require_in(&liste, Kind::Oda, &shown).unwrap_err(), NOT_APPROVED);
+        let prog = faux_programme(&d, ODA);
+        let shown = choose_from(&liste, Kind::Oda, &prog).unwrap();
+        assert_eq!(require_in(&liste, Kind::Oda, &shown).unwrap(), prog);
         // Un autre fichier du même dossier reste refusé
         let autre = faux_programme(&d, "autre");
-        assert_eq!(require_in(&liste, Kind::LlamaServer, &autre.to_string_lossy()).unwrap_err(), NOT_APPROVED);
+        assert_eq!(require_in(&liste, Kind::Oda, &autre.to_string_lossy()).unwrap_err(), NOT_APPROVED);
         fs::remove_dir_all(&d).ok();
     }
 
     #[test]
-    fn le_convertisseur_est_valide_et_approuve_comme_le_serveur() {
-        let d = dossier("oda");
+    fn une_approbation_ne_vaut_que_pour_son_programme() {
+        let d = dossier("autre-programme");
         let liste = d.join("liste.json");
-        assert_eq!(choose_from(&liste, Kind::Oda, &faux_programme(&d, "notepad")).unwrap_err(), INVALID_PROGRAM);
-        let oda = faux_programme(&d, ODA);
-        let shown = choose_from(&liste, Kind::Oda, &oda).unwrap();
-        assert!(require_in(&liste, Kind::Oda, &shown).is_ok());
+        let prog = faux_programme(&d, ODA);
+        // Entrée laissée par une version précédente pour un programme qui n'existe plus
+        let ancienne = List { version: 1, programs: vec![Entry { kind: "llama-server".into(), path: key(&prog) }] };
+        fs::write(&liste, serde_json::to_string(&ancienne).unwrap()).unwrap();
+        assert_eq!(require_in(&liste, Kind::Oda, &prog.to_string_lossy()).unwrap_err(), NOT_APPROVED);
+        // Elle disparaît à la première approbation suivante
+        choose_from(&liste, Kind::Oda, &prog).unwrap();
+        assert!(is_approved(&liste, Kind::Oda, &prog));
+        assert_eq!(read_list(&liste).len(), 1);
         fs::remove_dir_all(&d).ok();
     }
 
@@ -226,9 +222,9 @@ mod tests {
     fn un_fichier_qui_n_est_pas_le_bon_programme_n_est_pas_approuve() {
         let d = dossier("invalide");
         let liste = d.join("liste.json");
-        assert_eq!(choose_from(&liste, Kind::LlamaServer, &faux_programme(&d, "sh")).unwrap_err(), INVALID_PROGRAM);
-        assert_eq!(choose_from(&liste, Kind::LlamaServer, Path::new("llama-server")).unwrap_err(), INVALID_PROGRAM);
-        assert_eq!(choose_from(&liste, Kind::LlamaServer, &d.join(LLAMA)).unwrap_err(), INVALID_PROGRAM, "fichier absent");
+        assert_eq!(choose_from(&liste, Kind::Oda, &faux_programme(&d, "notepad")).unwrap_err(), INVALID_PROGRAM);
+        assert_eq!(choose_from(&liste, Kind::Oda, Path::new(ODA)).unwrap_err(), INVALID_PROGRAM);
+        assert_eq!(choose_from(&liste, Kind::Oda, &d.join(ODA)).unwrap_err(), INVALID_PROGRAM, "fichier absent");
         assert!(!liste.exists(), "rien n'est écrit pour un refus");
         fs::remove_dir_all(&d).ok();
     }
@@ -236,34 +232,36 @@ mod tests {
     #[test]
     fn la_liste_est_relue_apres_un_redemarrage() {
         let d = dossier("relecture");
+        let autre_dossier = dossier("relecture-autre");
         let liste = d.join("sous").join("liste.json");
-        let prog = faux_programme(&d, LLAMA);
-        choose_from(&liste, Kind::LlamaServer, &prog).unwrap();
+        let prog = faux_programme(&d, ODA);
+        choose_from(&liste, Kind::Oda, &prog).unwrap();
         // « Redémarrage » : aucun état en mémoire, seule la liste sur disque compte
-        assert!(is_approved(&liste, Kind::LlamaServer, &prog));
-        let dedoublee = faux_programme(&dossier("autre"), LLAMA);
-        choose_from(&liste, Kind::LlamaServer, &dedoublee).unwrap();
-        choose_from(&liste, Kind::LlamaServer, &prog).unwrap();
+        assert!(is_approved(&liste, Kind::Oda, &prog));
+        let second = faux_programme(&autre_dossier, ODA);
+        choose_from(&liste, Kind::Oda, &second).unwrap();
+        choose_from(&liste, Kind::Oda, &prog).unwrap();
         assert_eq!(read_list(&liste).len(), 2, "pas de doublon");
-        assert!(is_approved(&liste, Kind::LlamaServer, &prog) && is_approved(&liste, Kind::LlamaServer, &dedoublee));
+        assert!(is_approved(&liste, Kind::Oda, &prog) && is_approved(&liste, Kind::Oda, &second));
         fs::remove_dir_all(&d).ok();
+        fs::remove_dir_all(&autre_dossier).ok();
     }
 
     #[test]
     fn une_liste_corrompue_est_traitee_comme_vide_puis_remplacee() {
         let d = dossier("corrompu");
         let liste = d.join("liste.json");
-        let prog = faux_programme(&d, LLAMA);
+        let prog = faux_programme(&d, ODA);
         for contenu in ["", "pas du json", "{\"version\":1,\"programs\":42}", "[1,2,3]", "{\"version\":1}"] {
             fs::write(&liste, contenu).unwrap();
             assert!(read_list(&liste).is_empty(), "{contenu}");
-            assert!(!is_approved(&liste, Kind::LlamaServer, &prog));
+            assert!(!is_approved(&liste, Kind::Oda, &prog));
         }
         fs::write(&liste, vec![b'x'; MAX_LIST_BYTES as usize + 1]).unwrap();
         assert!(read_list(&liste).is_empty(), "liste démesurée ignorée");
         // Un nouveau choix répare le fichier
-        choose_from(&liste, Kind::LlamaServer, &prog).unwrap();
-        assert!(is_approved(&liste, Kind::LlamaServer, &prog));
+        choose_from(&liste, Kind::Oda, &prog).unwrap();
+        assert!(is_approved(&liste, Kind::Oda, &prog));
         fs::remove_dir_all(&d).ok();
     }
 
@@ -275,20 +273,21 @@ mod tests {
         for n in 0..MAX_PER_KIND + 3 {
             let dir = d.join(format!("v{n}"));
             fs::create_dir_all(&dir).unwrap();
-            let p = faux_programme(&dir, LLAMA);
-            choose_from(&liste, Kind::LlamaServer, &p).unwrap();
+            let p = faux_programme(&dir, ODA);
+            choose_from(&liste, Kind::Oda, &p).unwrap();
             premiers.get_or_insert(p);
         }
         assert_eq!(read_list(&liste).len(), MAX_PER_KIND);
-        assert!(!is_approved(&liste, Kind::LlamaServer, &premiers.unwrap()), "la plus ancienne est oubliée");
+        assert!(!is_approved(&liste, Kind::Oda, &premiers.unwrap()), "la plus ancienne est oubliée");
         fs::remove_dir_all(&d).ok();
     }
 
     #[test]
     fn programme_inconnu_et_prefixe_windows() {
         assert!(Kind::parse("sh").is_none());
+        assert!(Kind::parse("llama-server").is_none());
         assert_eq!(Kind::parse("oda"), Some(Kind::Oda));
-        assert_eq!(display(Path::new(r"\\?\C:\Outils\llama-server.exe")), r"C:\Outils\llama-server.exe");
+        assert_eq!(display(Path::new(r"\\?\C:\Outils\ODAFileConverter.exe")), r"C:\Outils\ODAFileConverter.exe");
         assert_eq!(display(Path::new(r"\\?\UNC\srv\partage\x.exe")), r"\\?\UNC\srv\partage\x.exe");
         assert_eq!(display(Path::new("/usr/bin/x")), "/usr/bin/x");
     }

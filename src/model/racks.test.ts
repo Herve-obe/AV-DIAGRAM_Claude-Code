@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { LIBRARY_BY_ID } from '../library/generic'
 import * as ops from './project'
-import { addRack, checkMount, RACK_HINT, rackHints, firstFreeU, invalidMounts, mountEquipment, rackUsage, removeRack, unmountedRackable, updateRack } from './racks'
+import { addRack, checkMount, RACK_HINT, rackHints, invalidMounts, mountEquipment, rackUsage, removeRack, unmountedRackable, updateRack } from './racks'
 import type { Project } from './types'
 
 /** Projet avec une baie de 10 U et deux équipements rackables (2 U et 1 U). */
@@ -65,11 +65,6 @@ describe('baies (vue V4)', () => {
     expect(updateRack(q, rack, { heightU: 0 })).toBe(q)
     expect(updateRack(q, rack, { depthMm: Infinity })).toBe(q)
     expect(rackUsage(updateRack(q, rack, { heightU: 8 }), rack).usedU).toBe(0)
-  })
-  it('trouve la première place libre depuis le haut', () => {
-    const { p, rack, a, b } = setup()
-    const p1 = mountEquipment(p, a, rack, 9).project
-    expect(firstFreeU(p1, b, rack)).toBe(8)
   })
   it('liste les équipements rackables non montés et les montages devenus invalides', () => {
     const { p, rack, a, b } = setup()

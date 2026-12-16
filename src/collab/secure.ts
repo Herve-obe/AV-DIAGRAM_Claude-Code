@@ -33,7 +33,7 @@ export interface SessionKeys {
 }
 
 /** Générateur propre au code : sans le code, aucune part échangée ne peut être exploitée. */
-export function generator(code: string) {
+function generator(code: string) {
   return ristretto255_hasher.deriveToCurve!(sha512(concatBytes(utf8ToBytes('AVD-CPace-G-v1'), utf8ToBytes(code))))
 }
 
@@ -55,7 +55,7 @@ export function deriveKeys(scalar: bigint, peerShare: Uint8Array, clientShare: U
 }
 
 /** Comparaison sans sortie anticipée */
-export function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
+function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
   if (a.length !== b.length) return false
   let diff = 0
   for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i]

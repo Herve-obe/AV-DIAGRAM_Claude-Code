@@ -1,6 +1,5 @@
 # Intégration continue : lint, types, tests et build à chaque push et pull request ; contrôles natifs,
 # installeur Windows et application macOS à chaque push. Un rouge ici signale un vrai défaut.
-# L'essai du modèle d'IA réel (long, dépendant de la machine) est dans local-ai.yml, hors contrôles bloquants.
 name: CI
 on:
   push:
@@ -57,8 +56,6 @@ jobs:
       - run: python -m pip install reportlab==4.4.9
       - run: python scripts/build-manual.py
       - run: npm run build
-      - name: Prepare verified local AI engine
-        run: python scripts/prepare-local-ai.py
       - run: cargo test --locked --manifest-path src-tauri/Cargo.toml --lib
       - name: Build Windows test installer
         if: github.event_name == 'push'
@@ -116,8 +113,6 @@ jobs:
       - run: python -m pip install reportlab==4.4.9
       - run: python scripts/build-manual.py
       - run: npm run build
-      - name: Prepare verified local AI engines
-        run: python3 scripts/prepare-local-ai.py
       - run: cargo test --locked --manifest-path src-tauri/Cargo.toml --lib
       - name: Build universal macOS test application
         run: npm run desktop:build -- --target universal-apple-darwin --bundles app --ci

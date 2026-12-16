@@ -3,6 +3,7 @@ import type { PortDef, Project } from '../model/types'
 import { portsToDisplay } from '../model/portDisplay'
 import { SIGNAL_FAMILIES, SIGNAL_STYLE } from '../model/signals'
 import { PRINT_COLORS } from '../model/printColors'
+import { multiplyMatrix, type Matrix } from '../model/geometry'
 
 type Point = { x: number; y: number }
 export interface DiagramShape { id: string; label: string; x: number; y: number; w: number; h: number; family?: string }
@@ -98,9 +99,7 @@ export function readDrawio(xml: string): DiagramPage[] {
 }
 
 const cell = (n: XmlNode | undefined, name: string, fallback = 0) => num(n && children(n, 'Cell').find(c => c.attrs.N === name)?.attrs.V, fallback)
-type Matrix = [number, number, number, number, number, number]
 const point = (m: Matrix, x: number, y: number) => ({ x: m[0] * x + m[2] * y + m[4], y: m[1] * x + m[3] * y + m[5] })
-const mul = (a: Matrix, b: Matrix): Matrix => [a[0]*b[0]+a[2]*b[1],a[1]*b[0]+a[3]*b[1],a[0]*b[2]+a[2]*b[3],a[1]*b[2]+a[3]*b[3],a[0]*b[4]+a[2]*b[5]+a[4],a[1]*b[4]+a[3]*b[5]+a[5]]
 function relationship(files: Map<string, string>, path: string, base: string): Map<string, string> {
   const out = new Map<string, string>(), xml = files.get(path); if (!xml) return out
   for (const r of children(parseXml(xml), 'Relationship')) {
@@ -139,7 +138,7 @@ export function readVisio(bytes: Uint8Array): DiagramPage[] {
         const w = cell(merged,'Width',1), h = cell(merged,'Height',.5), angle = cell(merged,'Angle'), sx = cell(merged,'FlipX') ? -1 : 1, sy = cell(merged,'FlipY') ? -1 : 1
         const local: Matrix = [Math.cos(angle)*sx,Math.sin(angle)*sx,-Math.sin(angle)*sy,Math.cos(angle)*sy,cell(merged,'PinX'),cell(merged,'PinY')]
         const offset = point(local,-cell(merged,'LocPinX',w/2),-cell(merged,'LocPinY',h/2)); local[4]=offset.x;local[5]=offset.y
-        const transform = mul(matrix,local), nested = child(shape,'Shapes')
+        const transform = multiplyMatrix(matrix,local), nested = child(shape,'Shapes')
         if (nested) { page.warnings.push('groups'); visit(nested,transform,def,id); continue }
         if (child(merged,'ForeignData')) page.warnings.push('images')
         if (children(merged,'Cell').some(c => c.attrs.F && !/^[-+\d.]+$/.test(c.attrs.F))) page.warnings.push('formulas')

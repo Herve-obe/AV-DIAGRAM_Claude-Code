@@ -4,18 +4,15 @@ import { useTranslation } from 'react-i18next'
 import { ReactFlowProvider, useReactFlow } from '@xyflow/react'
 import { Canvas } from './editor/Canvas'
 import { fitToPage } from './editor/PageGrid'
-import { useAi } from './store/aiStore'
 import type { SignalFamily } from './model/signals'
 import { onCommand, sendCommand, WINDOW_ROLE } from './store/windowSync'
 import { openDocument, saveCurrentProject } from './io/documentLifecycle'
 import { useProject } from './store/projectStore'
 import { useUi } from './store/uiStore'
-import { AiSetupDialog } from './ui/AiSetupDialog'
 import { ChatPanel } from './ui/ChatPanel'
 import { CollabBanner } from './ui/CollabBanner'
 import { CollabSessionBar } from './ui/CollabSessionBar'
 import { CollabDialog } from './ui/CollabDialog'
-import { AssistantPanel } from './ui/AssistantPanel'
 import { CommandPalette } from './ui/CommandPalette'
 import { Dock } from './ui/Dock'
 import { FilterBar } from './ui/FilterBar'
@@ -175,7 +172,6 @@ function PresentationBar() {
 export default function App() {
   const mode = useUi((s) => s.mode)
   const presenting = useUi((s) => s.presenting)
-  const assistant = useAi((s) => s.panelOpen)
   const view = useUi((s) => s.view)
   const sheetId = useUi(s => s.currentSheetId)
   const panels = useUi((s) => s.panels)
@@ -202,7 +198,7 @@ export default function App() {
               </>
             )}
           </main>
-          {!presenting && !detached && (assistant ? <AssistantPanel /> : <Inspector />)}
+          {!presenting && !detached && <Inspector />}
           {!presenting && <Splitter panel="library" />}
           {!presenting && !detached && <Splitter panel="inspector" />}
         </div>
@@ -223,7 +219,6 @@ export default function App() {
       <PatchImportDialog />
       <CatalogueImportDialog />
       <ExportPdfDialog />
-      <AiSetupDialog />
       <CollabDialog />
       <CollabBanner />
       <ChatPanel />

@@ -1,6 +1,24 @@
-# État d’avancement (mise à jour du 2026-11-06)
+# État d’avancement (mise à jour du 2026-12-16)
 
-## Situation actuelle — 0.5.40
+## Situation actuelle — 0.5.41
+
+Décision d'Hervé du 16 décembre 2026 : retirer l'assistant IA pour se concentrer sur le cœur du logiciel, et nettoyer l'ensemble du code. L'IA sera reprise en dernier, sur une base neuve (section 12 du cahier des charges).
+
+- **Sauvegarde avant retrait.** Le dernier état avec l'assistant est le commit `fe6cc39` (0.5.40), présent sur la branche de travail du dépôt. Rien n'est réécrit dans l'historique. Marche à suivre pour le consulter ou y revenir : [`docs/archives/ia-2026/README.md`](archives/ia-2026/README.md).
+- **Assistant IA retiré partout.** Interface (panneau de discussion, configuration, onglet des paramètres, bouton de la barre, aperçu des propositions), modèle (mise en page des propositions, génération de système), partie native (requêtes vers les fournisseurs, trousseau, moteur local, téléchargement de modèles), installeur Windows (page « Assistant IA »), scripts et workflow d'essai du modèle, chapitre du manuel, textes des deux langues. Trois dépendances natives disparaissent (`reqwest`, `url`, `keyring`) ; le fichier de verrouillage Cargo perd environ 650 lignes. Le logiciel ne fait plus aucune requête sortante.
+- **Ce qui servait aussi hors de l'IA est conservé.** La recherche de la bibliothèque (accents, espaces et ponctuation ignorés : « e609 » trouve « e 609 ») est maintenant dans `src/model/librarySearch.ts`, avec ses tests. L'ouverture d'un lien de source dans le navigateur est dans `src/io/external.ts`.
+- **Lien de source d'une fiche.** L'autorisation d'ouvrir un lien ne listait que les sites des fournisseurs d'IA : le lien « source » d'une fiche vérifiée ne s'ouvrait donc pas dans l'application installée. Elle couvre maintenant toute adresse `https://`, sur clic de l'utilisateur uniquement. Une source en `http://` (10 fiches) s'affiche en texte.
+- **Nettoyage général.** Code mort retiré : ancien contrôle des calques verrouillés de la collaboration (remplacé en 0.5.30 par les droits attribués par l'hôte, il n'était plus appelé que par ses tests), `firstFreeU`, `rescaleCad`, `pickDirectory`, `durationLabel`, `wrapWords`, six exports inutiles. Doublons fusionnés : forme compacte d'un texte (`compact` dans `src/model/text.ts`, trois copies), produit de matrices des imports DXF, PDF et Visio (`multiplyMatrix` dans `src/model/geometry.ts`, trois copies), grille du synoptique (`GRID` et `snapToGrid`, cinq copies), feuille d'un élément (`sheetOf`, neuf copies). Le générateur du manuel ne dépend plus du nombre de chapitres. Les entrées d'un programme disparu sont purgées de la liste des programmes approuvés.
+- **Manuel** : 21 chapitres, figures 1 et 2 refaites d'après l'interface actuelle.
+- **Cahier des charges** : section 12 réécrite. Deux points à traiter en dernier : une IA d'aide à la création, à la modification des schémas et à l'utilisation ; une liaison à distance pour dicter depuis un téléphone la base d'un schéma au poste resté allumé.
+
+Contrôles locaux : lint, types, 464 tests, construction de l'interface. Le Rust ne se compile pas dans l'environnement de la session : les modifications natives et l'installeur ne sont validés que par la CI.
+
+Ce qui reste sur un poste où l'IA avait été installée (rien n'est supprimé automatiquement) : le dossier des modèles téléchargés (2,5 à 9 Go, par défaut `%LOCALAPPDATA%\io.github.herveobe.avdiagram\local-ai`), une éventuelle clé d'API dans le gestionnaire d'identifiants du système (service `io.github.herveobe.avdiagram`), et le moteur dans le dossier d'installation si la mise à jour est faite sans désinstaller l'ancienne version.
+
+Non traité dans cette passe, à décider : plusieurs fichiers écrits en lignes très longues (`DeploymentViews.tsx`, `FloorPlanView.tsx`, `diagramExchange.ts`, `CadImportDialog.tsx`) gagneraient à être reformatés, ce qui demande un formateur automatique appliqué dans un commit à part ; les trois plus gros composants (`Inspector.tsx`, `Canvas.tsx`, `Dock.tsx`) n'ont pas été découpés.
+
+## Version 0.5.40
 
 Deux demandes d'Hervé du 16 décembre 2026, après essai.
 

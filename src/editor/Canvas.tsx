@@ -11,6 +11,7 @@ import { EmptyCanvasHint } from '../ui/BeginnerGuide'
 import { arrangeSelection } from '../ui/arrangeActions'
 import { onCommand } from '../store/windowSync'
 import type { ArrangeAction } from '../model/arrange'
+import { GRID, snapToGrid } from '../model/geometry'
 import {
   Background,
   BackgroundVariant,
@@ -27,12 +28,11 @@ import {
 } from '@xyflow/react'
 import { getTemplate } from '../store/libraryStore'
 import { groupInterface, groupNodeId, isGroupNodeId, isInside, placeOnView, sheetIdOfGroupNode } from '../model/groups'
-import { DEFAULT_SHEET_ID, sheetName } from '../model/project'
+import { DEFAULT_SHEET_ID, sheetName, sheetOf } from '../model/project'
 import { familiesCompatible, SIGNAL_FAMILIES, SIGNAL_STYLE } from '../model/signals'
 import type { Equipment, Link, Project } from '../model/types'
 import { checkLink } from '../model/rules'
 import { crossLayerHints, primaryLayer, layerOfSignal } from '../model/layers'
-import { useAi } from '../store/aiStore'
 import { useProject } from '../store/projectStore'
 import { useIssues, worstByLink } from '../store/useIssues'
 import { useUi } from '../store/uiStore'
@@ -42,24 +42,6 @@ import { GroupNode, type GroupFlowNode } from './GroupNode'
 import { EquipmentNode, type EquipmentFlowNode } from './EquipmentNode'
 import { EdgeRouter } from './EdgeRouter'
 import { SignalEdge, type SignalEdgeData, type SignalFlowEdge } from './SignalEdge'
-
-/** Bandeau d'aperçu : la proposition de l'assistant s'applique ou se refuse aussi depuis le canevas. */
-function ProposalBanner({ equipment, links, sheetId }: { equipment: number; links: number; sheetId: string }) {
-  const { t } = useTranslation()
-  const currentSheetId = useUi((s) => s.currentSheetId)
-  const proposal = useAi((s) => s.proposal)
-  const busy = useAi((s) => s.busy)
-  const layout = proposal?.layout
-  return (
-    <div className="proposal-banner" role="status">
-      <span className="proposal-dot" />
-      <span>{t(proposal?.rearrangedEquipment?.length ? 'ai.layout.preview' : 'ai.preview', { equipment: proposal?.rearrangedEquipment?.length ?? equipment, links })}</span>
-      {sheetId !== currentSheetId && <button className="btn btn-ghost" onClick={() => useUi.getState().setSheet(sheetId)}>{t('ai.showSheet')}</button>}
-      <button className="btn btn-ghost" onClick={() => useAi.getState().discardProposal()}>{t('ai.discard')}</button>
-      <button className="btn btn-primary" disabled={busy || (layout && !layout.choices[layout.selected].valid)} onClick={() => useAi.getState().applyProposal()}>{t('ai.apply')}</button>
-    </div>
-  )
-}
 
 export const DND_MIME = 'application/x-avd-template'
 
@@ -74,7 +56,7 @@ type PortRef = { equipmentId: string; portId: string }
 function endpointOnView(project: Project, ref: PortRef, viewId: string): { node: string; handle: string } | null {
   const eq = project.equipment[ref.equipmentId]
   if (!eq) return null
-  const place = placeOnView(project, eq.sheetId ?? DEFAULT_SHEET_ID, viewId)
+  const place = placeOnView(project, sheetOf(eq), viewId)
   if (!place) return null
   if (place.kind === 'self') return { node: eq.id, handle: ref.portId }
   return { node: groupNodeId(place.groupId), handle: `${eq.id}:${ref.portId}` }
@@ -100,21 +82,15 @@ function keepData<T>(previous: unknown, next: T): T {
 }
 
 export function Canvas() {
-  const stored = useProject((s) => s.project)
-  // Proposition de l'assistant en attente : le canevas montre le brouillon, ajouts en pointillés
-  const proposal = useAi((s) => s.proposal)
-  const preview = proposal && proposal.base === stored ? proposal : null
-  const project = preview?.project ?? stored
-  const proposedEq = useMemo(() => new Set([...(preview?.addedEquipment ?? []), ...(preview?.rearrangedEquipment ?? [])]), [preview])
-  const proposedLinks = useMemo(() => new Set(preview?.addedLinks ?? []), [preview])
+  const project = useProject((s) => s.project)
   const { moveEquipment, moveAnnotation, moveGroup, beginGesture, connect, remove, addEquipment } = useProject.getState()
   const { selectedEquipment, selectedLinks, hiddenSignals, mode, focusRequest, select, currentSheetId, presenting, linkView, autoRoute, layer } = useUi(useShallow((s) => ({
     selectedEquipment: s.selectedEquipment, selectedLinks: s.selectedLinks, hiddenSignals: s.hiddenSignals, mode: s.mode, focusRequest: s.focusRequest,
     select: s.select, currentSheetId: s.currentSheetId, presenting: s.presenting, linkView: s.linkView, autoRoute: s.autoRoute, layer: s.layer,
   })))
   const { t } = useTranslation()
-  // Alertes du projet affiché (brouillon de l'assistant compris), calculées une fois par version
-  const issues = useIssues(project)
+  // Alertes du projet affiché, calculées une fois par version
+  const issues = useIssues()
   // Rappels inter-calques en attente, par équipement (ports d'un autre domaine non reliés)
   // Session de collaboration : blocs sélectionnés par les autres participants
   const participants = useCollab((s) => s.participants)
@@ -166,7 +142,7 @@ export function Canvas() {
         position: sh.groupPosition ?? { x: 0, y: 0 },
         data: {
           name: sh.name,
-          count: Object.values(project.equipment).filter((e) => isInside(project, e.sheetId ?? DEFAULT_SHEET_ID, sh.id)).length,
+          count: Object.values(project.equipment).filter((e) => isInside(project, sheetOf(e), sh.id)).length,
           ports: groupInterface(project, sh.id),
           offPage: offPage.get(groupNodeId(sh.id)) ?? {},
         },
@@ -182,9 +158,8 @@ export function Canvas() {
           id: a.id,
           type: 'annotation',
           position: a.position,
-          data: keepData(previous.get(a.id), { annotation: a, readOnly: presenting || !!preview }),
-          draggable: !presenting && !preview,
-          deletable: !preview,
+          data: keepData(previous.get(a.id), { annotation: a, readOnly: presenting }),
+          draggable: !presenting,
           measured: measured.get(a.id),
           zIndex: a.kind === 'frame' ? -1 : 1,
           // Cadre : saisi par son onglet de titre ou ses bords (l'intérieur laisse passer la souris)
@@ -214,20 +189,16 @@ export function Canvas() {
           // Calque actif : seuls les équipements de ce domaine (ou qui en ont des ports) restent visibles
           hidden: !editing.visible(eq, layer),
           measured: measured.get(eq.id),
-          // Un équipement proposé n'existe pas encore dans le projet : ni déplaçable, ni supprimable
           // Équipement d'un calque réservé par quelqu'un d'autre : ni déplaçable, ni supprimable
           draggable: editing.equipment(eq),
           deletable: editing.equipment(eq),
           connectable: eq.ports.some(p => editing.connectable(eq, p)),
-          ...(proposedEq.has(eq.id)
-            ? { className: 'is-proposed', draggable: false, selectable: false, deletable: false, connectable: false }
-            : {}),
         }))
       const groupsWithSize = groupNodes.map((g) => ({ ...g, data: keepData(previous.get(g.id), g.data), measured: measured.get(g.id) }))
       // Les cadres d'abord (dessous), puis les équipements et les groupes, puis les notes
       return [...frames, ...equipment, ...groupsWithSize, ...notes]
     })
-  }, [project, mode, currentSheetId, presenting, preview, proposedEq, layer, hintsByEq, presenceByEq, lockOf, editing])
+  }, [project, mode, currentSheetId, presenting, layer, hintsByEq, presenceByEq, lockOf, editing])
 
   // Sélection appliquée au rendu, comme pour les liaisons, plutôt que par l'effet ci-dessus (un rendu
   // plus tard) : blocs et liaisons montrent toujours la même sélection que le store.
@@ -299,8 +270,7 @@ export function Canvas() {
         targetHandle: b.handle,
         selected: selectedLinks.includes(l.id),
         hidden: hiddenSignals.includes(signal) || !linkInView(l, signal),
-        data: { signal, label: via(l), severity: worst.get(l.id), showLabel: mode === 'expert' || presenting || proposedLinks.has(l.id), bendX: l.bendX, bendY: l.bendY },
-        ...(proposedLinks.has(l.id) ? { className: 'is-proposed', selectable: false, deletable: false } : {}),
+        data: { signal, label: via(l), severity: worst.get(l.id), showLabel: mode === 'expert' || presenting, bendX: l.bendX, bendY: l.bendY },
       }]
     })
     for (const e of bundles.values()) {
@@ -313,7 +283,7 @@ export function Canvas() {
     const all = [...flows, ...bundles.values()].map((e) => ({ ...e, data: keepData(edgeData.current.get(e.id), e.data) }))
     edgeData.current = new Map(all.map((e) => [e.id, e.data!]))
     return all
-  }, [project, issues, selectedLinks, hiddenSignals, mode, currentSheetId, presenting, linkView, proposedLinks, layer, editing])
+  }, [project, issues, selectedLinks, hiddenSignals, mode, currentSheetId, presenting, linkView, layer, editing])
 
   // La sélection ne revient au store que par les changements « select » que React Flow émet sur un geste
   // (clic, cadre de sélection, Échap, clic dans le vide). onSelectionChange n'est pas utilisé : il
@@ -429,7 +399,7 @@ export function Canvas() {
     const inNodes = new Set<string>()
     for (const el of document.querySelectorAll<HTMLElement>('.react-flow__node')) {
       const id = el.dataset.id
-      if (!id || el.style.visibility === 'hidden' || el.classList.contains('is-proposed')) continue
+      if (!id || el.style.visibility === 'hidden') continue
       const r = el.getBoundingClientRect()
       if (r.width && r.left >= box.x1 && r.right <= box.x2 && r.top >= box.y1 && r.bottom <= box.y2) inNodes.add(id)
     }
@@ -459,7 +429,7 @@ export function Canvas() {
       const tpl = getTemplate(ev.dataTransfer.getData(DND_MIME))
       if (!tpl || useUi.getState().presenting) return
       const pos = rf.screenToFlowPosition({ x: ev.clientX, y: ev.clientY })
-      const id = addEquipment(tpl, { x: Math.round(pos.x / 10) * 10, y: Math.round(pos.y / 10) * 10 }, useUi.getState().currentSheetId)
+      const id = addEquipment(tpl, { x: snapToGrid(pos.x), y: snapToGrid(pos.y) }, useUi.getState().currentSheetId)
       select([id], [])
     },
     [rf, addEquipment, select],
@@ -532,15 +502,6 @@ export function Canvas() {
     } else fit()
   }, [focusRequest, rf])
 
-  // Nouvelle proposition : on recadre pour que les ajouts soient visibles
-  const proposedCount = (preview?.addedEquipment.length ?? 0) + (preview?.rearrangedEquipment?.length ?? 0)
-  const proposedProject = preview?.project
-  useEffect(() => {
-    if (!proposedCount) return
-    const id = setTimeout(() => rf.fitView({ duration: 300, padding: 0.15, maxZoom: 1 }), 60)
-    return () => clearTimeout(id)
-  }, [proposedCount, proposedProject, rf])
-
   return (
     <div className="canvas" onPointerDownCapture={onPointerDownCapture} onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'copy' }} onDrop={onDrop}>
       <ReactFlow<CanvasNode, SignalFlowEdge>
@@ -582,7 +543,7 @@ export function Canvas() {
         connectionMode={ConnectionMode.Loose}
         multiSelectionKeyCode={['Shift', 'Meta', 'Control']}
         snapToGrid
-        snapGrid={[10, 10]}
+        snapGrid={[GRID, GRID]}
         defaultViewport={savedViewport}
         onMoveEnd={(_event, viewport) => {
           if (!restoringViewport.current && !presenting) rememberCanvasViewport(project.id, currentSheetId, viewport)
@@ -622,9 +583,6 @@ export function Canvas() {
       {connecting && <style>{connecting}</style>}
       <EmptyCanvasHint />
       {menu && <CanvasMenu at={menu} onClose={closeMenu} onSelectAll={selectAll} />}
-      {preview && !presenting && (
-        <ProposalBanner equipment={preview.addedEquipment.length} links={preview.addedLinks.length} sheetId={preview.sheetId} />
-      )}
     </div>
   )
 }

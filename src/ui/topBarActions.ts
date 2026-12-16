@@ -32,7 +32,6 @@ export const TOP_ACTIONS = [
   { id: 'lang', label: 'palette.toggleLang', icon: 'monitor', menu: 'view' },
   { id: 'collab', label: 'collab.title', icon: 'users', menu: 'tools' },
   { id: 'chat', label: 'collab.chat.title', icon: 'chat', menu: 'tools' },
-  { id: 'aiSetup', label: 'ai.configure', icon: 'assistant', menu: 'tools' },
   { id: 'settings', label: 'settings.title', icon: 'settings', menu: 'tools' },
   { id: 'toolbar', label: 'toolbar.customize', icon: 'settings', menu: 'tools' },
   { id: 'manual', label: 'manual.title', icon: 'bookmark', menu: 'help' },

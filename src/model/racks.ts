@@ -107,15 +107,6 @@ export function unmountEquipment(project: Project, eqId: string): Project {
   return touch({ ...project, equipment: { ...project.equipment, [eqId]: withoutMount(eq) } })
 }
 
-/** Première position libre, en partant du haut de la baie (null si l'équipement ne tient pas). */
-export function firstFreeU(project: Project, eqId: string, rackId: string, face: RackFace = 'front'): number | null {
-  const rack = project.racks?.[rackId]
-  const eq = project.equipment[eqId]
-  if (!rack || !eq) return null
-  for (let u = rack.heightU - heightOf(eq) + 1; u >= 1; u--) if (!checkMount(project, eqId, rackId, u, face)) return u
-  return null
-}
-
 export interface RackUsage {
   /** Unités occupées (une unité occupée à l'avant ou à l'arrière compte une fois) */
   usedU: number

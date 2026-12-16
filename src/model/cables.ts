@@ -82,7 +82,7 @@ export function isCustomCable(v: unknown): v is CustomCable {
 }
 
 /** Désignation affichée d'un câble sur mesure : son nom, sinon ses deux connecteurs. */
-export const customCableLabel = (c: CustomCable): string => c.label || `${connectorLabel(c.ends[0])} / ${connectorLabel(c.ends[1])}`
+const customCableLabel = (c: CustomCable): string => c.label || `${connectorLabel(c.ends[0])} / ${connectorLabel(c.ends[1])}`
 
 /**
  * Câble d'une liaison : celui du catalogue, ou le câble sur mesure décrit sur la liaison.

@@ -5,7 +5,7 @@ import { catalogueColumns, catalogueCsv, catalogueEntries, catalogueTemplate } f
 import { companyAlerts } from './company'
 import { validateTemplate } from './validateTemplate'
 
-describe('parc entreprise partagé par les contrôles manuels et IA', () => {
+describe('contrôle du projet contre le parc de l’entreprise', () => {
   const company = { ...GENERIC_LIBRARY.find(t => t.id === 'gen-mic-dyn')!, id: 'user-mic', status: 'user' as const, companyQuantity: 1 }
   it('garde les doublons de modèles distincts et signale dépassement et disponibilité inconnue', () => {
     let project = ops.createProject('Parc')

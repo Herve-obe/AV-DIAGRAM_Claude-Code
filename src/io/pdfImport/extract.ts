@@ -2,6 +2,7 @@
 // PDF dans le repère de la page (origine en haut à gauche, y vers le bas). L'interprétation (blocs,
 // ports, liaisons) est faite ensuite par interpret.ts, sans dépendre de pdf.js.
 import type * as PdfJs from 'pdfjs-dist'
+import { multiplyMatrix, type Matrix } from '../../model/geometry'
 
 export interface PdfText {
   str: string
@@ -41,16 +42,7 @@ export interface PdfPage {
   images: number
 }
 
-type Matrix = [number, number, number, number, number, number]
 
-const mul = (m: Matrix, n: Matrix): Matrix => [
-  m[0] * n[0] + m[2] * n[1],
-  m[1] * n[0] + m[3] * n[1],
-  m[0] * n[2] + m[2] * n[3],
-  m[1] * n[2] + m[3] * n[3],
-  m[0] * n[4] + m[2] * n[5] + m[4],
-  m[1] * n[4] + m[3] * n[5] + m[5],
-]
 const apply = (m: Matrix, x: number, y: number): [number, number] => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]]
 
 function hex(args: unknown): string {
@@ -85,7 +77,7 @@ async function extractPage(pdfjs: typeof PdfJs, page: PdfJs.PDFPageProxy, index:
   const tc = await page.getTextContent()
   for (const it of tc.items) {
     if (!('str' in it) || !it.str.trim()) continue
-    const m = mul(base, it.transform as Matrix)
+    const m = multiplyMatrix(base, it.transform as Matrix)
     const h = Math.hypot(m[2], m[3]) || it.height
     out.texts.push({ str: it.str.replace(/\s+/g, ' ').trim(), x: m[4], y: m[5] - h, w: it.width * Math.hypot(base[0], base[1]), h })
   }
@@ -99,9 +91,9 @@ async function extractPage(pdfjs: typeof PdfJs, page: PdfJs.PDFPageProxy, index:
   const stack: { ctm: Matrix; stroke: string; fill: string; lineWidth: number }[] = []
   let pending: { rects: [number, number][][]; subpaths: { pts: [number, number][]; closed: boolean }[] } | null = null
 
-  const dev = (x: number, y: number) => apply(mul(base, ctm), x, y)
+  const dev = (x: number, y: number) => apply(multiplyMatrix(base, ctm), x, y)
   const scale = () => {
-    const m = mul(base, ctm)
+    const m = multiplyMatrix(base, ctm)
     return Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2])) || 1
   }
 
@@ -144,11 +136,11 @@ async function extractPage(pdfjs: typeof PdfJs, page: PdfJs.PDFPageProxy, index:
         break
       }
       case OPS.transform:
-        ctm = mul(ctm, args as unknown as Matrix)
+        ctm = multiplyMatrix(ctm, args as unknown as Matrix)
         break
       case OPS.paintFormXObjectBegin:
         stack.push({ ctm, stroke, fill, lineWidth })
-        if (Array.isArray(args[0])) ctm = mul(ctm, args[0] as Matrix)
+        if (Array.isArray(args[0])) ctm = multiplyMatrix(ctm, args[0] as Matrix)
         break
       case OPS.paintFormXObjectEnd: {
         const s = stack.pop()

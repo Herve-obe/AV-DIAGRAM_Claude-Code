@@ -1,7 +1,7 @@
 // Alignement et répartition des blocs sélectionnés (comme dans les logiciels de dessin).
 // Module pur : rectangles en entrée, nouvelles positions (coin haut gauche) en sortie.
 
-import type { Rect } from './geometry'
+import { snapToGrid, type Rect } from './geometry'
 
 export interface Box extends Rect {
   id: string
@@ -16,7 +16,6 @@ export type ArrangeAction =
 /** Écart entre blocs pour « en colonne » et « en ligne », en px du schéma */
 export const STACK_GAP = 30
 
-const snap = (v: number) => Math.round(v / 10) * 10
 
 /**
  * Nouvelles positions :
@@ -32,7 +31,7 @@ export function arrange(boxes: Box[], action: ArrangeAction): Map<string, { x: n
   const maxX = Math.max(...boxes.map((b) => b.x + b.w))
   const minY = Math.min(...boxes.map((b) => b.y))
   const maxY = Math.max(...boxes.map((b) => b.y + b.h))
-  const set = (b: Box, x: number, y: number) => out.set(b.id, { x: snap(x), y: snap(y) })
+  const set = (b: Box, x: number, y: number) => out.set(b.id, { x: snapToGrid(x), y: snapToGrid(y) })
   switch (action) {
     case 'left': for (const b of boxes) set(b, minX, b.y); break
     case 'right': for (const b of boxes) set(b, maxX - b.w, b.y); break

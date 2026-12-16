@@ -1,17 +1,13 @@
-// Application bureau : fenêtre native + dialogues système (ouvrir, enregistrer) et accès aux fichiers
-// choisis par l'utilisateur. Accès réseau : l'assistant IA (module ai), désactivé par défaut et limité au
-// fournisseur choisi ; la session de collaboration (module collab), ouverte seulement à la demande, sur
-// le réseau local.
-mod ai;
-mod collab;
-mod secure;
-mod discovery;
-mod pdfsec;
-mod local;
-mod local_models;
-mod dwg;
-mod atomic;
+// Application bureau : fenêtre native, dialogues système (ouvrir, enregistrer) et accès aux fichiers
+// choisis par l'utilisateur. Seul accès réseau : la session de collaboration (module collab), ouverte
+// à la demande et limitée au réseau local.
 mod approved;
+mod atomic;
+mod collab;
+mod discovery;
+mod dwg;
+mod pdfsec;
+mod secure;
 
 /// Délai au bout duquel la fenêtre principale est affichée d'office si l'interface ne l'a pas fait
 const STARTUP_SHOW_DELAY_SECS: u64 = 8;
@@ -24,9 +20,6 @@ pub fn run() {
         // Dossier d'enregistrement choisi dans les Paramètres : l'autorisation d'y écrire survit au redémarrage
         .plugin(tauri_plugin_persisted_scope::init())
         .plugin(tauri_plugin_opener::init())
-        .manage(local::LocalServer::default())
-        .manage(local_models::Downloads::default())
-        .manage(local_models::InstallerSetup(std::sync::Mutex::new(local_models::installer_request(std::env::args_os().skip(1)))))
         .manage(collab::CollabServer::default())
         .manage(dwg::DwgConverter::default())
         .setup(|app| {
@@ -43,20 +36,6 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-            ai::ai_request,
-            ai::ai_key_set,
-            ai::ai_key_delete,
-            ai::ai_key_present,
-            local::local_start,
-            local::local_builtin_start,
-            local::local_stop,
-            local::local_status,
-            local_models::local_model_catalog,
-            local_models::local_model_download,
-            local_models::local_model_cancel,
-            local_models::local_model_progress,
-            local_models::local_model_directory_set,
-            local_models::local_ai_setup_request,
             collab::collab_host_start,
             collab::collab_host_stop,
             collab::collab_host_status,
@@ -73,11 +52,9 @@ pub fn run() {
         .build(tauri::generate_context!())
         .expect("erreur au lancement d'AV Diagram")
         .run(|app, event| {
-            // Le serveur d'IA locale ne survit pas à l'application
+            // Rien de ce que l'application a lancé ne lui survit
             if let tauri::RunEvent::Exit = event {
                 use tauri::Manager;
-                app.state::<local::LocalServer>().stop();
-                app.state::<local_models::Downloads>().stop();
                 app.state::<dwg::DwgConverter>().stop();
                 // Fermeture de l'application : session interrompue, pas terminée (un poste de secours peut
                 // prendre le relais, la session reprend au retour de l'hôte)
