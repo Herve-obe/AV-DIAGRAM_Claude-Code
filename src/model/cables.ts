@@ -1,8 +1,8 @@
 // Catalogue de câbles et d'adaptateurs du parc. Un câble relie deux familles de connecteurs :
 // choisi sur une liaison, il lève l'alerte « adaptateur nécessaire » quand ses deux extrémités
 // s'accouplent aux ports reliés. Le genre (mâle / femelle) n'est pas modélisé.
-import { connectorsMate } from './connectors'
-import type { Link, Project } from './types'
+import { connectorLabel, connectorsMate } from './connectors'
+import type { CustomCable, Link, Project } from './types'
 
 export interface CableType {
   id: string
@@ -21,6 +21,8 @@ export interface CableType {
   xlrGender?: 'male' | 'female'
   /** Multipaire de liaison longue (plusieurs liaisons, une paire chacune) : se choisit dans l'onglet Multipaires */
   multicore?: boolean
+  /** Câble sur mesure décrit sur la liaison, absent du catalogue */
+  custom?: boolean
 }
 
 // Sources : liste du parc matériel fournie le 2026-09-24 ; références Sennheiser d'après les notices
@@ -63,6 +65,34 @@ export function getCable(id?: string): CableType | undefined {
   return id ? BY_ID.get(id) : undefined
 }
 
+/** Identifiant porté par le câble sur mesure d'une liaison (il n'existe pas dans le catalogue). */
+export const CUSTOM_CABLE_ID = 'custom'
+const TEXT_MAX = 120
+
+/** Câble sur mesure prêt à enregistrer : désignation rognée, deux connecteurs. */
+export function customCable(label: string, ends: [string, string]): CustomCable {
+  return { label: label.trim().slice(0, TEXT_MAX), ends: [ends[0], ends[1]] }
+}
+
+export function isCustomCable(v: unknown): v is CustomCable {
+  if (!v || typeof v !== 'object') return false
+  const c = v as Record<string, unknown>
+  return typeof c.label === 'string' && c.label.length <= TEXT_MAX
+    && Array.isArray(c.ends) && c.ends.length === 2 && c.ends.every((e) => typeof e === 'string' && e.length > 0 && e.length <= 64)
+}
+
+/** Désignation affichée d'un câble sur mesure : son nom, sinon ses deux connecteurs. */
+export const customCableLabel = (c: CustomCable): string => c.label || `${connectorLabel(c.ends[0])} / ${connectorLabel(c.ends[1])}`
+
+/**
+ * Câble d'une liaison : celui du catalogue, ou le câble sur mesure décrit sur la liaison.
+ * Les contrôles et les listes le traitent comme un câble du catalogue.
+ */
+export function linkCable(link: Pick<Link, 'cableTypeId' | 'customCable'>): CableType | undefined {
+  if (link.customCable) return { id: CUSTOM_CABLE_ID, label: customCableLabel(link.customCable), ends: link.customCable.ends, custom: true, adapter: !connectorsMate(link.customCable.ends[0], link.customCable.ends[1]) }
+  return getCable(link.cableTypeId)
+}
+
 /** Vrai si le câble relie les deux connecteurs, dans un sens ou dans l'autre. */
 export function cableFits(cable: CableType, a: string, b: string): boolean {
   const [x, y] = cable.ends
@@ -98,6 +128,8 @@ export interface CableBomLine {
   key: string
   /** Libellé du câble, ou paire de connecteurs si aucun câble n'est choisi */
   cableId?: string
+  /** Désignation d'un câble sur mesure (cableId vaut alors CUSTOM_CABLE_ID) */
+  customLabel?: string
   connectors?: [string, string]
   /** Nombre de paires, pour une ligne de multipaire */
   multicorePairs?: number
@@ -120,7 +152,7 @@ export function buildCableBom(project: Project, connectorOf: (l: Link) => [strin
     // Une liaison qui emprunte un multipaire ne demande pas de câble séparé
     if (l.multicoreId && project.multicores?.[l.multicoreId]) continue
     const pair = connectorOf(l)
-    const cable = getCable(l.cableTypeId)
+    const cable = linkCable(l)
     if (cable?.pairs && cable.pairs > 1 && cable.ends[0] !== cable.ends[1] && pair) {
       const end = connectorsMate(pair[0], cable.ends[0]) ? l.source : l.target
       const key = `f:${cable.id}|${l.lengthM ?? ''}|${end.equipmentId}/${end.portId}`
@@ -128,11 +160,12 @@ export function buildCableBom(project: Project, connectorOf: (l: Link) => [strin
       fanouts.set(key, n)
       if ((n - 1) % cable.pairs !== 0) continue
     }
-    const base = cable ? `c:${cable.id}` : pair ? `p:${[...pair].sort().join('/')}` : 'p:?'
+    // Câbles sur mesure : regroupés par désignation et par connecteurs, sans tenir compte du sens
+    const base = cable?.custom ? `x:${cable.label}:${[...cable.ends].sort().join('/')}` : cable ? `c:${cable.id}` : pair ? `p:${[...pair].sort().join('/')}` : 'p:?'
     const key = `${base}|${l.lengthM ?? ''}`
     const line = lines.get(key)
     if (line) line.quantity += 1
-    else lines.set(key, { key, cableId: cable?.id, connectors: cable ? undefined : pair, lengthM: l.lengthM, quantity: 1 })
+    else lines.set(key, { key, cableId: cable?.id, ...(cable?.custom ? { customLabel: cable.label, connectors: cable.ends } : { connectors: cable ? undefined : pair }), lengthM: l.lengthM, quantity: 1 })
   }
   return [...lines.values()].sort((a, b) => a.key.localeCompare(b.key))
 }

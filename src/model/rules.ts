@@ -1,5 +1,5 @@
 // Règles de compatibilité des liaisons. Elles signalent sans bloquer (cahier des charges, 5.4).
-import { cableFits, getCable } from './cables'
+import { cableFits, linkCable } from './cables'
 import { connectorsMate } from './connectors'
 import { familiesCompatible } from './signals'
 import type { Level, Link, PortDef, Project } from './types'
@@ -136,7 +136,7 @@ function allIssues(project: Project, link: Link): Issue[] {
     codes.push({ code: dst.phantom === 'none' ? 'phantom-missing' : 'phantom-unknown' })
   }
 
-  const cable = getCable(link.cableTypeId)
+  const cable = linkCable(link)
   if (cable && !cableFits(cable, src.connector, dst.connector)) {
     codes.push({ code: 'cable-mismatch', params: { cable: cable.label, from: src.connector, to: dst.connector } })
   } else if (!cable && !connectorsMate(src.connector, dst.connector)) {

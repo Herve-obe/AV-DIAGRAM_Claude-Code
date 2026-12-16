@@ -38,6 +38,11 @@ describe('prises repliées de toutes les familles', () => {
     root.render(<Live data={next} />)
   })
   const click = (text: string) => act(() => { const button = [...host.querySelectorAll('button')].find(b => b.textContent?.startsWith(text)); expect(button).toBeDefined(); button!.click() })
+  // Liste à cocher des prises libres d'un bloc replié
+  const boxes = () => [...host.querySelectorAll<HTMLInputElement>('.eq-port-pick input[type="checkbox"]')]
+  const tick = (...ids: string[]) => act(() => { for (const id of ids) { const box = boxes().find(b => b.value === id); expect(box, id).toBeDefined(); box!.click() } })
+  const validate = () => host.querySelector<HTMLButtonElement>('.eq-port-pick-actions .btn-primary')!
+  const handles = () => [...host.querySelectorAll('[data-handle]')].map(n => n.getAttribute('data-handle'))
 
   beforeEach(() => {
     Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
@@ -74,9 +79,9 @@ describe('prises repliées de toutes les familles', () => {
     expect(host.querySelectorAll('[data-handle]')).toHaveLength(4)
     click('Ports reliés')
     expect(host.querySelectorAll('[data-handle]')).toHaveLength(1)
-    click('Ajouter une connexion')
-    expect(host.textContent).toContain('3 prises disponibles')
-    expect(host.querySelector('optgroup')?.label).toBe('Audio analogique')
+    click('Ajouter des prises')
+    expect(host.textContent).toContain('3 disponibles')
+    expect(host.querySelector('.eq-port-pick [role="group"]')?.getAttribute('aria-label')).toBe('Audio analogique')
     click('Tous les ports')
     expect(host.querySelectorAll('[data-handle]')).toHaveLength(4)
   })
@@ -85,38 +90,73 @@ describe('prises repliées de toutes les familles', () => {
     draw({ ...data, equipment: { ...equipment, ports: [...equipment.ports, { id: 'net', name: 'Réseau', signal: 'network', direction: 'bidir', connector: 'rj45' }] } })
     expect(host.textContent).toContain('sorties : 23 · bidirectionnelles : 1')
     expect(host.querySelector('button')?.disabled).toBe(true)
-    expect([...host.querySelectorAll('button')].some(b => b.textContent?.startsWith('Ajouter une connexion'))).toBe(false)
+    expect([...host.querySelectorAll('button')].some(b => b.textContent?.startsWith('Ajouter des prises'))).toBe(false)
     expect(useProject.getState().project.equipment.stage.portsExpanded).toBeUndefined()
   })
-  it('révèle un port libre, le conserve après branchement et le replie après annulation', () => {
-    draw(); click('Ajouter une connexion')
-    act(() => { const select = host.querySelector('select')!; select.value = 'p2'; select.dispatchEvent(new Event('change', { bubbles: true })) })
-    expect(host.querySelectorAll('[data-handle]')).toHaveLength(4)
-    draw({ ...data, connectedPorts: [...data.connectedPorts, 'p2'] })
-    expect(host.querySelector('select')).toBeNull()
-    draw(data)
-    expect(host.querySelectorAll('[data-handle]')).toHaveLength(3)
-  })
-  it('donne un accès direct aux sorties libres et révèle une sortie à droite', () => {
-    draw(); click('Ajouter une connexion'); click('Sorties')
-    const select = host.querySelector('select')!
-    expect([...select.options].slice(1).map(o => o.value)).toEqual(Array.from({ length: 23 }, (_, i) => `p${i + 34}`))
-    act(() => { select.value = 'p34'; select.dispatchEvent(new Event('change', { bubbles: true })) })
+  it('ajoute plusieurs prises à la suite : cocher, valider, recommencer, sans refermer la liste', () => {
+    draw(); click('Ajouter des prises')
+    expect(validate().disabled).toBe(true)
+    tick('p2', 'p3')
+    // Rien ne change sur le bloc tant que ce n'est pas validé
+    expect(handles()).toEqual(['p1', 'p9', 'p33'])
+    expect(validate().textContent).toBe('Valider (2 prises)')
+    act(() => validate().click())
+    expect(handles()).toEqual(['p1', 'p2', 'p3', 'p9', 'p33'])
+    expect(useProject.getState().project.equipment.stage.shownPorts).toEqual(['p2', 'p3'])
+    expect(useProject.getState().past).toHaveLength(1)
+    expect(host.textContent).toContain('2 prises libres affichées')
+    // La liste est toujours ouverte : on enchaîne avec une sortie
+    expect(boxes().length).toBeGreaterThan(0)
+    click('Sorties'); tick('p34')
+    act(() => validate().click())
+    expect(handles()).toEqual(['p1', 'p2', 'p3', 'p9', 'p33', 'p34'])
     expect(host.querySelector('.port-right[data-dir="out"] [data-handle="p34"]')).not.toBeNull()
-    draw({ ...data, connectedPorts: [...data.connectedPorts, 'p34'] })
-    draw(data)
-    expect(host.querySelector('[data-handle="p34"]')).toBeNull()
+    // Décocher puis valider masque une prise libre
+    click('Entrées'); tick('p2')
+    act(() => validate().click())
+    expect(handles()).toEqual(['p1', 'p3', 'p9', 'p33', 'p34'])
+    click('Fermer')
+    expect(host.querySelector('.eq-port-pick')).toBeNull()
+    // Les prises choisies restent affichées, sont enregistrées avec le projet et s'annulent
+    const saved = JSON.stringify(useProject.getState().project)
+    act(() => useProject.getState().load(JSON.parse(saved)))
+    expect(handles()).toEqual(['p1', 'p3', 'p9', 'p33', 'p34'])
+    act(() => { useProject.getState().undo() })
+    expect(useProject.getState().past).toHaveLength(0)
+  })
+  it('garde affichée une prise ajoutée une fois reliée, puis de nouveau libre', () => {
+    draw(); click('Ajouter des prises'); tick('p2'); act(() => validate().click())
+    const eq = useProject.getState().project.equipment.stage
+    draw({ ...data, equipment: eq, connectedPorts: [...data.connectedPorts, 'p2'] })
+    expect(handles()).toContain('p2')
+    // Reliée, elle n'est plus proposée dans la liste des prises libres
+    expect(boxes().some(b => b.value === 'p2')).toBe(false)
+    draw({ ...data, equipment: eq })
+    expect(handles()).toContain('p2')
+    expect(boxes().find(b => b.value === 'p2')?.checked).toBe(true)
+  })
+  it('sans droit sur le bloc, affiche les prises choisies sur ce poste sans modifier le projet', () => {
+    rights.equipment = false
+    draw(); click('Ajouter des prises'); tick('p2')
+    act(() => validate().click())
+    expect(handles()).toEqual(['p1', 'p2', 'p9', 'p33'])
+    expect(useProject.getState().project.equipment.stage.shownPorts).toBeUndefined()
+    expect(useProject.getState().past).toHaveLength(0)
+  })
+  it('donne un accès direct aux sorties libres', () => {
+    draw(); click('Ajouter des prises'); click('Sorties')
+    expect(boxes().map(b => b.value)).toEqual(Array.from({ length: 23 }, (_, i) => `p${i + 34}`))
   })
   it('sépare aussi les ports bidirectionnels en respectant le calque actif', () => {
     const next: EquipmentNodeData = { ...data, layer: 'sound', equipment: { ...equipment, ports: [...equipment.ports,
       { id: 'dante', name: 'Dante', direction: 'bidir', signal: 'audioIp', connector: 'ethercon' },
       { id: 'sdi', name: 'SDI', direction: 'out', signal: 'video', connector: 'bnc' },
     ] } }
-    draw(next); click('Ajouter une connexion'); click('Bidirectionnels')
-    expect([...host.querySelectorAll('option')].slice(1).map(o => o.value)).toEqual(['dante'])
+    draw(next); click('Ajouter des prises'); click('Bidirectionnels')
+    expect(boxes().map(b => b.value)).toEqual(['dante'])
     click('Sorties')
-    expect(host.querySelector('option[value="sdi"]')).toBeNull()
-    expect(host.querySelector('option[value="p34"]')).not.toBeNull()
+    expect(boxes().some(b => b.value === 'sdi')).toBe(false)
+    expect(boxes().some(b => b.value === 'p34')).toBe(true)
   })
   describe('taille du bloc', () => {
     const box = () => host.querySelector<HTMLElement>('.eq-node')!
@@ -211,8 +251,8 @@ describe('prises repliées de toutes les familles', () => {
   })
   it('propose directement les sorties quand toutes les entrées sont déjà câblées', () => {
     draw({ ...data, connectedPorts: equipment.ports.filter(p => p.direction === 'in').map(p => p.id) })
-    click('Ajouter une connexion')
-    expect([...host.querySelectorAll('option')].slice(1).map(o => o.value)).toEqual(Array.from({ length: 24 }, (_, i) => `p${i + 33}`))
+    click('Ajouter des prises')
+    expect(boxes().map(b => b.value)).toEqual(Array.from({ length: 24 }, (_, i) => `p${i + 33}`))
     expect([...host.querySelectorAll('button')].find(b => b.textContent === 'Entrées')).toBeUndefined()
     expect([...host.querySelectorAll('button')].find(b => b.textContent === 'Sorties')?.getAttribute('aria-pressed')).toBe('true')
   })

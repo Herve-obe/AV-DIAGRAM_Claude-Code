@@ -271,16 +271,17 @@ Manuel : chapitre 5, « Dessiner et manipuler les équipements ».
 Libellés : pages.synoptic, annotations.note, annotations.color, inspector.delete, annotations.zoneTool, annotations.zone, annotations.zoneNone, inspector.notes, mode.expert
 
 ## Replier les prises
-Mots-clés : replier, déplier, masquer les ports, cacher les ports, ports inutilisés, prises libres, prises visibles, ports reliés, tous les ports, compacter, bloc trop grand, bloc énorme, stagebox, port caché, port introuvable
-But : n'afficher que les prises reliées d'un appareil, ou toutes ses prises.
+Mots-clés : replier, déplier, masquer les ports, cacher les ports, ports inutilisés, prises libres, prises visibles, ports reliés, tous les ports, compacter, bloc trop grand, bloc énorme, stagebox, port caché, port introuvable, ajouter une prise, ajouter un connecteur, afficher une prise, plusieurs prises
+But : n'afficher que les prises reliées d'un appareil, plus celles que tu choisis, ou toutes ses prises.
 Étapes :
 1. Sélectionne l'appareil : sur le bloc apparaît « Tous les ports » ou « Ports reliés » ; clique pour basculer.
 2. Pour mémoriser le choix, dans l'inspecteur, menu « Prises visibles sur le schéma » : « Automatique : replier au-delà de 16 prises », « Tous les ports » ou « Ports reliés ».
-3. Sur un appareil replié, clique sur le bouton « Ajouter une connexion » (suivi du nombre de prises libres), choisis « Entrées », « Sorties » ou « Bidirectionnels », puis le port dans « Choisir un port libre ».
-4. Tire le câble depuis ce port ; « Masquer ce port » annule l'affichage temporaire.
-Pièges : replier ne supprime ni port ni câble ; les listes gardent toutes les prises.
+3. Sur un appareil replié, clique sur le bouton « Ajouter des prises » (suivi du nombre de prises libres), choisis « Entrées », « Sorties » ou « Bidirectionnels », puis coche une ou plusieurs prises dans la liste.
+4. Clique sur le bouton « Valider » : les prises cochées s'affichent sur le bloc. La liste reste ouverte pour en ajouter d'autres ; « Fermer » la referme.
+5. Tire les câbles depuis ces prises. Pour en masquer une, décoche-la puis valide.
+Pièges : replier ne supprime ni port ni câble ; les listes gardent toutes les prises ; les prises ajoutées restent affichées et sont enregistrées avec le projet, même sans câble.
 Manuel : chapitre 6, « Replier les prises d'un appareil ».
-Libellés : portDisplay.all, portDisplay.fold, portDisplay.title, portDisplay.auto, portDisplay.add_other, portDisplay.inputs, portDisplay.outputs, portDisplay.bidir, portDisplay.choose, portDisplay.cancel
+Libellés : portDisplay.all, portDisplay.fold, portDisplay.title, portDisplay.auto, portDisplay.add_other, portDisplay.inputs, portDisplay.outputs, portDisplay.bidir, portDisplay.choose, portDisplay.apply_other, portDisplay.close
 
 ## Redimensionner un bloc
 Mots-clés : redimensionner, taille du bloc, réduire un bloc, agrandir un bloc, rétrécir, bloc trop gros, bloc trop grand, prend trop de place, gagner de la place, police plus petite, texte plus petit, échelle du bloc, taille normale

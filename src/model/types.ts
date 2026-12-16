@@ -181,6 +181,8 @@ export interface Equipment {
   rotation?: Rotation
   /** Présentation du synoptique : undefined = automatique selon le nombre de ports. */
   portsExpanded?: boolean
+  /** Prises libres gardées visibles quand le bloc est replié (choisies par l'utilisateur, avant ou sans câblage). */
+  shownPorts?: string[]
   /** Taille d'affichage du bloc sur le synoptique : 1 ou undefined = normale, 0,5 = moitié (voir blockScale.ts). */
   scale?: number
   /** Rappels ignorés par l'utilisateur (ex. « layer:sound » : ports audio d'une caméra) */
@@ -233,6 +235,12 @@ export interface Rack {
   notes?: string
 }
 
+/** Câble décrit à la main. ends[0] est du côté de la source de la liaison, ends[1] du côté de la destination. */
+export interface CustomCable {
+  label: string
+  ends: [string, string]
+}
+
 /** Liaison entre un port de sortie et un port d'entrée. */
 export interface Link {
   id: string
@@ -245,6 +253,8 @@ export interface Link {
   lengthM?: number
   /** Type de câble choisi dans le catalogue (model/cables.ts) */
   cableTypeId?: string
+  /** Câble sur mesure, hors catalogue : désignation libre et connecteur de chaque extrémité. Remplace cableTypeId. */
+  customCable?: CustomCable
   cableRef?: string
   /** Nombre de canaux (flux) transportés, pour un lien multicanal (Dante, MADI, ADAT...) */
   channels?: number

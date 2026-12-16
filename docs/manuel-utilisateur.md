@@ -1,6 +1,6 @@
 # AV Diagram — Manuel utilisateur
 
-Version 0.5.39 · Édition du 16 décembre 2026 · Windows et macOS
+Version 0.5.40 · Édition du 16 décembre 2026 · Windows et macOS
 
 AV Diagram sert à préparer et documenter une installation audiovisuelle : synoptique, implantation, baies, câblage et tableaux techniques. Les vues partagent les mêmes équipements. Le logiciel reste en développement ; vérifier les documents produits avant leur utilisation sur un chantier.
 
@@ -98,7 +98,7 @@ Le comportement est commun à toutes les familles : stagebox, caméra, console l
 
 Sélectionner un appareil fait apparaître Tous les ports ou Ports reliés. Ce dernier choix peut aussi replier un petit appareil. Dans l'inspecteur, Prises visibles sur le schéma permet de choisir l'un des deux modes ou de revenir à Automatique. Le choix est enregistré dans le projet, partagé avec les collaborateurs et annulable.
 
-En mode replié, Ajouter une connexion indique le nombre de prises libres accessibles dans le calque autorisé. Choisir Entrées, Sorties ou Bidirectionnels, puis le port dans la liste regroupée par signal. La prise apparaît temporairement pour raccorder le câble. Une fois reliée, elle reste visible. Masquer ce port annule l'affichage temporaire sans supprimer la prise.
+En mode replié, Ajouter des prises indique le nombre de prises libres accessibles dans le calque autorisé. Choisir Entrées, Sorties ou Bidirectionnels, cocher une ou plusieurs prises dans la liste regroupée par signal, puis cliquer sur Valider : les prises cochées s'affichent sur le bloc, prêtes à recevoir un câble. La liste reste ouverte pour en ajouter d'autres, dans le même sens ou dans un autre ; Fermer la referme. Les prises ajoutées restent affichées, avec ou sans câble, et sont enregistrées dans le projet. Pour masquer une prise libre, la décocher puis valider.
 
 Les noms et numéros d'origine restent les mêmes. Les prises reliées vers une autre feuille restent visibles avec leur renvoi. Replier ne supprime aucun port ni câble. Les tableaux conservent les données complètes ; les exports graphiques reprennent la présentation choisie.
 
@@ -108,9 +108,9 @@ Sur le schéma, sélectionner le bloc, puis tirer le petit carré de son coin in
 
 La taille va de 50 % à 200 %, par pas de 5 %. Elle est enregistrée dans le projet, partagée avec les collaborateurs et annulable. Elle ne change ni les prises, ni les câbles, ni les listes ; l'impression et le PDF reprennent la taille choisie. En dessous de 70 %, vérifier la lisibilité des noms de prises au format d'impression prévu. L'export draw.io garde des blocs de taille normale.
 
-![Figure 4 - Choisir une sortie sur une stagebox repliée](../public/manual-assets/02-prises-repliees.png)
+![Figure 4 - Ajouter des prises sur une stagebox repliée](../public/manual-assets/02-prises-repliees.png)
 
-Repères : 1. Les prises déjà reliées restent visibles ; 2. Après Ajouter une connexion, choisir Entrées ou Sorties ; 3. Choisir le port libre, puis tirer son câble. L'exemple comporte 32 entrées audio, 24 sorties audio et une prise réseau.
+Repères : 1. Les prises déjà reliées restent visibles ; 2. Après Ajouter des prises, choisir Entrées, Sorties ou Bidirectionnels ; 3. Cocher les prises à afficher ; 4. Valider, puis tirer les câbles ou cocher d'autres prises. L'exemple comporte 32 entrées audio, 24 sorties audio et une prise réseau.
 
 ![Figure 5 - Mémoriser le mode de présentation d'un appareil](../public/manual-assets/03-choix-des-prises.png)
 
@@ -122,7 +122,7 @@ Tirer un câble d'une poignée de port à l'autre. Les ports compatibles peuvent
 
 Le logiciel compare notamment les familles de signaux, les directions, les connecteurs et certaines caractéristiques déclarées. Une liaison douteuse ouvre une fenêtre permettant de l'annuler, de la conserver ou de ne plus signaler ce contrôle pour ce schéma. Les contrôles ignorés restent consultables et réactivables. L'absence d'alerte ne prouve pas qu'un appareil ou un câble réel est adapté.
 
-Sélectionner un câble pour renseigner sa longueur, sa référence, ses canaux et ses notes. Les repères suivent les zones et le format de numérotation du projet. Les données non renseignées ne sont pas remplacées par des valeurs constructeur supposées.
+Sélectionner un câble pour renseigner son type, sa longueur, sa référence, ses canaux et ses notes. Le menu Câble de l'inspecteur propose d'abord les câbles du catalogue compatibles avec les deux prises, puis tous les autres : aucun choix n'est refusé. Câble sur mesure permet de décrire un câble hors catalogue, par exemple une bretelle fabriquée à l'atelier : écrire sa désignation, puis choisir librement le connecteur de chaque extrémité parmi tous ceux du logiciel. Si une extrémité ne s'enfiche pas dans la prise reliée, un avertissement s'affiche sous le champ et dans les contrôles de la liaison ; le câble est conservé tel quel. Le câble sur mesure apparaît dans le tableau de câblage, la nomenclature et les exports. Le logiciel ne vérifie ni son brochage ni sa qualité. Les repères suivent les zones et le format de numérotation du projet. Les données non renseignées ne sont pas remplacées par des valeurs constructeur supposées.
 
 Relier en série raccorde les sorties sélectionnées aux entrées libres d'une destination, à partir d'un port choisi. Contrôler l'ordre de départ et d'arrivée avant d'appliquer. Un multipaire regroupe plusieurs liaisons sous un câble physique commun ; les paires et les extrémités restent distinctes.
 

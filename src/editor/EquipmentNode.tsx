@@ -9,7 +9,7 @@ import { connectorLabel } from '../model/connectors'
 import { portInView, type LayerView } from '../model/layers'
 import { SIGNAL_FAMILIES, SIGNAL_STYLE } from '../model/signals'
 import type { Equipment, PortDef, Rotation } from '../model/types'
-import { PORTS_COMPACT_THRESHOLD, portsToDisplay } from '../model/portDisplay'
+import { PORTS_COMPACT_THRESHOLD, portsToDisplay, shownPortsOf } from '../model/portDisplay'
 import { BLOCK_SCALE_MAX, BLOCK_SCALE_MIN, blockScale, scaleFromDrag } from '../model/blockScale'
 import { useUi } from '../store/uiStore'
 import { useProject } from '../store/projectStore'
@@ -83,13 +83,17 @@ function EquipmentNodeView({ id, data, selected }: NodeProps<EquipmentFlowNode>)
   const editing = useEditing()
   const presenting = useUi(s => s.presenting)
   const [pickerOpen, setPickerOpen] = useState(false)
-  const [pendingPort, setPendingPort] = useState('')
   const [pickerDirection, setPickerDirection] = useState<PortDef['direction']>('in')
+  // Prises libres gardées visibles : enregistrées dans le projet quand on a le droit de modifier le bloc,
+  // sinon gardées sur ce poste le temps de tirer un câble (invité limité à certains ports)
+  const [localShown, setLocalShown] = useState<string[]>([])
+  // Cases cochées dans la liste, tant qu'elles ne sont pas validées
+  const [draft, setDraft] = useState<string[] | null>(null)
+  const [applied, setApplied] = useState(0)
   const connected = new Set(data.connectedPorts)
-  const shown = portsToDisplay(eq.ports, new Set([...connected, pendingPort]), expanded)
+  const kept = [...(eq.shownPorts ?? []), ...localShown]
+  const shown = portsToDisplay(eq.ports, connected, expanded, kept)
   const portKey = JSON.stringify(shown.map(p => p.id))
-  const pendingConnected = !!pendingPort && connected.has(pendingPort)
-  useEffect(() => { if (pendingConnected) { setPendingPort(''); setPickerOpen(false) } }, [pendingConnected])
   // Les poignées changent de bord sans forcément changer la taille du bloc : on fait remesurer
   const updateNodeInternals = useUpdateNodeInternals()
   // Taille d'affichage : pendant qu'on tire le coin, l'aperçu local remplace la valeur du projet
@@ -162,28 +166,54 @@ function EquipmentNodeView({ id, data, selected }: NodeProps<EquipmentFlowNode>)
   const directionLabel = { in: 'inputs', out: 'outputs', bidir: 'bidir' } as const
   const freeInputs = free.filter(p => p.direction === 'in').length
   const summary = !expanded && free.length > 0 && <div className="eq-port-summary">{t('portDisplay.free', { inputs: freeInputs, outputs: free.filter(p => p.direction === 'out').length, bidir: free.filter(p => p.direction === 'bidir').length })}</div>
+  // Prises libres déjà affichées, et sélection en cours dans la liste
+  const freeIds = new Set(free.map(p => p.id))
+  const keptFree = kept.filter(portId => freeIds.has(portId))
+  const checked = new Set(draft ?? keptFree)
+  const dirty = draft !== null && (draft.length !== keptFree.length || draft.some(portId => !keptFree.includes(portId)))
+  const toggle = (portId: string) => { setApplied(0); setDraft([...checked].includes(portId) ? [...checked].filter(other => other !== portId) : [...checked, portId]) }
+  const closePicker = () => { setPickerOpen(false); setDraft(null); setApplied(0) }
+  const apply = () => {
+    const next = [...checked].filter(portId => freeIds.has(portId))
+    // Les prises déjà reliées restent mémorisées : elles redeviennent visibles si leur câble est retiré
+    const wired = (eq.shownPorts ?? []).filter(portId => !freeIds.has(portId))
+    if (editing.equipment(eq)) {
+      useProject.getState().updateEquipment(id, { shownPorts: shownPortsOf(eq.ports, [...wired, ...next]) })
+      setLocalShown([])
+    } else setLocalShown(next)
+    setDraft(null)
+    setApplied(next.length)
+  }
   const tools = eq.ports.length > 0 && (selected || pickerOpen) && !presenting && <div className="eq-port-tools nodrag nopan nowheel" onPointerDown={e => e.stopPropagation()}>
-    <button type="button" className="btn btn-ghost" aria-pressed={expanded} disabled={!editing.equipment(eq)} onClick={() => { useProject.getState().updateEquipment(id, { portsExpanded: !expanded }); setPendingPort(''); setPickerOpen(false) }}>
+    <button type="button" className="btn btn-ghost" aria-pressed={expanded} disabled={!editing.equipment(eq)} onClick={() => { useProject.getState().updateEquipment(id, { portsExpanded: !expanded }); closePicker() }}>
       {t(expanded ? 'portDisplay.fold' : 'portDisplay.all')}
     </button>
-    {!expanded && available.length > 0 && <button type="button" className="btn btn-ghost" aria-expanded={pickerOpen} onClick={() => setPickerOpen(!pickerOpen)}>{t('portDisplay.add', { count: available.length })}</button>}
-    {pickerOpen && <>
+    {!expanded && available.length > 0 && <button type="button" className="btn btn-ghost" aria-expanded={pickerOpen} onClick={() => (pickerOpen ? closePicker() : setPickerOpen(true))}>{t('portDisplay.add', { count: available.length })}</button>}
+    {pickerOpen && !expanded && <>
       <div role="group" aria-label={t('portDisplay.direction')}>
-        {directions.map(direction => <button key={direction} type="button" className="btn btn-ghost" aria-pressed={chosenDirection === direction} onClick={() => { setPickerDirection(direction); setPendingPort('') }}>
+        {directions.map(direction => <button key={direction} type="button" className="btn btn-ghost" aria-pressed={chosenDirection === direction} onClick={() => setPickerDirection(direction)}>
           {t(`portDisplay.${directionLabel[direction]}`)}
         </button>)}
       </div>
-      <label htmlFor={`free-port-${id}`}>{t('portDisplay.choose')}
-      <select id={`free-port-${id}`} value={pendingPort} onChange={e => setPendingPort(e.target.value)}>
-        <option value="">{t('portDisplay.choose')}</option>
+      <fieldset className="eq-port-pick">
+        <legend>{t('portDisplay.choose')}</legend>
         {SIGNAL_FAMILIES.map(signal => {
           const ports = available.filter(p => p.direction === chosenDirection && p.signal === signal)
-          return ports.length > 0 && <optgroup key={signal} label={t(`signal.${signal}`)}>{ports.map(p => <option key={p.id} value={p.id}>{p.name} · {connectorLabel(p.connector)}{p.format ? ` · ${p.format}` : ''}</option>)}</optgroup>
+          return ports.length > 0 && <div key={signal} role="group" aria-label={t(`signal.${signal}`)}>
+            <span className="eq-port-pick-signal">{t(`signal.${signal}`)}</span>
+            {ports.map(p => <label key={p.id}>
+              <input type="checkbox" value={p.id} checked={checked.has(p.id)} onChange={() => toggle(p.id)} />
+              <span>{p.name} · {connectorLabel(p.connector)}{p.format ? ` · ${p.format}` : ''}</span>
+            </label>)}
+          </div>
         })}
-      </select>
-      </label>
+      </fieldset>
+      <div className="eq-port-pick-actions">
+        <button type="button" className="btn btn-primary" disabled={!dirty} onClick={apply}>{checked.size === 0 ? t('portDisplay.apply_zero') : t('portDisplay.apply', { count: checked.size })}</button>
+        <button type="button" className="btn btn-ghost" onClick={closePicker}>{t('portDisplay.close')}</button>
+      </div>
+      <span role="status">{applied > 0 ? t('portDisplay.applied', { count: applied }) : t('portDisplay.pickHint')}</span>
     </>}
-    {pendingPort && !pendingConnected && <span>{t('portDisplay.dragHint')} <button type="button" className="btn btn-ghost" onClick={() => setPendingPort('')}>{t('portDisplay.cancel')}</button></span>}
   </div>
   const row = (list: PortDef[], side: Side, isInput: boolean) =>
     list.map((p) => <PortRow key={p.id} port={p} side={side} input={isInput} offPage={data.offPage[p.id]} dim={!portInView(p, data.layer) && !editing.shared(eq) && !editing.technical(eq, p)} connectable={editing.connectable(eq, p)} />)

@@ -1,6 +1,6 @@
 // Opérations pures sur un projet : chaque fonction renvoie un NOUVEAU projet (immuable).
 // Le store (src/store) les appelle et gère l'historique d'annulation.
-import { suggestCable } from './cables'
+import { isCustomCable, suggestCable } from './cables'
 import { formatCableLabel } from './numbering'
 import { SIGNAL_FAMILIES, type SignalFamily } from './signals'
 import { PAPER_SIZES } from './types'
@@ -331,6 +331,7 @@ export function isProject(value: unknown): value is Project {
       && new Set(e.modules.flatMap(m => m.portIds as string[])).size === e.modules.flatMap(m => m.portIds as string[]).length))
     && (e.rotation === undefined || [0, 90, 180, 270].includes(e.rotation as number))
     && (e.portsExpanded === undefined || typeof e.portsExpanded === 'boolean')
+    && stringList(e.shownPorts)
     && (e.scale === undefined || (typeof e.scale === 'number' && e.scale >= BLOCK_SCALE_MIN && e.scale <= BLOCK_SCALE_MAX))
     && stringList(e.dismissedHints)
     && (e.mount === undefined || (strings(e.mount, ['rackId', 'face']) && numbers(e.mount, ['u']) && ['front', 'rear'].includes((e.mount as Record<string, unknown>).face as string)))
@@ -342,6 +343,7 @@ export function isProject(value: unknown): value is Project {
     && numbers(l, ['num'], ['lengthM', 'channels', 'pair', 'bendX', 'bendY', 'bitrateMbps'])
     && (l.bitrateMbps === undefined || (l.bitrateMbps as number) >= 0)
     && strings(l.source, ['equipmentId', 'portId']) && strings(l.target, ['equipmentId', 'portId'])
+    && (l.customCable === undefined || isCustomCable(l.customCable))
     && stringList(l.ignoredRules))) return false
 
   // Ces collections n'existaient pas dans les premiers fichiers ; normalizeProject les complète.

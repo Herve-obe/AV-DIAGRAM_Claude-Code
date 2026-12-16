@@ -1,6 +1,16 @@
 # État d’avancement (mise à jour du 2026-11-06)
 
-## Situation actuelle — 0.5.39
+## Situation actuelle — 0.5.40
+
+Deux demandes d'Hervé du 16 décembre 2026, après essai.
+
+- **Câble sur mesure** (`customCable` sur la liaison, `linkCable` dans `src/model/cables.ts`). Le menu Câble de l'inspecteur acceptait déjà n'importe quel câble du catalogue, avec l'avertissement « cable-mismatch » s'il ne convenait pas. Il propose maintenant « Câble sur mesure » : désignation libre et connecteur de chaque extrémité choisi dans tout le catalogue de connecteurs, sans restriction. Une extrémité qui ne s'enfiche pas dans la prise reliée est signalée sous le champ et dans les contrôles, sans rien bloquer. Un câble sur mesure qui convient lève l'alerte « adaptateur nécessaire ». Il apparaît dans le tableau de câblage, la nomenclature (une ligne par désignation, connecteurs et longueur), le CSV et l'Excel.
+- **Ajout de prises sur un bloc replié.** L'ancien menu ne montrait qu'une prise à la fois, sans validation. Il est remplacé par une liste à cocher par sens et par signal, un bouton Valider et un bouton Fermer : on coche plusieurs prises, on valide, la liste reste ouverte pour continuer. Les prises choisies sont enregistrées avec le projet (`shownPorts` de l'équipement), restent affichées avec ou sans câble, et se masquent en les décochant. Un invité sans droit sur le bloc garde l'ancien comportement local, sans modifier le projet.
+- **Manuel** : chapitres 6 et 7, figure 4 refaite d'après l'interface réelle ; fiche d'aide « Replier les prises » mise à jour.
+
+Vérifié dans un navigateur sur un projet d'essai (liste, validation, prises affichées, avertissement du câble sur mesure). Non vérifié : fenêtre native, import d'un patch Excel contenant un câble sur mesure (la colonne Câble est exportée, son réimport n'a pas été essayé).
+
+## Version 0.5.39
 
 Synoptique, 16 décembre 2026, demandé par Hervé après ses essais : même avec les prises repliées, certains blocs prennent trop de place sur le plan.
 

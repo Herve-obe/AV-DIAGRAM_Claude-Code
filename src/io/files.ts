@@ -4,14 +4,14 @@
 import { invoke, isTauri } from '@tauri-apps/api/core'
 import i18n from '../i18n'
 import { toPng, toSvg } from 'html-to-image'
-import { getCable } from '../model/cables'
+import { linkCable } from '../model/cables'
 import { connectorLabel } from '../model/connectors'
 import { findPort } from '../model/rules'
 import { isProject } from '../model/project'
 import { exportSettingsOf, watermarkLayout, watermarkText } from '../model/exportOptions'
 import { slug, xmlEscape } from '../model/text'
 import { BACKUP_DIR } from './backups'
-import type { Project, WatermarkSettings } from '../model/types'
+import type { Link, Project, WatermarkSettings } from '../model/types'
 import { useProject } from '../store/projectStore'
 import { useUi } from '../store/uiStore'
 import { useSaveFolder } from '../store/saveFolderStore'
@@ -276,8 +276,8 @@ export async function openProjectFile(rememberPath = true): Promise<Project | nu
   })
 }
 
-const cableName = (id?: string) => {
-  const c = getCable(id)
+const cableName = (link: Pick<Link, 'cableTypeId' | 'customCable'>) => {
+  const c = linkCable(link)
   return c ? (c.reference ? `${c.label} (${c.reference})` : c.label) : ''
 }
 
@@ -303,7 +303,7 @@ function cableListCsv(project: Project, headers: string[]): string {
         `${se?.name} / ${sp?.name}`,
         `${te?.name} / ${tp?.name}`,
         `${sp ? connectorLabel(sp.connector) : ''} > ${tp ? connectorLabel(tp.connector) : ''}`,
-        l.multicoreId && project.multicores?.[l.multicoreId] ? `${project.multicores[l.multicoreId].label} / ${l.pair ?? '?'}` : cableName(l.cableTypeId),
+        l.multicoreId && project.multicores?.[l.multicoreId] ? `${project.multicores[l.multicoreId].label} / ${l.pair ?? '?'}` : cableName(l),
         l.lengthM,
       ]
     })

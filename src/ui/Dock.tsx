@@ -4,7 +4,7 @@ import { useShallow } from 'zustand/react/shallow'
 import { useTranslation } from 'react-i18next'
 import { buildBom, computeTotals } from '../model/bom'
 import { crossLayerHints } from '../model/layers'
-import { buildCableBom, getCable, MULTICORE_CATALOG } from '../model/cables'
+import { buildCableBom, getCable, linkCable, MULTICORE_CATALOG } from '../model/cables'
 import { connectorLabel } from '../model/connectors'
 import { multicoreUsage } from '../model/project'
 import { findPort, mutedIssues, type MutedIssue } from '../model/rules'
@@ -47,7 +47,7 @@ function CablesTable() {
               <td>
                 {l.multicoreId && project.multicores?.[l.multicoreId]
                   ? <span className="mono">{project.multicores[l.multicoreId].label} / {l.pair ?? '?'}</span>
-                  : getCable(l.cableTypeId)?.label ?? <span className="dim">{t('dock.undefined')}</span>}
+                  : linkCable(l)?.label ?? <span className="dim">{t('dock.undefined')}</span>}
               </td>
               <td className="num mono">{l.lengthM !== undefined ? `${fmt(l.lengthM, 1)} m` : <span className="dim">{t('dock.undefined')}</span>}</td>
             </tr>
@@ -111,7 +111,7 @@ function BomTable() {
             return (
               <tr key={c.key}>
                 <td>
-                  {c.multicorePairs ? <>{t('dock.multicoreLine', { n: c.multicorePairs })}{cable && <span className="dim"> · {cable.label}</span>}</> : cable ? <>{cable.label}{cable.reference && <span className="dim"> · {cable.reference}</span>}</> : <span className="dim">{t('dock.cableUnassigned')}{c.connectors ? ` : ${connectorLabel(c.connectors[0])} / ${connectorLabel(c.connectors[1])}` : ''}</span>}
+                  {c.multicorePairs ? <>{t('dock.multicoreLine', { n: c.multicorePairs })}{cable && <span className="dim"> · {cable.label}</span>}</> : c.customLabel !== undefined ? <>{c.customLabel}<span className="dim"> · {t('dock.customCable')}{c.connectors ? ` : ${connectorLabel(c.connectors[0])} / ${connectorLabel(c.connectors[1])}` : ''}</span></> : cable ? <>{cable.label}{cable.reference && <span className="dim"> · {cable.reference}</span>}</> : <span className="dim">{t('dock.cableUnassigned')}{c.connectors ? ` : ${connectorLabel(c.connectors[0])} / ${connectorLabel(c.connectors[1])}` : ''}</span>}
                 </td>
                 <td className="num mono">{c.quantity}</td>
                 <td className="num mono">{c.lengthM !== undefined ? `${fmt(c.lengthM, 1)} m` : <span className="dim">{t('dock.undefined')}</span>}</td>

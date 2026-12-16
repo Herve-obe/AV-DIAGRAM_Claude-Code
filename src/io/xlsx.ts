@@ -2,7 +2,7 @@ import type { TFunction } from 'i18next'
 import type { CellValue } from 'exceljs'
 import { buildBom } from '../model/bom'
 import { connectorLabel } from '../model/connectors'
-import { getCable } from '../model/cables'
+import { linkCable } from '../model/cables'
 import { findPort } from '../model/rules'
 import { PATCH_KEYS, type PatchKey, type Project, type TableCell, type WorkbookRead, type WorkbookTable } from '../model/types'
 import { saveContent } from './files'
@@ -89,7 +89,7 @@ export async function workbookBytes(project: Project, t: TFunction): Promise<Uin
   const links = Object.values(project.links).sort((a, b) => a.label.localeCompare(b.label))
   const cableRows = links.map(l => {
     const a = project.equipment[l.source.equipmentId], b = project.equipment[l.target.equipmentId], ap = findPort(project, l.source), bp = findPort(project, l.target)
-    return [l.label, ap ? t(`signal.${ap.signal}`) : '', a?.name ?? '', ap?.name ?? '', b?.name ?? '', bp?.name ?? '', ap ? connectorLabel(ap.connector) : '', bp ? connectorLabel(bp.connector) : '', l.lengthM ?? null, l.channels ?? null, getCable(l.cableTypeId)?.label ?? '', l.notes ?? '', l.id]
+    return [l.label, ap ? t(`signal.${ap.signal}`) : '', a?.name ?? '', ap?.name ?? '', b?.name ?? '', bp?.name ?? '', ap ? connectorLabel(ap.connector) : '', bp ? connectorLabel(bp.connector) : '', l.lengthM ?? null, l.channels ?? null, linkCable(l)?.label ?? '', l.notes ?? '', l.id]
   })
   make(t('xlsx.cables'), ['label', 'signal', 'sourceEquipment', 'sourcePort', 'targetEquipment', 'targetPort', 'sourceConnector', 'targetConnector', 'lengthM', 'channels', 'cable', 'notes', 'linkId'].map(k => t(`xlsx.columns.${k}`)), cableRows, [20, 20, 30, 28, 30, 28, 24, 24, 16, 14, 28, 45, 28], t('xlsx.snapshot'))
   const patchRows: (string | number | null)[][] = []

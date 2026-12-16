@@ -29,6 +29,35 @@ beforeEach(() => { useUi.setState({ mode: 'expert', selectedEquipment: [], selec
 afterEach(() => view?.unmount())
 
 describe('Inspector', () => {
+  it('décrit un câble sur mesure : désignation et connecteurs libres, avec un avertissement si une extrémité ne convient pas', () => {
+    const { link } = setup()
+    useUi.setState({ selectedEquipment: [], selectedLinks: [link] })
+    view = mount(<Wrapped />)
+    const current = () => useProject.getState().project.links[link]
+    const select = (id: string) => view.element.querySelector<HTMLSelectElement>(`#${id}`)!
+    const pick = (id: string, value: string) => typeInto(select(id), value)
+    expect(view.element.querySelector('.custom-cable')).toBeNull()
+    pick('lk-cable', 'custom')
+    const ends = current().customCable!.ends
+    expect(current().customCable?.label).toBe(t('inspector.customCableDefault'))
+    expect(current().cableTypeId).toBeUndefined()
+    // Par défaut, le câble reprend les connecteurs des deux prises : aucun avertissement
+    expect(view.element.querySelector('.custom-cable [role="status"]')).toBeNull()
+    // Tous les connecteurs du catalogue sont proposés à chaque extrémité
+    expect(select('lk-cable-end-0').options.length).toBeGreaterThan(100)
+    const input = view.element.querySelector<HTMLInputElement>('#lk-cable-custom')!
+    typeInto(input, 'Bretelle atelier'); blur(input)
+    expect(current().customCable?.label).toBe('Bretelle atelier')
+    // Extrémité sans rapport avec la prise : acceptée, mais signalée sous le champ et dans les contrôles
+    pick('lk-cable-end-1', 'speakon-nl4')
+    expect(current().customCable?.ends).toEqual([ends[0], 'speakon-nl4'])
+    expect(view.element.querySelector('#lk-cable-end-1-warn')?.textContent).toContain('Speakon NL4')
+    expect(view.element.textContent).toContain(t('rules.cable-mismatch.fix'))
+    // Retour à un câble du catalogue : les champs du câble sur mesure disparaissent
+    pick('lk-cable', '')
+    expect(current().customCable).toBeUndefined()
+    expect(view.element.querySelector('.custom-cable')).toBeNull()
+  })
   it('règle la taille du bloc par les boutons, dans les bornes, et revient à la taille normale', () => {
     const { a } = setup()
     useUi.setState({ selectedEquipment: [a], selectedLinks: [] })

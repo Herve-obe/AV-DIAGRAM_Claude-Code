@@ -2,9 +2,24 @@ import type { Equipment, PortDef } from './types'
 
 export const PORTS_COMPACT_THRESHOLD = 16
 
-/** Sans choix explicite, les petits appareils restent complets. Aucun port n'est supprimé. */
-export function portsToDisplay(ports: PortDef[], used: ReadonlySet<string>, expanded = ports.length <= PORTS_COMPACT_THRESHOLD): PortDef[] {
-  return expanded ? ports : ports.filter(p => used.has(p.id))
+/**
+ * Sans choix explicite, les petits appareils restent complets. Aucun port n'est supprimé.
+ * Replié, le bloc montre ses prises reliées et celles que l'utilisateur a demandé de garder visibles.
+ */
+export function portsToDisplay(ports: PortDef[], used: ReadonlySet<string>, expanded = ports.length <= PORTS_COMPACT_THRESHOLD, shown: readonly string[] = []): PortDef[] {
+  if (expanded) return ports
+  const kept = new Set(shown)
+  return ports.filter(p => used.has(p.id) || kept.has(p.id))
+}
+
+/**
+ * Liste à enregistrer pour les prises libres gardées visibles : identifiants existants, sans doublon,
+ * dans l'ordre des prises de l'appareil. Rien (undefined) quand la liste est vide.
+ */
+export function shownPortsOf(ports: PortDef[], ids: Iterable<string>): string[] | undefined {
+  const wanted = new Set(ids)
+  const list = ports.filter(p => wanted.has(p.id)).map(p => p.id)
+  return list.length ? list : undefined
 }
 
 /** Encombrement approximatif, en unités du schéma. */

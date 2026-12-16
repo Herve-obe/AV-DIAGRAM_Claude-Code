@@ -36,7 +36,7 @@ export function diagramDrawing(p: Project, sheetId: string, measured?: CadDiagra
     const actual = measured?.boxes.get(eq.id)
     if (measured && !actual) continue
     const x = (actual?.x ?? eq.position.x) / 100, y = (actual?.y ?? eq.position.y) / 100
-    const shown = portsToDisplay(eq.ports, used.get(eq.id) ?? new Set(), eq.portsExpanded)
+    const shown = portsToDisplay(eq.ports, used.get(eq.id) ?? new Set(), eq.portsExpanded, eq.shownPorts)
     const ins = shown.filter(q => q.direction === 'in'), outs = shown.filter(q => q.direction !== 'in')
     const vertical = eq.rotation === 90 || eq.rotation === 270
     const w = actual ? actual.w / 100 : vertical ? Math.max(2.8,Math.max(ins.length,outs.length) * .9) : 2.8

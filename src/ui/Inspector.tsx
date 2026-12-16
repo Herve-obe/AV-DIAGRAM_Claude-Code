@@ -2,8 +2,8 @@
 import { useMemo, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { useTranslation } from 'react-i18next'
-import { LINK_CABLES, cablesFor, getCable, type CableType } from '../model/cables'
-import { connectorLabel } from '../model/connectors'
+import { CUSTOM_CABLE_ID, LINK_CABLES, cablesFor, customCable, linkCable, type CableType } from '../model/cables'
+import { CONNECTORS, connectorLabel, connectorsMate } from '../model/connectors'
 import { crossLayerHints, hintKey } from '../model/layers'
 import { findPort } from '../model/rules'
 import { SIGNAL_STYLE } from '../model/signals'
@@ -247,7 +247,7 @@ function LinkInspector({ link }: { link: Link }) {
   const tp = findPort(project, link.target)
   const se = project.equipment[link.source.equipmentId]
   const te = project.equipment[link.target.equipmentId]
-  const cable = getCable(link.cableTypeId)
+  const cable = linkCable(link)
   const disabled = !editing.existingLink(link)
   const reason = editing.changeReason(removeElements(project, [], [link.id]))
   if (!sp || !tp || !se || !te) return null
@@ -271,7 +271,7 @@ function LinkInspector({ link }: { link: Link }) {
         </>
       )}
       <MulticorePicker link={link} />
-      {!link.multicoreId && <CablePicker link={link} from={sp.connector} to={tp.connector} />}
+      {!link.multicoreId && <CablePicker link={link} from={sp.connector} to={tp.connector} fromName={`${se.name} / ${sp.name}`} toName={`${te.name} / ${tp.name}`} />}
       <Field id="lk-length" type="number" label={t('inspector.length')} value={link.lengthM} onCommit={(v) => updateLink(link.id, { lengthM: toNumber(v) })} />
       {cable?.lengthsM && (
         <div className="chips" role="group" aria-label={t('inspector.stockLengths')}>
@@ -372,20 +372,67 @@ function MulticorePicker({ link }: { link: Link }) {
 }
 
 /** Choix du câble du catalogue : les câbles compatibles avec les deux connecteurs sont proposés en premier. */
-function CablePicker({ link, from, to }: { link: Link; from: string; to: string }) {
+/** Connecteurs proposés pour un câble sur mesure : tout le catalogue, par ordre alphabétique. */
+const CABLE_END_CHOICES = CONNECTORS.filter((c) => c.id !== 'unspecified').sort((a, b) => a.label.localeCompare(b.label, 'fr'))
+
+/**
+ * Câble d'une liaison : un câble du catalogue, quel qu'il soit, ou un câble sur mesure dont on écrit la
+ * désignation et dont on choisit librement les deux connecteurs. Rien n'est refusé : un câble qui ne
+ * correspond pas aux prises reliées est signalé ici et dans les contrôles de la liaison.
+ */
+function CablePicker({ link, from, to, fromName, toName }: { link: Link; from: string; to: string; fromName: string; toName: string }) {
   const { t } = useTranslation()
+  const { updateLink } = useProject.getState()
   const fitting = cablesFor(from, to)
   const others = LINK_CABLES.filter((c) => !fitting.includes(c))
   const label = (c: CableType) => (c.reference ? `${c.label} (${c.reference})` : c.label)
+  const custom = link.customCable
+  const choose = (value: string) => {
+    if (value === CUSTOM_CABLE_ID) updateLink(link.id, { cableTypeId: undefined, customCable: customCable(t('inspector.customCableDefault'), [from, to]) })
+    else updateLink(link.id, { cableTypeId: value || undefined, customCable: undefined })
+  }
+  const setEnd = (index: 0 | 1, connector: string) => {
+    if (!custom) return
+    const ends: [string, string] = [custom.ends[0], custom.ends[1]]
+    ends[index] = connector
+    updateLink(link.id, { customCable: customCable(custom.label, ends) })
+  }
+  const endField = (index: 0 | 1, port: string, name: string) => {
+    const id = `lk-cable-end-${index}`
+    const value = custom!.ends[index]
+    const fits = connectorsMate(value, port)
+    return (
+      <div className="field">
+        <label htmlFor={id}>{t(index === 0 ? 'inspector.customCableSource' : 'inspector.customCableTarget', { name })}</label>
+        <select id={id} value={value} aria-describedby={fits ? undefined : `${id}-warn`} onChange={(e) => setEnd(index, e.target.value)}>
+          {!CABLE_END_CHOICES.some((c) => c.id === value) && <option value={value}>{connectorLabel(value)}</option>}
+          {CABLE_END_CHOICES.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+        </select>
+        {!fits && <p id={`${id}-warn`} className="check sev-warning" role="status">{t('inspector.customCableEndWarning', { cable: connectorLabel(value), port: connectorLabel(port) })}</p>}
+      </div>
+    )
+  }
   return (
-    <div className="field">
-      <label htmlFor="lk-cable">{t('inspector.cable')}</label>
-      <select id="lk-cable" value={link.cableTypeId ?? ''} onChange={(e) => useProject.getState().updateLink(link.id, { cableTypeId: e.target.value || undefined })}>
-        <option value="">{t('inspector.cableNone')}</option>
-        {fitting.length > 0 && <optgroup label={t('inspector.cableFitting')}>{fitting.map((c) => <option key={c.id} value={c.id}>{label(c)}</option>)}</optgroup>}
-        <optgroup label={t('inspector.cableOthers')}>{others.map((c) => <option key={c.id} value={c.id}>{label(c)}</option>)}</optgroup>
-      </select>
-    </div>
+    <>
+      <div className="field">
+        <label htmlFor="lk-cable">{t('inspector.cable')}</label>
+        <select id="lk-cable" value={custom ? CUSTOM_CABLE_ID : link.cableTypeId ?? ''} onChange={(e) => choose(e.target.value)}>
+          <option value="">{t('inspector.cableNone')}</option>
+          <option value={CUSTOM_CABLE_ID}>{t('inspector.customCable')}</option>
+          {fitting.length > 0 && <optgroup label={t('inspector.cableFitting')}>{fitting.map((c) => <option key={c.id} value={c.id}>{label(c)}</option>)}</optgroup>}
+          <optgroup label={t('inspector.cableOthers')}>{others.map((c) => <option key={c.id} value={c.id}>{label(c)}</option>)}</optgroup>
+        </select>
+      </div>
+      {custom && (
+        <fieldset className="custom-cable">
+          <legend>{t('inspector.customCableLegend')}</legend>
+          <Field id="lk-cable-custom" label={t('inspector.customCableLabel')} value={custom.label} onCommit={(v) => updateLink(link.id, { customCable: customCable(v, custom.ends) })} />
+          {endField(0, from, fromName)}
+          {endField(1, to, toName)}
+          <p className="field-hint">{t('inspector.customCableHint')}</p>
+        </fieldset>
+      )}
+    </>
   )
 }
 

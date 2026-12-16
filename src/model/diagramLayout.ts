@@ -6,7 +6,7 @@ import type { Equipment, Project } from './types'
 export function diagramBlockSize(project: Project, eq: Equipment) {
   const used = new Set(Object.values(project.links).flatMap(l => [l.source, l.target])
     .filter(r => r.equipmentId === eq.id).map(r => r.portId))
-  const ports = portsToDisplay(eq.ports, used, eq.portsExpanded)
+  const ports = portsToDisplay(eq.ports, used, eq.portsExpanded, eq.shownPorts)
   const size = estimateBlock({ ...eq, ports })
   const labelWidth = (direction: boolean) => Math.max(0, ...ports.filter(p => (p.direction === 'in') === direction).map(p => p.name.length * 8))
   // Les colonnes de prises ont la même largeur ; le résumé des prises libres peut élargir le bloc.
