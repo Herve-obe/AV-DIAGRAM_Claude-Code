@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 describe('traductions', () => {
-  it('le français et l\'anglais ont exactement les mêmes clés', async () => {
+  it("le français et l'anglais ont exactement les mêmes clés", async () => {
     const fr = (await import('../i18n/fr.json')).default
     const en = (await import('../i18n/en.json')).default
     const keys = (o: object, p = ''): string[] =>

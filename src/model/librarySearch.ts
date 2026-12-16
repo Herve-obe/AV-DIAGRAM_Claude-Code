@@ -10,7 +10,11 @@ type Searchable = Pick<EquipmentTemplate, 'model' | 'manufacturer' | 'aliases' |
 const COMPACT_MIN = 3
 
 /** Vrai si la fiche correspond au texte saisi. Un texte vide correspond à toutes les fiches. */
-export function matchesLibraryQuery(tpl: Searchable, query: string, familyLabel: (family: EquipmentFamily) => string = () => ''): boolean {
+export function matchesLibraryQuery(
+  tpl: Searchable,
+  query: string,
+  familyLabel: (family: EquipmentFamily) => string = () => '',
+): boolean {
   const q = fold(query.trim())
   if (!q) return true
   const fields = [tpl.model, tpl.manufacturer ?? '', ...(tpl.aliases ?? []), familyLabel(tpl.family)]

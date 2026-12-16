@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { addEquipment, createProject, isProject } from './project'
-import { DEFAULT_PLAN, footprint, metresBetween, placeOnPlan, planBounds, planOf, snapMetres, updateFloorPlan } from './floorPlan'
+import {
+  DEFAULT_PLAN,
+  footprint,
+  metresBetween,
+  placeOnPlan,
+  planBounds,
+  planOf,
+  snapMetres,
+  updateFloorPlan,
+} from './floorPlan'
 import { GENERIC_LIBRARY } from '../library/generic'
 import { mergeProjects } from './merge'
 import * as Y from 'yjs'
@@ -15,7 +24,8 @@ describe('plan d’implantation lié au projet', () => {
     expect(metresBetween({ x: 0, y: 0 }, p.equipment[made.id].plan!)).toBe(5)
     expect(footprint(p.equipment[made.id])[0].x).toBeCloseTo(3.5)
     expect(isProject(JSON.parse(JSON.stringify(p)))).toBe(true)
-    const doc = new Y.Doc(); writeProject(doc, null, p)
+    const doc = new Y.Doc()
+    writeProject(doc, null, p)
     expect(readProject(doc).equipment[made.id].plan).toEqual(p.equipment[made.id].plan)
     expect(mergeProjects(made.project, p, 'theirs').project.equipment[made.id].plan).toEqual(p.equipment[made.id].plan)
     expect(placeOnPlan(p, made.id, undefined).equipment[made.id].position).toEqual({ x: 123, y: 456 })
@@ -28,7 +38,9 @@ describe('plan d’implantation lié au projet', () => {
     const p = placeOnPlan(made.project, made.id, { x: -5, y: -3, angle: 0 })
     expect(planBounds(p, 'sh-1').x).toBeLessThan(-5)
     expect(snapMetres(-0.26, 0.1)).toBe(-0.3)
-    expect(isProject({ ...p, sheets: [{ id: 'sh-1', name: 'Plan', plan: { ...DEFAULT_PLAN, grid: Infinity } }] })).toBe(false)
+    expect(isProject({ ...p, sheets: [{ id: 'sh-1', name: 'Plan', plan: { ...DEFAULT_PLAN, grid: Infinity } }] })).toBe(
+      false,
+    )
     expect(checkGuestChange(p, updateFloorPlan(p, 'sh-1', { width: 40 }), new Set(['sound']), 'sound')).toBe(false)
   })
 })

@@ -21,5 +21,6 @@
 - Plateforme : application de bureau Tauri 2 (`src-tauri/`). Pas de version web. Les accès fichiers passent par `src/io/files.ts`, qui utilise les plugins dialog et fs.
 - Données : rien ne quitte l'ordinateur de l'utilisateur. Aucun service en ligne, aucun CDN, aucune requête sortante. Seuls échanges réseau : la collaboration, entre postes du réseau local (`src-tauri/src/collab.rs`), et l'ouverture dans le navigateur d'un lien cliqué par l'utilisateur (`src/io/external.ts`).
 - Assistant IA : retiré en 0.5.41 et reporté en fin de projet (section 12 du cahier des charges). Ne pas le réintroduire par morceaux ; l'ancien code est décrit dans `docs/archives/ia-2026/README.md`.
-- Avant chaque commit : `npm run lint && npm run typecheck && npm test && npm run build`.
+- Mise en forme : TypeScript par Prettier (`npm run format`, réglages dans `.prettierrc.json`, version figée), Rust par `cargo fmt`. On ne met pas en forme à la main et on ne discute pas le résultat.
+- Avant chaque commit : `npm run format && npm run lint && npm run typecheck && npm test && npm run build`.
 - Livraison : suivre à chaque fois [docs/developpement/protocole-de-livraison.md](docs/developpement/protocole-de-livraison.md), de la modification au test par Hervé (version, contrôles, commit, push, lecture de la CI, lien de l'installeur, pas d'essai). Lire ce fichier avant le premier commit d'une session.

@@ -8,12 +8,29 @@ import * as modules from '../model/modules'
 import * as zones from '../model/zones'
 import * as floorPlan from '../model/floorPlan'
 import * as series from '../model/series'
-import type { Annotation, Equipment, EquipmentTemplate, FloorPlan, PlanPlacement, Link, Multicore, PortDef, Rack, RackFace, Project, ProjectInfo, ProjectSettings, Zone } from '../model/types'
+import type {
+  Annotation,
+  Equipment,
+  EquipmentTemplate,
+  FloorPlan,
+  PlanPlacement,
+  Link,
+  Multicore,
+  PortDef,
+  Rack,
+  RackFace,
+  Project,
+  ProjectInfo,
+  ProjectSettings,
+  Zone,
+} from '../model/types'
 import i18n from '../i18n'
 
 // Le garde est partagé par toutes les commandes (souris, clavier et fenêtres).
 let guard: (prev: Project, next: Project) => boolean = () => true
-export const setProjectGuard = (next: typeof guard) => { guard = next }
+export const setProjectGuard = (next: typeof guard) => {
+  guard = next
+}
 export const projectChangeAllowed = (prev: Project, next: Project) => guard(prev, next)
 const HISTORY_LIMIT = 200
 
@@ -51,7 +68,12 @@ interface ProjectState {
   beginGesture: () => void
 
   rename: (name: string) => void
-  addEquipment: (tpl: EquipmentTemplate, pos: { x: number; y: number }, sheetId?: string, plan?: PlanPlacement) => string
+  addEquipment: (
+    tpl: EquipmentTemplate,
+    pos: { x: number; y: number },
+    sheetId?: string,
+    plan?: PlanPlacement,
+  ) => string
   updateEquipment: (id: string, patch: Partial<Omit<Equipment, 'id'>>) => void
   moveEquipment: (id: string, pos: { x: number; y: number }) => void
   placeOnPlan: (id: string, placement: PlanPlacement | undefined) => void
@@ -195,7 +217,15 @@ export const useProject = create<ProjectState>((rawSet, get) => {
       if (r.linkIds.length) commit(r.project)
       return r.linkIds
     },
-    bendLink: (id, value, axis = 'x') => set({ project: ops.updateLink(get().project, id, axis === 'x' ? { bendX: value, bendY: undefined } : { bendY: value, bendX: undefined }), saved: false }),
+    bendLink: (id, value, axis = 'x') =>
+      set({
+        project: ops.updateLink(
+          get().project,
+          id,
+          axis === 'x' ? { bendX: value, bendY: undefined } : { bendY: value, bendX: undefined },
+        ),
+        saved: false,
+      }),
     remove: (nodeIds, lkIds) => {
       if (!nodeIds.length && !lkIds.length) return
       const p = get().project
@@ -213,7 +243,9 @@ export const useProject = create<ProjectState>((rawSet, get) => {
       return r.ids
     },
     renumber: () => commit(ops.renumberLinks(get().project)),
-    markSaved: (snapshot) => { if (get().project === snapshot) set({ saved: true }) },
+    markSaved: (snapshot) => {
+      if (get().project === snapshot) set({ saved: true })
+    },
     markUnsaved: () => set({ saved: false }),
     applyExternal: (next) => {
       const { project, past } = get()
@@ -315,7 +347,8 @@ export const useProject = create<ProjectState>((rawSet, get) => {
       return r.id
     },
     ungroup: (groupId) => commit(groups.ungroup(get().project, groupId)),
-    moveGroup: (groupId, position) => set({ project: groups.moveGroup(get().project, groupId, position), saved: false }),
+    moveGroup: (groupId, position) =>
+      set({ project: groups.moveGroup(get().project, groupId, position), saved: false }),
     addCopies: (id, n, stepY) => {
       const r = ops.addCopies(get().project, id, n, stepY)
       if (r.ids.length) commit(zones.applyFrameZones(r.project))

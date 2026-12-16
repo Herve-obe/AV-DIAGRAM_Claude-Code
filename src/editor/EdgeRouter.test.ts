@@ -4,12 +4,21 @@ import { createProject } from '../model/project'
 import { drawingBounds, endOf } from './EdgeRouter'
 import { fitToPage } from './PageGrid'
 
-type Handle = { id: string; x: number; y: number; width: number; height: number; position: 'left' | 'right' | 'top' | 'bottom' }
+type Handle = {
+  id: string
+  x: number
+  y: number
+  width: number
+  height: number
+  position: 'left' | 'right' | 'top' | 'bottom'
+}
 
 /** Nœud interne minimal : position absolue (50, 100) et poignées mesurées. */
 function internal(handles: Handle[], source: Handle[] = []): InternalNode<Node> {
   return {
-    id: 'n', position: { x: 50, y: 100 }, data: {},
+    id: 'n',
+    position: { x: 50, y: 100 },
+    data: {},
     internals: { positionAbsolute: { x: 50, y: 100 }, handleBounds: { source, target: handles } },
   } as unknown as InternalNode<Node>
 }
@@ -39,7 +48,8 @@ describe('endOf : point d’attache d’un câble sur une poignée', () => {
 })
 
 describe('drawingBounds : encombrement du dessin', () => {
-  const node = (id: string, x: number, y: number, w: number, h: number, hidden = false) => ({ id, position: { x, y }, data: {}, measured: { width: w, height: h }, hidden }) as Node
+  const node = (id: string, x: number, y: number, w: number, h: number, hidden = false) =>
+    ({ id, position: { x, y }, data: {}, measured: { width: w, height: h }, hidden }) as Node
   const empty = { routes: new Map(), labels: new Map() }
 
   it('vaut null pour un schéma vide', () => {
@@ -47,14 +57,31 @@ describe('drawingBounds : encombrement du dessin', () => {
   })
 
   it('englobe les blocs visibles et ignore les blocs masqués', () => {
-    const b = drawingBounds([node('a', 0, 0, 100, 50), node('b', 300, 200, 100, 50), node('c', 5000, 5000, 100, 100, true)], [], empty)
+    const b = drawingBounds(
+      [node('a', 0, 0, 100, 50), node('b', 300, 200, 100, 50), node('c', 5000, 5000, 100, 100, true)],
+      [],
+      empty,
+    )
     expect(b).toEqual({ x: 0, y: 0, w: 400, h: 250 })
   })
 
   it('un détour de câble qui sort des blocs agrandit l’encombrement, sauf si la liaison est masquée', () => {
     const nodes = [node('a', 0, 0, 100, 50)]
-    const routes = new Map([['e1', [{ x: 100, y: 25 }, { x: 600, y: 25 }, { x: 600, y: 400 }]], ['e2', [{ x: 9000, y: 9000 }]]])
-    const edges = [{ id: 'e1', source: 'a', target: 'b' }, { id: 'e2', source: 'a', target: 'b', hidden: true }] as Edge[]
+    const routes = new Map([
+      [
+        'e1',
+        [
+          { x: 100, y: 25 },
+          { x: 600, y: 25 },
+          { x: 600, y: 400 },
+        ],
+      ],
+      ['e2', [{ x: 9000, y: 9000 }]],
+    ])
+    const edges = [
+      { id: 'e1', source: 'a', target: 'b' },
+      { id: 'e2', source: 'a', target: 'b', hidden: true },
+    ] as Edge[]
     const b = drawingBounds(nodes, edges, { routes, labels: new Map() })!
     expect(b.x + b.w).toBeGreaterThanOrEqual(600)
     expect(b.y + b.h).toBeGreaterThanOrEqual(400)
@@ -65,14 +92,14 @@ describe('drawingBounds : encombrement du dessin', () => {
     const nodes = [node('a', 0, 0, 100, 50)]
     const routes = new Map([['e1', [{ x: 100, y: 25 }]]])
     const labels = new Map([['e1', { x: 2000, y: 25 }]])
-    const mk = (extra: Partial<Edge>, data: object) => [{ id: 'e1', source: 'a', target: 'b', data: { label: 'AN-001', ...data }, ...extra }] as Edge[]
+    const mk = (extra: Partial<Edge>, data: object) =>
+      [{ id: 'e1', source: 'a', target: 'b', data: { label: 'AN-001', ...data }, ...extra }] as Edge[]
     const width = (edges: Edge[]) => drawingBounds(nodes, edges, { routes, labels })!.w
     expect(width(mk({}, {}))).toBeLessThan(200)
     expect(width(mk({}, { showLabel: true }))).toBeGreaterThan(1900)
     expect(width(mk({ selected: true }, {}))).toBeGreaterThan(1900)
     expect(width(mk({}, { severity: 'error' }))).toBeGreaterThan(1900)
   })
-
 })
 
 describe('fitToPage : recadrage sur les pages (touche F)', () => {

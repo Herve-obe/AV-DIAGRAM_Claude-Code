@@ -7,10 +7,20 @@ import { ChatPanel } from './ChatPanel'
 
 // L'envoi réel passe par le document partagé de la session : on observe seulement l'appel
 const sent = vi.hoisted(() => vi.fn())
-vi.mock('../collab/session', async (original) => ({ ...await original<typeof import('../collab/session')>(), sendChat: sent }))
+vi.mock('../collab/session', async (original) => ({
+  ...(await original<typeof import('../collab/session')>()),
+  sendChat: sent,
+}))
 
 const t = (k: string) => i18n.t(k) as string
-const message = (id: string, userId: string, name: string, text: string) => ({ id, userId, name, color: '#123456', text, at: Date.UTC(2026, 0, 5, 9, 30) })
+const message = (id: string, userId: string, name: string, text: string) => ({
+  id,
+  userId,
+  name,
+  color: '#123456',
+  text,
+  at: Date.UTC(2026, 0, 5, 9, 30),
+})
 const field = (el: HTMLElement) => el.querySelector('textarea')!
 
 let view: Mounted
@@ -18,7 +28,10 @@ beforeEach(() => {
   sent.mockClear()
   useCollab.setState({ status: 'connected', chatOpen: true, chat: [], userId: 'me' })
 })
-afterEach(() => { view?.unmount(); useCollab.setState({ status: 'off', chatOpen: false, chat: [] }) })
+afterEach(() => {
+  view?.unmount()
+  useCollab.setState({ status: 'off', chatOpen: false, chat: [] })
+})
 
 describe('ChatPanel', () => {
   it('ne s’affiche pas hors session ni quand le tchat est fermé', () => {
@@ -63,5 +76,4 @@ describe('ChatPanel', () => {
     expect(sent).toHaveBeenCalledExactlyOnceWith('Ligne 1')
     expect(field(view.element).value).toBe('')
   })
-
 })

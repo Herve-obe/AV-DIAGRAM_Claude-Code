@@ -122,7 +122,8 @@ export function onBinary(data: ArrayBuffer) {
         } else if (subtype === syncProtocol.messageYjsSyncStep2 || subtype === syncProtocol.messageYjsUpdate) {
           cur.validation ??= new HostValidation(cur.doc)
           const client = cur.peerClients.get(peer)
-          const view = client === undefined ? undefined : cur.awareness.getStates().get(client)?.layer as LayerView | undefined
+          const view =
+            client === undefined ? undefined : (cur.awareness.getStates().get(client)?.layer as LayerView | undefined)
           if (!cur.validation.apply(decoding.readVarUint8Array(dec), cur.peerUsers.get(peer) ?? '', view)) {
             // La copie locale du client reste disponible ; une reconnexion repart du document accepté.
             void kick(peer)
@@ -144,7 +145,8 @@ export function onBinary(data: ArrayBuffer) {
         const state = JSON.parse(decoding.readVarString(presence))
         const owned = cur.peerClients.get(peer)
         if (owned !== undefined && owned !== client) throw new Error('identity')
-        if (client === cur.doc.clientID || [...cur.peerClients].some(([p, c]) => p !== peer && c === client)) throw new Error('identity')
+        if (client === cur.doc.clientID || [...cur.peerClients].some(([p, c]) => p !== peer && c === client))
+          throw new Error('identity')
         cur.peerClients.set(peer, client)
         if (state !== null) {
           if (typeof state !== 'object' || Array.isArray(state)) throw new Error('presence')
@@ -152,20 +154,31 @@ export function onBinary(data: ArrayBuffer) {
           state.userId = cur.peerUsers.get(peer) ?? ''
           // L'identité réseau est fournie par le relais, jamais par le nom ou l'identifiant annoncé.
           const enc = encoding.createEncoder()
-          encoding.writeVarUint(enc, 1); encoding.writeVarUint(enc, client); encoding.writeVarUint(enc, clock)
+          encoding.writeVarUint(enc, 1)
+          encoding.writeVarUint(enc, client)
+          encoding.writeVarUint(enc, clock)
           encoding.writeVarString(enc, JSON.stringify(state))
           awarenessProtocol.applyAwarenessUpdate(cur.awareness, encoding.toUint8Array(enc), 'network')
         } else awarenessProtocol.applyAwarenessUpdate(cur.awareness, bytes, 'network')
         sendAwareness([client])
       } else awarenessProtocol.applyAwarenessUpdate(cur.awareness, bytes, 'network')
     } else throw new Error('message')
-  } catch { if (peer !== null) void kick(peer) }
+  } catch {
+    if (peer !== null) void kick(peer)
+  }
 }
 
 export function onText(text: string) {
   if (!live) return
   const current = live
-  let msg: { type?: string; protocol?: number; reason?: string; peerId?: number; userId?: string; peers?: HostInfo['peers'] }
+  let msg: {
+    type?: string
+    protocol?: number
+    reason?: string
+    peerId?: number
+    userId?: string
+    peers?: HostInfo['peers']
+  }
   try {
     msg = JSON.parse(text)
   } catch {
@@ -178,7 +191,7 @@ export function onText(text: string) {
       return
     }
     current.peerId = msg.peerId ?? null
-    current.peerUsers = new Map((msg.peers ?? []).map(p => [p.id, p.userId]))
+    current.peerUsers = new Map((msg.peers ?? []).map((p) => [p.id, p.userId]))
     if (msg.userId) {
       useCollab.setState({ userId: msg.userId })
       current.awareness.setLocalStateField('userId', msg.userId)
@@ -210,7 +223,10 @@ export function onText(text: string) {
     sendAwareness(current.rank !== null ? [...current.awareness.getStates().keys()] : [current.doc.clientID])
     void refreshHost()
   } else if (msg.type === 'peer-left') {
-    if (msg.peerId !== undefined) { current.peerClients.delete(msg.peerId); current.peerUsers.delete(msg.peerId) }
+    if (msg.peerId !== undefined) {
+      current.peerClients.delete(msg.peerId)
+      current.peerUsers.delete(msg.peerId)
+    }
     const gone = [...current.awareness.getStates()].filter(([, s]) => s.peerId === msg.peerId).map(([id]) => id)
     if (gone.length) {
       awarenessProtocol.removeAwarenessStates(current.awareness, gone, 'network')

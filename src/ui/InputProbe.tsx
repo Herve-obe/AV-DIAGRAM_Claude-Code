@@ -4,7 +4,10 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-interface Entry { at: number; text: string }
+interface Entry {
+  at: number
+  text: string
+}
 
 export function InputProbe() {
   const { t } = useTranslation()
@@ -14,7 +17,10 @@ export function InputProbe() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.ctrlKey && e.altKey && e.key.toLowerCase() === 'd') { e.preventDefault(); setOn((v) => !v) }
+      if (e.ctrlKey && e.altKey && e.key.toLowerCase() === 'd') {
+        e.preventDefault()
+        setOn((v) => !v)
+      }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -24,8 +30,18 @@ export function InputProbe() {
     if (!on) return
     const push = (text: string) => setLog((l) => [{ at: Date.now(), text }, ...l].slice(0, 12))
     const yesNo = (v: boolean) => t(v ? 'probe.yes' : 'probe.no')
-    const wheel = (e: WheelEvent) => push(t('probe.wheel', { ctrl: yesNo(e.ctrlKey), shift: yesNo(e.shiftKey), dx: e.deltaX.toFixed(1), dy: e.deltaY.toFixed(1), mode: e.deltaMode }))
-    const gesture = (e: Event) => push(t('probe.gesture', { type: e.type, scale: ((e as Event & { scale?: number }).scale ?? 0).toFixed(3) }))
+    const wheel = (e: WheelEvent) =>
+      push(
+        t('probe.wheel', {
+          ctrl: yesNo(e.ctrlKey),
+          shift: yesNo(e.shiftKey),
+          dx: e.deltaX.toFixed(1),
+          dy: e.deltaY.toFixed(1),
+          mode: e.deltaMode,
+        }),
+      )
+    const gesture = (e: Event) =>
+      push(t('probe.gesture', { type: e.type, scale: ((e as Event & { scale?: number }).scale ?? 0).toFixed(3) }))
     const touch = (e: TouchEvent) => push(t('probe.touch', { type: e.type, count: e.touches.length }))
     const pointer = (e: PointerEvent) => push(t('probe.pointer', { type: e.type, pointer: e.pointerType }))
     const viewport = () => setZoom(window.visualViewport?.scale ?? 1)
@@ -50,10 +66,18 @@ export function InputProbe() {
       <div className="input-probe-head">
         <strong>{t('probe.title')}</strong>
         <span className="dim">{t('probe.hint')}</span>
-        <button className="icon-btn small" onClick={() => setOn(false)} aria-label={t('settings.close')}>×</button>
+        <button className="icon-btn small" onClick={() => setOn(false)} aria-label={t('settings.close')}>
+          ×
+        </button>
       </div>
-      <div className="mono small">{t('probe.pageZoom')} : {zoom.toFixed(2)}</div>
-      <ol className="mono small">{log.map((e) => <li key={e.at + e.text}>{e.text}</li>)}</ol>
+      <div className="mono small">
+        {t('probe.pageZoom')} : {zoom.toFixed(2)}
+      </div>
+      <ol className="mono small">
+        {log.map((e) => (
+          <li key={e.at + e.text}>{e.text}</li>
+        ))}
+      </ol>
       {!log.length && <p className="dim small">{t('probe.empty')}</p>}
     </div>
   )

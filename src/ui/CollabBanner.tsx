@@ -27,10 +27,25 @@ export function CollabBanner() {
       <Icon name={notice.tone === 'info' ? 'users' : notice.key === 'locked' ? 'lock' : 'alert'} size={15} />
       <span className="collab-banner-text">
         {t(`collab.notice.${notice.key}`, params)}
-        {lost && <span className="collab-banner-since"> {t('collab.notice.since', { seconds: Math.max(0, Math.round((now - lostSince) / 1000)) })}</span>}
+        {lost && (
+          <span className="collab-banner-since">
+            {' '}
+            {t('collab.notice.since', { seconds: Math.max(0, Math.round((now - lostSince) / 1000)) })}
+          </span>
+        )}
       </span>
-      {lost && <button className="btn btn-ghost" onClick={leave}>{t('collab.leave')}</button>}
-      <button className="icon-btn" onClick={() => useCollab.getState().dismissNotice()} aria-label={t('settings.close')}><Icon name="close" size={14} /></button>
+      {lost && (
+        <button className="btn btn-ghost" onClick={leave}>
+          {t('collab.leave')}
+        </button>
+      )}
+      <button
+        className="icon-btn"
+        onClick={() => useCollab.getState().dismissNotice()}
+        aria-label={t('settings.close')}
+      >
+        <Icon name="close" size={14} />
+      </button>
     </div>
   )
 }

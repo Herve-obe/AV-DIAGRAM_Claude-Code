@@ -9,7 +9,7 @@ import { interpretPage } from './interpret'
 
 const fixture = new URL('./fixtures/synoptique-externe.pdf', import.meta.url)
 
-describe('import PDF : synoptique d\'un autre logiciel', async () => {
+describe("import PDF : synoptique d'un autre logiciel", async () => {
   const pages = await extractPdf(pdfjs as never, new Uint8Array(readFileSync(fixture)))
   const r = interpretPage(pages[0], LIBRARY)
   const eq = (name: string) => r.equipment.find((e) => e.name === name)!
@@ -18,14 +18,24 @@ describe('import PDF : synoptique d\'un autre logiciel', async () => {
   it('cadres avec texte = équipements ; cadre de page et cartouche exclus', () => {
     expect(r.kind).toBe('vector')
     expect(r.equipment.map((e) => e.name).sort()).toEqual(
-      ['AMPLI FACE', 'CAM 1', 'CONSOLE FOH', 'MIC 1 Chant', 'MIC 2 Guitare', 'MÉLANGEUR', 'STAGEBOX', 'ÉCRAN RETOUR', 'SYNOPTIQUE AUDIO / VIDÉO'].sort(),
+      [
+        'AMPLI FACE',
+        'CAM 1',
+        'CONSOLE FOH',
+        'MIC 1 Chant',
+        'MIC 2 Guitare',
+        'MÉLANGEUR',
+        'STAGEBOX',
+        'ÉCRAN RETOUR',
+        'SYNOPTIQUE AUDIO / VIDÉO',
+      ].sort(),
     )
     // Le cartouche est reconnu comme un cadre, mais sans liaison : la fenêtre d'import le décoche
     expect(eq('SYNOPTIQUE AUDIO / VIDÉO').links).toBe(0)
     expect(eq('CONSOLE FOH').model).toBe('Yamaha QL5')
   })
 
-  it('traits entre deux cadres = liaisons, ports nommés d\'après les textes au bord', () => {
+  it("traits entre deux cadres = liaisons, ports nommés d'après les textes au bord", () => {
     expect(r.links).toHaveLength(7)
     const l = r.links.find((x) => x.ref === 'A001')!
     expect(eq('MIC 1 Chant').ports.map((p) => p.name)).toEqual(['OUT'])
@@ -44,7 +54,7 @@ describe('import PDF : synoptique d\'un autre logiciel', async () => {
     expect(v.lengthM).toBe(50)
   })
 
-  it('signal déduit de la couleur du trait quand rien n\'est écrit', () => {
+  it("signal déduit de la couleur du trait quand rien n'est écrit", () => {
     // PGM OUT -> HDMI IN : orange, comme V001 (SDI)
     const pgm = r.links.find((x) => x.from.port === port('MÉLANGEUR', 'PGM OUT').key)!
     expect(pgm.signal).toBe('video')
@@ -54,7 +64,7 @@ describe('import PDF : synoptique d\'un autre logiciel', async () => {
     expect(outL.signal).toBe('audioAnalog')
   })
 
-  it('familles : d\'après la fiche reconnue ou les mots du cadre', () => {
+  it("familles : d'après la fiche reconnue ou les mots du cadre", () => {
     expect(eq('CAM 1').family).toBe('camera')
     expect(eq('MÉLANGEUR').family).toBe('videoSwitcher')
     expect(eq('AMPLI FACE').family).toBe('amplification')
@@ -73,7 +83,7 @@ describe('import PDF : construction', async () => {
   const pages = await extractPdf(pdfjs as never, new Uint8Array(readFileSync(fixture)))
   const r = interpretPage(pages[0], LIBRARY)
 
-  it('nouvelle feuille, cartouche décoché, liaisons et repères d\'origine', () => {
+  it("nouvelle feuille, cartouche décoché, liaisons et repères d'origine", () => {
     const choices = defaultChoices(r, 'synoptique-externe.pdf')
     const before = ops.createProject('Essai')
     const out = buildImport(before, r, choices, LIBRARY_INDEX)
@@ -122,8 +132,19 @@ describe('import PDF : ports rattachés à la fiche', async () => {
 })
 
 describe('import PDF : page sans tracé', () => {
-  it('page faite d\'une image : signalée, rien d\'inventé', () => {
-    const r = interpretPage({ index: 1, width: 800, height: 600, texts: [{ str: 'LÉGENDE', x: 10, y: 10, w: 40, h: 8 }], rects: [], segments: [], images: 1 }, LIBRARY)
+  it("page faite d'une image : signalée, rien d'inventé", () => {
+    const r = interpretPage(
+      {
+        index: 1,
+        width: 800,
+        height: 600,
+        texts: [{ str: 'LÉGENDE', x: 10, y: 10, w: 40, h: 8 }],
+        rects: [],
+        segments: [],
+        images: 1,
+      },
+      LIBRARY,
+    )
     expect(r.kind).toBe('raster')
     expect(r.equipment).toHaveLength(0)
   })

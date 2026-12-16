@@ -8,8 +8,11 @@ import { sendCommand, WINDOW_ROLE } from '../store/windowSync'
 /** Blocs sélectionnés mesurés par React Flow (les cadres de zone ne bougent pas avec eux). */
 function selectedBoxes(rf: Pick<ReactFlowInstance, 'getNodes'>): Box[] {
   const sel = new Set(useUi.getState().selectedEquipment)
-  return rf.getNodes()
-    .filter((n) => sel.has(n.id) && !n.hidden && n.measured?.width && n.measured.height && !n.className?.includes('is-frame'))
+  return rf
+    .getNodes()
+    .filter(
+      (n) => sel.has(n.id) && !n.hidden && n.measured?.width && n.measured.height && !n.className?.includes('is-frame'),
+    )
     .map((n) => ({ id: n.id, x: n.position.x, y: n.position.y, w: n.measured!.width!, h: n.measured!.height! }))
 }
 

@@ -68,9 +68,18 @@ function endpointOnView(project: Project, ref: PortRef, viewId: string): { node:
  */
 function sameValue(a: unknown, b: unknown, depth: number): boolean {
   if (Object.is(a, b)) return true
-  if (depth <= 0 || typeof a !== 'object' || typeof b !== 'object' || !a || !b || Array.isArray(a) !== Array.isArray(b)) return false
-  const ka = Object.keys(a), kb = Object.keys(b)
-  return ka.length === kb.length && ka.every((k) => Object.prototype.hasOwnProperty.call(b, k) && sameValue((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k], depth - 1))
+  if (depth <= 0 || typeof a !== 'object' || typeof b !== 'object' || !a || !b || Array.isArray(a) !== Array.isArray(b))
+    return false
+  const ka = Object.keys(a),
+    kb = Object.keys(b)
+  return (
+    ka.length === kb.length &&
+    ka.every(
+      (k) =>
+        Object.prototype.hasOwnProperty.call(b, k) &&
+        sameValue((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k], depth - 1),
+    )
+  )
 }
 
 /**
@@ -83,11 +92,35 @@ function keepData<T>(previous: unknown, next: T): T {
 
 export function Canvas() {
   const project = useProject((s) => s.project)
-  const { moveEquipment, moveAnnotation, moveGroup, beginGesture, connect, remove, addEquipment } = useProject.getState()
-  const { selectedEquipment, selectedLinks, hiddenSignals, mode, focusRequest, select, currentSheetId, presenting, linkView, autoRoute, layer } = useUi(useShallow((s) => ({
-    selectedEquipment: s.selectedEquipment, selectedLinks: s.selectedLinks, hiddenSignals: s.hiddenSignals, mode: s.mode, focusRequest: s.focusRequest,
-    select: s.select, currentSheetId: s.currentSheetId, presenting: s.presenting, linkView: s.linkView, autoRoute: s.autoRoute, layer: s.layer,
-  })))
+  const { moveEquipment, moveAnnotation, moveGroup, beginGesture, connect, remove, addEquipment } =
+    useProject.getState()
+  const {
+    selectedEquipment,
+    selectedLinks,
+    hiddenSignals,
+    mode,
+    focusRequest,
+    select,
+    currentSheetId,
+    presenting,
+    linkView,
+    autoRoute,
+    layer,
+  } = useUi(
+    useShallow((s) => ({
+      selectedEquipment: s.selectedEquipment,
+      selectedLinks: s.selectedLinks,
+      hiddenSignals: s.hiddenSignals,
+      mode: s.mode,
+      focusRequest: s.focusRequest,
+      select: s.select,
+      currentSheetId: s.currentSheetId,
+      presenting: s.presenting,
+      linkView: s.linkView,
+      autoRoute: s.autoRoute,
+      layer: s.layer,
+    })),
+  )
   const { t } = useTranslation()
   // Alertes du projet affiché, calculées une fois par version
   const issues = useIssues()
@@ -103,16 +136,22 @@ export function Canvas() {
     }
     return m
   }, [participants])
-  const lockOf = useCallback((eq: Equipment) => {
-    if (editing.equipment(eq)) return undefined
-    const reason = editing.equipmentReason(eq)
-    return t(`collab.notice.access.${reason.code}`, reason.params)
-  }, [editing, t])
+  const lockOf = useCallback(
+    (eq: Equipment) => {
+      if (editing.equipment(eq)) return undefined
+      const reason = editing.equipmentReason(eq)
+      return t(`collab.notice.access.${reason.code}`, reason.params)
+    },
+    [editing, t],
+  )
   const hintsByEq = useMemo(() => {
     const m = new Map<string, string[]>()
     for (const h of crossLayerHints(project)) {
       if (h.dismissed) continue
-      m.set(h.equipmentId, [...(m.get(h.equipmentId) ?? []), t('layers.hintBadge', { count: h.ports.length, layer: t(`library.domain.${h.layer}`) })])
+      m.set(h.equipmentId, [
+        ...(m.get(h.equipmentId) ?? []),
+        t('layers.hintBadge', { count: h.ports.length, layer: t(`library.domain.${h.layer}`) }),
+      ])
     }
     return m
   }, [project, t])
@@ -128,7 +167,8 @@ export function Canvas() {
     const mark = (end: { node: string; handle: string }, otherSheet: string | undefined) =>
       offPage.set(end.node, { ...offPage.get(end.node), [end.handle]: sheetName(project, otherSheet) })
     for (const l of Object.values(project.links)) {
-      for (const end of [l.source, l.target]) connected.set(end.equipmentId, [...(connected.get(end.equipmentId) ?? []), end.portId])
+      for (const end of [l.source, l.target])
+        connected.set(end.equipmentId, [...(connected.get(end.equipmentId) ?? []), end.portId])
       const a = endpointOnView(project, l.source, currentSheetId)
       const b = endpointOnView(project, l.target, currentSheetId)
       if (a && !b) mark(a, project.equipment[l.target.equipmentId]?.sheetId)
@@ -192,9 +232,13 @@ export function Canvas() {
           // Équipement d'un calque réservé par quelqu'un d'autre : ni déplaçable, ni supprimable
           draggable: editing.equipment(eq),
           deletable: editing.equipment(eq),
-          connectable: eq.ports.some(p => editing.connectable(eq, p)),
+          connectable: eq.ports.some((p) => editing.connectable(eq, p)),
         }))
-      const groupsWithSize = groupNodes.map((g) => ({ ...g, data: keepData(previous.get(g.id), g.data), measured: measured.get(g.id) }))
+      const groupsWithSize = groupNodes.map((g) => ({
+        ...g,
+        data: keepData(previous.get(g.id), g.data),
+        measured: measured.get(g.id),
+      }))
       // Les cadres d'abord (dessous), puis les équipements et les groupes, puis les notes
       return [...frames, ...equipment, ...groupsWithSize, ...notes]
     })
@@ -214,8 +258,16 @@ export function Canvas() {
     // Calque actif : liaisons de ce domaine (synchro et contrôle : si leurs deux équipements sont visibles)
     const linkInView = (l: Link, signal: keyof typeof SIGNAL_STYLE) => {
       if (layer === 'all') return true
-      const a = project.equipment[l.source.equipmentId], b = project.equipment[l.target.equipmentId]
-      if (a && b && (editing.shared(a) || editing.shared(b)) && editing.existingLink(l) && (layer === 'network' || primaryLayer(a) === layer || primaryLayer(b) === layer)) return true
+      const a = project.equipment[l.source.equipmentId],
+        b = project.equipment[l.target.equipmentId]
+      if (
+        a &&
+        b &&
+        (editing.shared(a) || editing.shared(b)) &&
+        editing.existingLink(l) &&
+        (layer === 'network' || primaryLayer(a) === layer || primaryLayer(b) === layer)
+      )
+        return true
       const sl = layerOfSignal(signal)
       if (sl && sl !== layer) return false
       return (!a || editing.visible(a, layer)) && (!b || editing.visible(b, layer))
@@ -249,38 +301,66 @@ export function Canvas() {
           const [na, nb] = flip ? [b, a] : [a, b]
           sides.a.add(na.node)
           sides.b.add(nb.node)
-          prev.data!.ends!.push({ sourceNode: na.node, sourceHandle: na.handle, targetNode: nb.node, targetHandle: nb.handle })
+          prev.data!.ends!.push({
+            sourceNode: na.node,
+            sourceHandle: na.handle,
+            targetNode: nb.node,
+            targetHandle: nb.handle,
+          })
         } else {
           bundleSides.set(key, { a: new Set([a.node]), b: new Set([b.node]) })
           bundles.set(key, {
-            id: key, type: 'signal', source: a.node, sourceHandle: a.handle, target: b.node, targetHandle: b.handle,
+            id: key,
+            type: 'signal',
+            source: a.node,
+            sourceHandle: a.handle,
+            target: b.node,
+            targetHandle: b.handle,
             deletable: false,
             hidden: !linkInView(l, signal),
-            data: { signal, label: mc.label, showLabel: true, linkIds: [l.id], ends: [{ sourceNode: a.node, sourceHandle: a.handle, targetNode: b.node, targetHandle: b.handle }] },
+            data: {
+              signal,
+              label: mc.label,
+              showLabel: true,
+              linkIds: [l.id],
+              ends: [{ sourceNode: a.node, sourceHandle: a.handle, targetNode: b.node, targetHandle: b.handle }],
+            },
           })
         }
         return []
       }
-      return [{
-        id: l.id,
-        type: 'signal' as const,
-        source: a.node,
-        sourceHandle: a.handle,
-        target: b.node,
-        targetHandle: b.handle,
-        selected: selectedLinks.includes(l.id),
-        hidden: hiddenSignals.includes(signal) || !linkInView(l, signal),
-        data: { signal, label: via(l), severity: worst.get(l.id), showLabel: mode === 'expert' || presenting, bendX: l.bendX, bendY: l.bendY },
-      }]
+      return [
+        {
+          id: l.id,
+          type: 'signal' as const,
+          source: a.node,
+          sourceHandle: a.handle,
+          target: b.node,
+          targetHandle: b.handle,
+          selected: selectedLinks.includes(l.id),
+          hidden: hiddenSignals.includes(signal) || !linkInView(l, signal),
+          data: {
+            signal,
+            label: via(l),
+            severity: worst.get(l.id),
+            showLabel: mode === 'expert' || presenting,
+            bendX: l.bendX,
+            bendY: l.bendY,
+          },
+        },
+      ]
     })
     for (const e of bundles.values()) {
       const ids = e.data!.linkIds!
-      const mc = project.multicores?.[ids.length ? project.links[ids[0]].multicoreId ?? '' : '']
+      const mc = project.multicores?.[ids.length ? (project.links[ids[0]].multicoreId ?? '') : '']
       e.data!.label = `${e.data!.label} · ${ids.length}/${mc?.pairs ?? '?'}`
       e.selected = ids.some((id) => selectedLinks.includes(id))
     }
     edgeLinkIds.current = new Map([...bundles.values()].map((e) => [e.id, e.data!.linkIds!]))
-    const all = [...flows, ...bundles.values()].map((e) => ({ ...e, data: keepData(edgeData.current.get(e.id), e.data) }))
+    const all = [...flows, ...bundles.values()].map((e) => ({
+      ...e,
+      data: keepData(edgeData.current.get(e.id), e.data),
+    }))
     edgeData.current = new Map(all.map((e) => [e.id, e.data!]))
     return all
   }, [project, issues, selectedLinks, hiddenSignals, mode, currentSheetId, presenting, linkView, layer, editing])
@@ -290,22 +370,25 @@ export function Canvas() {
   // rapporte la sélection avec un rendu de retard et, dès que le store la modifie lui-même (ajout d'un
   // bloc, nouvelle liaison), la renvoyait périmée ; la sélection oscillait alors sans fin
   // (« Maximum update depth exceeded », écran noir après une connexion).
-  const applySelection = useCallback((changes: (NodeChange<CanvasNode> | EdgeChange<SignalFlowEdge>)[], kind: 'equipment' | 'links') => {
-    const picks = changes.filter((c) => c.type === 'select')
-    if (!picks.length) return
-    const ui = useUi.getState()
-    const next = new Set(kind === 'equipment' ? ui.selectedEquipment : ui.selectedLinks)
-    for (const c of picks) {
-      // Trait groupé (multipaire en vue Câbles) : il représente plusieurs liaisons
-      const ids = kind === 'links' ? edgeLinkIds.current.get(c.id) ?? [c.id] : [c.id]
-      for (const id of ids) {
-        if (c.selected) next.add(id)
-        else next.delete(id)
+  const applySelection = useCallback(
+    (changes: (NodeChange<CanvasNode> | EdgeChange<SignalFlowEdge>)[], kind: 'equipment' | 'links') => {
+      const picks = changes.filter((c) => c.type === 'select')
+      if (!picks.length) return
+      const ui = useUi.getState()
+      const next = new Set(kind === 'equipment' ? ui.selectedEquipment : ui.selectedLinks)
+      for (const c of picks) {
+        // Trait groupé (multipaire en vue Câbles) : il représente plusieurs liaisons
+        const ids = kind === 'links' ? (edgeLinkIds.current.get(c.id) ?? [c.id]) : [c.id]
+        for (const id of ids) {
+          if (c.selected) next.add(id)
+          else next.delete(id)
+        }
       }
-    }
-    if (kind === 'equipment') ui.select([...next], ui.selectedLinks)
-    else ui.select(ui.selectedEquipment, [...next])
-  }, [])
+      if (kind === 'equipment') ui.select([...next], ui.selectedLinks)
+      else ui.select(ui.selectedEquipment, [...next])
+    },
+    [],
+  )
 
   const onNodesChange = useCallback(
     (changes: NodeChange<CanvasNode>[]) => {
@@ -325,9 +408,13 @@ export function Canvas() {
   // Pendant qu'on tire une liaison, les ports compatibles s'allument (sens opposé, signal compatible)
   const [connecting, setConnecting] = useState<string | null>(null)
   const onConnectStart = useCallback((_: unknown, p: { nodeId: string | null; handleId: string | null }) => {
-    const port = p.nodeId && p.handleId ? useProject.getState().project.equipment[p.nodeId]?.ports.find((x) => x.id === p.handleId) : undefined
+    const port =
+      p.nodeId && p.handleId
+        ? useProject.getState().project.equipment[p.nodeId]?.ports.find((x) => x.id === p.handleId)
+        : undefined
     if (!port) return
-    const dirs = port.direction === 'in' ? ['out', 'bidir'] : port.direction === 'out' ? ['in', 'bidir'] : ['in', 'out', 'bidir']
+    const dirs =
+      port.direction === 'in' ? ['out', 'bidir'] : port.direction === 'out' ? ['in', 'bidir'] : ['in', 'out', 'bidir']
     const fams = SIGNAL_FAMILIES.filter((f) => familiesCompatible(port.signal, f))
     const sel = fams.flatMap((f) => dirs.map((d) => `.port[data-sig="${f}"][data-dir="${d}"] .handle`)).join(',')
     setConnecting(`${sel} { box-shadow: 0 0 0 3px color-mix(in srgb, var(--port-color) 45%, transparent); transform: scale(1.35); }
@@ -351,25 +438,39 @@ export function Canvas() {
     [connect, select],
   )
 
-  const onEdgesChange = useCallback((changes: EdgeChange<SignalFlowEdge>[]) => applySelection(changes, 'links'), [applySelection])
+  const onEdgesChange = useCallback(
+    (changes: EdgeChange<SignalFlowEdge>[]) => applySelection(changes, 'links'),
+    [applySelection],
+  )
 
   // Menu clic droit : un clic droit hors de la sélection sélectionne d'abord l'élément visé
   const [menu, setMenu] = useState<MenuAt | null>(null)
   const closeMenu = useCallback(() => setMenu(null), [])
-  const openMenu = useCallback((e: { preventDefault: () => void; clientX: number; clientY: number }, target?: { kind: 'node' | 'edge'; id: string; linkIds?: string[] }) => {
-    e.preventDefault()
-    if (useUi.getState().presenting) return
-    const ui = useUi.getState()
-    if (target?.kind === 'node' && !ui.selectedEquipment.includes(target.id)) ui.select([target.id], [])
-    if (target?.kind === 'edge') {
-      const ids = target.linkIds ?? [target.id]
-      if (!ids.every((id) => ui.selectedLinks.includes(id))) ui.select([], ids)
-    }
-    setMenu({ x: e.clientX, y: e.clientY })
-  }, [])
+  const openMenu = useCallback(
+    (
+      e: { preventDefault: () => void; clientX: number; clientY: number },
+      target?: { kind: 'node' | 'edge'; id: string; linkIds?: string[] },
+    ) => {
+      e.preventDefault()
+      if (useUi.getState().presenting) return
+      const ui = useUi.getState()
+      if (target?.kind === 'node' && !ui.selectedEquipment.includes(target.id)) ui.select([target.id], [])
+      if (target?.kind === 'edge') {
+        const ids = target.linkIds ?? [target.id]
+        if (!ids.every((id) => ui.selectedLinks.includes(id))) ui.select([], ids)
+      }
+      setMenu({ x: e.clientX, y: e.clientY })
+    },
+    [],
+  )
   const selectAll = useCallback(() => {
-    const nodeIds = rf.getNodes().filter((n) => !n.hidden).map((n) => n.id)
-    const linkIds = rf.getEdges().filter((x) => !x.hidden)
+    const nodeIds = rf
+      .getNodes()
+      .filter((n) => !n.hidden)
+      .map((n) => n.id)
+    const linkIds = rf
+      .getEdges()
+      .filter((x) => !x.hidden)
       .flatMap((x) => (x.data as SignalFlowEdge['data'])?.linkIds ?? [x.id])
       .filter((id) => useProject.getState().project.links[id])
     select(nodeIds, [...new Set(linkIds)])
@@ -394,7 +495,12 @@ export function Canvas() {
     const start = boxStart.current
     boxStart.current = null
     if (!start) return
-    const box = { x1: Math.min(start.x, e.clientX), x2: Math.max(start.x, e.clientX), y1: Math.min(start.y, e.clientY), y2: Math.max(start.y, e.clientY) }
+    const box = {
+      x1: Math.min(start.x, e.clientX),
+      x2: Math.max(start.x, e.clientX),
+      y1: Math.min(start.y, e.clientY),
+      y2: Math.max(start.y, e.clientY),
+    }
     if (box.x2 - box.x1 < 3 && box.y2 - box.y1 < 3) return
     const inNodes = new Set<string>()
     for (const el of document.querySelectorAll<HTMLElement>('.react-flow__node')) {
@@ -418,7 +524,9 @@ export function Canvas() {
       return [...out]
     }
     const nodes = start.toggle ? toggled(start.nodes, inNodes) : [...inNodes]
-    const links = (start.toggle ? toggled(start.links, inLinks) : [...inLinks]).filter((id) => useProject.getState().project.links[id])
+    const links = (start.toggle ? toggled(start.links, inLinks) : [...inLinks]).filter(
+      (id) => useProject.getState().project.links[id],
+    )
     // Après les derniers changements « select » de React Flow pour ce cadre
     setTimeout(() => useUi.getState().select(nodes, links), 0)
   }, [])
@@ -478,7 +586,10 @@ export function Canvas() {
       else fitToPage(rf, useProject.getState().project)
       if (!disposed) restoringViewport.current = false
     }, 80)
-    return () => { disposed = true; clearTimeout(timer) }
+    return () => {
+      disposed = true
+      clearTimeout(timer)
+    }
   }, [project.id, currentSheetId, presenting, rf, savedViewport])
 
   // Centrage demandé depuis une liste (câblage, alertes)
@@ -497,13 +608,24 @@ export function Canvas() {
     const fit = () => rf.fitView({ nodes: ids.map((id) => ({ id })), duration: 350, maxZoom: 1.3, padding: 0.4 })
     if (sheet && sheet !== ui.currentSheetId) {
       ui.setSheet(sheet)
-      ui.select(focusRequest.kind === 'equipment' ? [focusRequest.id] : [], focusRequest.kind === 'link' ? [focusRequest.id] : [])
+      ui.select(
+        focusRequest.kind === 'equipment' ? [focusRequest.id] : [],
+        focusRequest.kind === 'link' ? [focusRequest.id] : [],
+      )
       setTimeout(fit, 120)
     } else fit()
   }, [focusRequest, rf])
 
   return (
-    <div className="canvas" onPointerDownCapture={onPointerDownCapture} onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'copy' }} onDrop={onDrop}>
+    <div
+      className="canvas"
+      onPointerDownCapture={onPointerDownCapture}
+      onDragOver={(e) => {
+        e.preventDefault()
+        e.dataTransfer.dropEffect = 'copy'
+      }}
+      onDrop={onDrop}
+    >
       <ReactFlow<CanvasNode, SignalFlowEdge>
         nodes={shownNodes}
         edges={edges}
@@ -538,7 +660,10 @@ export function Canvas() {
           remove(nodeIds, linkIds)
           // Ce qui vient d'être supprimé ne reste pas sélectionné (le clic suivant compterait un élément fantôme)
           const ui = useUi.getState()
-          ui.select(ui.selectedEquipment.filter((id) => !nodeIds.includes(id)), ui.selectedLinks.filter((id) => !linkIds.includes(id)))
+          ui.select(
+            ui.selectedEquipment.filter((id) => !nodeIds.includes(id)),
+            ui.selectedLinks.filter((id) => !linkIds.includes(id)),
+          )
         }}
         connectionMode={ConnectionMode.Loose}
         multiSelectionKeyCode={['Shift', 'Meta', 'Control']}
@@ -577,7 +702,9 @@ export function Canvas() {
       {layer !== 'all' && !nodes.some((n) => n.type === 'equipment' && !n.hidden) && (
         <div className="layer-empty">
           {t('layers.empty', { layer: t(`library.domain.${layer}`) })}
-          <button className="link-btn" onClick={() => useUi.getState().setPref('layer', 'all')}>{t('layers.showAll')}</button>
+          <button className="link-btn" onClick={() => useUi.getState().setPref('layer', 'all')}>
+            {t('layers.showAll')}
+          </button>
         </div>
       )}
       {connecting && <style>{connecting}</style>}
@@ -604,4 +731,3 @@ function touches(g: SVGGElement, box: { x1: number; x2: number; y1: number; y2: 
   }
   return false
 }
-

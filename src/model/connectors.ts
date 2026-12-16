@@ -68,12 +68,26 @@ export const CONNECTORS: ConnectorDef[] = [
   { id: 'powerkon-ip65', label: 'Seetronic Powerkon IP65', mate: 'powerkon-ip65' },
   { id: 'iec-c13', label: 'IEC C13/C14', mate: 'iec-c13' },
   { id: 'iec-c7', label: 'IEC C7/C8', mate: 'iec-c7' },
-  { id: 'mains-captive', label: 'Cordon secteur captif (fiche du pays)', mate: 'mains-captive', alsoMates: ['schuko', 'cee7-e'] },
+  {
+    id: 'mains-captive',
+    label: 'Cordon secteur captif (fiche du pays)',
+    mate: 'mains-captive',
+    alsoMates: ['schuko', 'cee7-e'],
+  },
   // Entrée secteur documentée (cordon fourni ou embase « AC IN ») dont le constructeur ne publie pas la forme :
   // la fiche dit ce qui est documenté (un cordon vers la prise murale) sans inventer une embase.
-  { id: 'mains-cord', label: "Cordon secteur détachable (embase de l'appareil non publiée)", mate: 'mains-captive', alsoMates: ['schuko', 'cee7-e'] },
+  {
+    id: 'mains-cord',
+    label: "Cordon secteur détachable (embase de l'appareil non publiée)",
+    mate: 'mains-captive',
+    alsoMates: ['schuko', 'cee7-e'],
+  },
   // Même principe en triphasé : cordon détachable documenté, forme de l'embase non publiée, aucun accouplement supposé.
-  { id: 'mains-cord-3ph', label: "Cordon secteur triphasé détachable (embase de l'appareil non publiée)", mate: 'mains-cord-3ph' },
+  {
+    id: 'mains-cord-3ph',
+    label: "Cordon secteur triphasé détachable (embase de l'appareil non publiée)",
+    mate: 'mains-cord-3ph',
+  },
   { id: 'iec-c19', label: 'IEC C19/C20', mate: 'iec-c19' },
   { id: 'schuko', label: 'Schuko CEE 7/4', mate: 'schuko' },
   { id: 'cee7-e', label: 'Prise française CEE 7/5 (type E)', mate: 'cee7-e' },
@@ -88,7 +102,7 @@ export const CONNECTORS: ConnectorDef[] = [
   { id: 'camlock', label: 'Camlock', mate: 'camlock' },
   { id: 'terminal', label: 'Bornier Phoenix', mate: 'terminal' },
   { id: 'binding-post', label: 'Bornes haut-parleur (binding posts)', mate: 'binding-post' },
-  { id: 'dc-barrel', label: 'Jack d\'alimentation DC', mate: 'dc-barrel' },
+  { id: 'dc-barrel', label: "Jack d'alimentation DC", mate: 'dc-barrel' },
   { id: 'minidin8', label: 'Mini-DIN 8', mate: 'minidin8' },
   { id: 'minidin4', label: 'Mini-DIN 4 (S-Video)', mate: 'minidin4' },
   { id: 'minidin3', label: 'Mini-DIN 3 (synchro 3D)', mate: 'minidin3' },
@@ -101,7 +115,11 @@ export const CONNECTORS: ConnectorDef[] = [
   { id: 'kino-4bank', label: 'Connecteur circulaire Kino Flo 4Bank (tête / ballast)', mate: 'kino-4bank' },
   { id: 'power-molex', label: "Embase d'alimentation Molex à verrouillage", mate: 'power-molex' },
   { id: 'power-din4', label: "DIN 4 broches d'alimentation", mate: 'power-din4' },
-  { id: 'dc-locking', label: "Connecteur d'alimentation à verrouillage quart de tour (twist lock)", mate: 'dc-locking' },
+  {
+    id: 'dc-locking',
+    label: "Connecteur d'alimentation à verrouillage quart de tour (twist lock)",
+    mate: 'dc-locking',
+  },
   { id: 'ross-power6', label: "Embase d'alimentation Ross 6 broches", mate: 'ross-power6' },
   { id: 'minidin6', label: 'Mini-DIN 6', mate: 'minidin6' },
   { id: 'f-connector', label: 'Connecteur F (antenne)', mate: 'f-connector' },

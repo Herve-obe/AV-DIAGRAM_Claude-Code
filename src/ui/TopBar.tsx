@@ -38,7 +38,7 @@ export function TopBar() {
   const { t } = useTranslation()
   const rf = useReactFlow()
   const project = useProject((s) => s.project)
-  const drawing = useUi(s => ['diagram', 'plan'].includes(s.view))
+  const drawing = useUi((s) => ['diagram', 'plan'].includes(s.view))
   const detached = useUi((s) => s.panelsDetached)
   const collabUndo = useCollab((s) => s.canUndo)
   const collabRedo = useCollab((s) => s.canRedo)
@@ -49,14 +49,24 @@ export function TopBar() {
   const canUndo = useProject((s) => s.past.length > 0) || collabUndo
   const canRedo = useProject((s) => s.future.length > 0) || collabRedo
   const { undo, redo, rename } = useProject.getState()
-  const { mode, theme, lang, view, toolbar, selectedEquipment, setPref, setPaletteOpen } = useUi(useShallow((s) => ({ mode: s.mode, theme: s.theme, lang: s.lang, view: s.view, toolbar: s.toolbar, selectedEquipment: s.selectedEquipment, setPref: s.setPref, setPaletteOpen: s.setPaletteOpen })))
+  const { mode, theme, lang, view, toolbar, selectedEquipment, setPref, setPaletteOpen } = useUi(
+    useShallow((s) => ({
+      mode: s.mode,
+      theme: s.theme,
+      lang: s.lang,
+      view: s.view,
+      toolbar: s.toolbar,
+      selectedEquipment: s.selectedEquipment,
+      setPref: s.setPref,
+      setPaletteOpen: s.setPaletteOpen,
+    })),
+  )
   const [readingDiagram, setReadingDiagram] = useState(false)
   const [manualOpen, setManualOpen] = useState(false)
   const closeManual = useCallback(() => setManualOpen(false), [])
   const [name, setName] = useState(project.name)
 
   useEffect(() => setName(project.name), [project.name])
-
 
   const open = () => void openDocument()
   const dxf = async () => {
@@ -65,55 +75,126 @@ export function TopBar() {
       const node = rf.getInternalNode(e.id)
       if (!node || node.hidden || !node.measured?.width || !node.measured.height) continue
       const ports = new Map<string, RouteEnd>()
-      for (const port of e.ports) { const end = endOf(node,port.id); if (end) ports.set(port.id,end) }
-      geometry.boxes.set(e.id,{x:node.internals.positionAbsolute.x,y:node.internals.positionAbsolute.y,w:node.measured.width,h:node.measured.height,ports})
+      for (const port of e.ports) {
+        const end = endOf(node, port.id)
+        if (end) ports.set(port.id, end)
+      }
+      geometry.boxes.set(e.id, {
+        x: node.internals.positionAbsolute.x,
+        y: node.internals.positionAbsolute.y,
+        w: node.measured.width,
+        h: node.measured.height,
+        ports,
+      })
     }
     // Lecteur et écrivain DXF chargés à la demande : ils ne pèsent pas sur le démarrage
     const { exportCad } = await import('../io/cadExport')
-    return exportCad(project,useUi.getState().currentSheetId,useUi.getState().view === 'plan',geometry)
+    return exportCad(project, useUi.getState().currentSheetId, useUi.getState().view === 'plan', geometry)
   }
 
   const runs: Record<TopActionId, () => unknown> = {
-    new: () => useUi.getState().setNewProjectOpen(true), open,
-    save: () => saveCurrentProject(), saveAs: () => saveCurrentProject(true), close: () => closeDocument(),
-    merge: () => startMerge(t), importPdf: () => startPdfImport(t), importCad: () => startCadImport(t), importPatch: () => startPatchImport(t),
+    new: () => useUi.getState().setNewProjectOpen(true),
+    open,
+    save: () => saveCurrentProject(),
+    saveAs: () => saveCurrentProject(true),
+    close: () => closeDocument(),
+    merge: () => startMerge(t),
+    importPdf: () => startPdfImport(t),
+    importCad: () => startCadImport(t),
+    importPatch: () => startPatchImport(t),
     importCatalogue: () => startCatalogueImport(t),
-    importDiagram: async () => { setReadingDiagram(true); try { await startDiagramImport(t) } finally { setReadingDiagram(false) } },
+    importDiagram: async () => {
+      setReadingDiagram(true)
+      try {
+        await startDiagramImport(t)
+      } finally {
+        setReadingDiagram(false)
+      }
+    },
     exportPdf: () => useExportPdf.getState().setOpen(true),
-    exportPng: () => exportCanvasImage(project, 'png'), exportSvg: () => exportCanvasImage(project, 'svg'),
+    exportPng: () => exportCanvasImage(project, 'png'),
+    exportSvg: () => exportCanvasImage(project, 'svg'),
     exportCsv: () => exportCableCsv(project, csvHeaders(t)),
     exportCad: () => dxf().catch(() => notifyError(t('cad.exportError'))),
     exportXlsx: () => exportWorkbook(project, t).catch(() => notifyError(t('xlsx.exportError'))),
-    exportDiagram: () => import('../io/diagramExchange').then(async ({ drawioXml }) => {
-      await saveContent(slug(project.name) + '.drawio', drawioXml(project), 'application/xml')
-    }).catch(() => notifyError(t('diagramExchange.exportError'))),
-    undo, redo, group: groupSelected, ungroup: ungroupSelected,
-    fit: () => { if (view === 'plan') document.querySelector<HTMLButtonElement>('[data-plan-fit]')?.click(); else fitToPage(rf, project, 300) },
-    dual: () => detached ? closePanelsWindow() : openPanelsWindow(), present: () => useUi.getState().setPresenting(true),
-    mode: () => setPref('mode', mode === 'expert' ? 'beginner' : 'expert'), theme: () => setPref('theme', THEME_NEXT[theme]), lang: () => setPref('lang', lang === 'fr' ? 'en' : 'fr'),
-    collab: () => useCollab.getState().setDialogOpen(true), chat: () => useCollab.getState().setChatOpen(!chatOpen),
+    exportDiagram: () =>
+      import('../io/diagramExchange')
+        .then(async ({ drawioXml }) => {
+          await saveContent(slug(project.name) + '.drawio', drawioXml(project), 'application/xml')
+        })
+        .catch(() => notifyError(t('diagramExchange.exportError'))),
+    undo,
+    redo,
+    group: groupSelected,
+    ungroup: ungroupSelected,
+    fit: () => {
+      if (view === 'plan') document.querySelector<HTMLButtonElement>('[data-plan-fit]')?.click()
+      else fitToPage(rf, project, 300)
+    },
+    dual: () => (detached ? closePanelsWindow() : openPanelsWindow()),
+    present: () => useUi.getState().setPresenting(true),
+    mode: () => setPref('mode', mode === 'expert' ? 'beginner' : 'expert'),
+    theme: () => setPref('theme', THEME_NEXT[theme]),
+    lang: () => setPref('lang', lang === 'fr' ? 'en' : 'fr'),
+    collab: () => useCollab.getState().setDialogOpen(true),
+    chat: () => useCollab.getState().setChatOpen(!chatOpen),
     settings: () => useUi.getState().setSettingsOpen(true, 'project'),
-    toolbar: () => useUi.getState().setSettingsOpen(true, 'interface'), manual: () => setManualOpen(true),
+    toolbar: () => useUi.getState().setSettingsOpen(true, 'interface'),
+    manual: () => setManualOpen(true),
   }
   const disabled: Partial<Record<TopActionId, boolean>> = {
-    undo: !canUndo, redo: !canRedo, importDiagram: readingDiagram, exportPng: !drawing, exportSvg: !drawing, exportCad: !drawing,
-    exportDiagram: view !== 'diagram', fit: !drawing, group: view !== 'diagram' || !selectedEquipment.length,
-    ungroup: view !== 'diagram' || !selectedEquipment.some(isGroupNodeId), chat: collabStatus === 'off',
+    undo: !canUndo,
+    redo: !canRedo,
+    importDiagram: readingDiagram,
+    exportPng: !drawing,
+    exportSvg: !drawing,
+    exportCad: !drawing,
+    exportDiagram: view !== 'diagram',
+    fit: !drawing,
+    group: view !== 'diagram' || !selectedEquipment.length,
+    ungroup: view !== 'diagram' || !selectedEquipment.some(isGroupNodeId),
+    chat: collabStatus === 'off',
   }
-  const commands: MenuCommand[] = TOP_ACTIONS.map(a => ({ ...a,
-    label: a.id === 'dual' ? t(detached ? 'dual.close' : 'dual.open') : a.id === 'mode' ? t(a.label) + ' · ' + t('mode.' + mode) : a.id === 'theme' ? t('theme.' + theme) : exportLabel(t('menu.export'), t(a.label), a.id.startsWith('export')),
-    disabled: disabled[a.id], run: () => { if (!disabled[a.id]) void runs[a.id]() },
+  const commands: MenuCommand[] = TOP_ACTIONS.map((a) => ({
+    ...a,
+    label:
+      a.id === 'dual'
+        ? t(detached ? 'dual.close' : 'dual.open')
+        : a.id === 'mode'
+          ? t(a.label) + ' · ' + t('mode.' + mode)
+          : a.id === 'theme'
+            ? t('theme.' + theme)
+            : exportLabel(t('menu.export'), t(a.label), a.id.startsWith('export')),
+    disabled: disabled[a.id],
+    run: () => {
+      if (!disabled[a.id]) void runs[a.id]()
+    },
   }))
-  const menus = (['file', 'edit', 'view', 'tools', 'help'] as const).map(id => ({ id, label: t('toolbar.menus.' + id), commands: commands.filter(c => TOP_ACTIONS.find(a => a.id === c.id)?.menu === id) }))
+  const menus = (['file', 'edit', 'view', 'tools', 'help'] as const).map((id) => ({
+    id,
+    label: t('toolbar.menus.' + id),
+    commands: commands.filter((c) => TOP_ACTIONS.find((a) => a.id === c.id)?.menu === id),
+  }))
   const shortcut = (id: TopActionId) => {
-    const action = TOP_ACTIONS.find(a => a.id === id)!, command = commands.find(c => c.id === id)!
-    return <button key={id} className={'icon-btn ' + (id === 'collab' || id === 'chat' ? 'collab-btn' : '')}
-      onClick={command.run} disabled={command.disabled} aria-label={command.label} title={command.label + (command.hint ? ' (' + command.hint + ')' : '')}
-      aria-pressed={id === 'dual' ? detached : id === 'chat' ? chatOpen : undefined}>
-      <Icon name={action.icon} />
-      {id === 'collab' && collabStatus !== 'off' && <span className="collab-count">{collabCount}</span>}
-      {id === 'chat' && unread > 0 && <span className="collab-count chat-unread">{unread > 99 ? '99+' : unread}</span>}
-    </button>
+    const action = TOP_ACTIONS.find((a) => a.id === id)!,
+      command = commands.find((c) => c.id === id)!
+    return (
+      <button
+        key={id}
+        className={'icon-btn ' + (id === 'collab' || id === 'chat' ? 'collab-btn' : '')}
+        onClick={command.run}
+        disabled={command.disabled}
+        aria-label={command.label}
+        title={command.label + (command.hint ? ' (' + command.hint + ')' : '')}
+        aria-pressed={id === 'dual' ? detached : id === 'chat' ? chatOpen : undefined}
+      >
+        <Icon name={action.icon} />
+        {id === 'collab' && collabStatus !== 'off' && <span className="collab-count">{collabCount}</span>}
+        {id === 'chat' && unread > 0 && (
+          <span className="collab-count chat-unread">{unread > 99 ? '99+' : unread}</span>
+        )}
+      </button>
+    )
   }
 
   return (
@@ -151,7 +232,6 @@ export function TopBar() {
           <span className="cmd-label">{t('menu.search')}</span>
           <kbd>Ctrl K</kbd>
         </button>
-
       </div>
       {manualOpen && <ManualDialog onClose={closeManual} />}
     </header>

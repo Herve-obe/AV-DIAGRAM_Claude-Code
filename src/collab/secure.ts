@@ -45,7 +45,12 @@ export function share(code: string, random: Uint8Array = randomBytes(64)) {
 }
 
 /** Clés de session d'après son scalaire et la part de l'autre ; les deux parts fixent l'ordre (invité, relais). */
-export function deriveKeys(scalar: bigint, peerShare: Uint8Array, clientShare: Uint8Array, serverShare: Uint8Array): SessionKeys {
+export function deriveKeys(
+  scalar: bigint,
+  peerShare: Uint8Array,
+  clientShare: Uint8Array,
+  serverShare: Uint8Array,
+): SessionKeys {
   // fromBytes refuse un encodage non canonique ; la part neutre donnerait un secret nul, refusé aussi
   const k = Point.fromBytes(peerShare).multiply(scalar)
   if (k.is0()) throw new Error('part invalide')
@@ -86,7 +91,8 @@ export class Cipher {
 }
 
 /** Part d'échange ou preuve : exactement 32 octets en hexadécimal */
-const fromHex = (text: unknown): Uint8Array | null => (typeof text === 'string' && /^[0-9a-f]{64}$/.test(text) ? hexToBytes(text) : null)
+const fromHex = (text: unknown): Uint8Array | null =>
+  typeof text === 'string' && /^[0-9a-f]{64}$/.test(text) ? hexToBytes(text) : null
 
 export interface SecureHandlers {
   /** Message de contrôle du relais (JSON) : accueil, refus, arrivées, départs, fin de session */
@@ -106,7 +112,13 @@ export class SecureSocket {
   private incoming: Cipher | null = null
   private closed = false
 
-  constructor(url: string, code: string, protocol: number, hello: Record<string, unknown>, private readonly handlers: SecureHandlers) {
+  constructor(
+    url: string,
+    code: string,
+    protocol: number,
+    hello: Record<string, unknown>,
+    private readonly handlers: SecureHandlers,
+  ) {
     const mine = share(code)
     this.ws = new WebSocket(url)
     this.ws.binaryType = 'arraybuffer'
@@ -136,7 +148,8 @@ export class SecureSocket {
         return this.fail()
       }
       if (msg.type === 'refused') return this.handlers.onText(e.data)
-      const theirs = fromHex(msg.share), confirm = fromHex(msg.confirm)
+      const theirs = fromHex(msg.share),
+        confirm = fromHex(msg.confirm)
       let keys: SessionKeys | null = null
       try {
         if (msg.type === 'pake' && theirs && confirm) keys = deriveKeys(mine.scalar, theirs, mine.share, theirs)

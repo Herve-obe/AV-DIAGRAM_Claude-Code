@@ -8,11 +8,11 @@ import { LIBRARY } from '../library'
 import { validateTemplate } from './validateTemplate'
 import { tpl } from './testFixtures'
 
-describe('projet d\'exemple et bibliothèque', () => {
+describe("projet d'exemple et bibliothèque", () => {
   it('chaque port de la bibliothèque a un identifiant unique dans son modèle', () => {
     for (const t of GENERIC_LIBRARY) expect(new Set(t.ports.map((p) => p.id)).size).toBe(t.ports.length)
   })
-  it('l\'exemple est câblé sans alerte volontaire', () => {
+  it("l'exemple est câblé sans alerte volontaire", () => {
     const p = buildSampleProject()
     expect(checkProject(p)).toEqual([])
     expect(Object.keys(p.links)).toHaveLength(15)
@@ -20,7 +20,11 @@ describe('projet d\'exemple et bibliothèque', () => {
   it('bibliothèque filtrée sur le calque Audio : consoles gardées, projecteurs sans port audio écartés', () => {
     const onSound = LIBRARY.filter((tpl) => equipmentInView(tpl, 'sound'))
     expect(onSound.some((tpl) => tpl.family === 'console')).toBe(true)
-    const lightOnly = LIBRARY.filter((tpl) => domainOf(tpl) === 'light' && !tpl.ports.some((p) => ['audioAnalog', 'audioDigital', 'audioIp', 'intercom', 'rf'].includes(p.signal)))
+    const lightOnly = LIBRARY.filter(
+      (tpl) =>
+        domainOf(tpl) === 'light' &&
+        !tpl.ports.some((p) => ['audioAnalog', 'audioDigital', 'audioIp', 'intercom', 'rf'].includes(p.signal)),
+    )
     expect(lightOnly.length).toBeGreaterThan(0)
     for (const tpl of lightOnly) expect(onSound).not.toContain(tpl)
     expect(LIBRARY.filter((tpl) => equipmentInView(tpl, 'all'))).toHaveLength(LIBRARY.length)
@@ -30,12 +34,25 @@ describe('projet d\'exemple et bibliothèque', () => {
 describe('fiches constructeur', () => {
   it('accepte un relevé identifié pour une fiche à documenter, sans lui attribuer de prises ni le statut vérifié', async () => {
     const { validateTemplate } = await import('./validateTemplate')
-    const template = { id: 'test-catalogue', family: 'camera' as const, manufacturer: 'Test', model: 'X', pictogram: 'camera' as const,
-      ports: [], portStatus: 'pending' as const, status: 'community' as const, sources: [{ document: 'Relevé utilisateur fictif, désignation seulement', accessed: '2026-10-22' }] }
+    const template = {
+      id: 'test-catalogue',
+      family: 'camera' as const,
+      manufacturer: 'Test',
+      model: 'X',
+      pictogram: 'camera' as const,
+      ports: [],
+      portStatus: 'pending' as const,
+      status: 'community' as const,
+      sources: [{ document: 'Relevé utilisateur fictif, désignation seulement', accessed: '2026-10-22' }],
+    }
     expect(validateTemplate(template)).toEqual([])
     expect(validateTemplate({ ...template, sources: [] }).length).toBeGreaterThan(0)
-    expect(validateTemplate({ ...template, sources: [{ document: ' ', accessed: '2026-10-22' }] }).length).toBeGreaterThan(0)
-    expect(validateTemplate({ ...template, sources: [{ document: 'Relevé', accessed: 'date inconnue' }] }).length).toBeGreaterThan(0)
+    expect(
+      validateTemplate({ ...template, sources: [{ document: ' ', accessed: '2026-10-22' }] }).length,
+    ).toBeGreaterThan(0)
+    expect(
+      validateTemplate({ ...template, sources: [{ document: 'Relevé', accessed: 'date inconnue' }] }).length,
+    ).toBeGreaterThan(0)
     expect(validateTemplate({ ...template, status: 'verified' }).length).toBeGreaterThan(0)
   })
   it('toutes les fiches de src/library/devices sont valides', async () => {
@@ -50,7 +67,12 @@ describe('fiches constructeur', () => {
     const { validateTemplate } = await import('./validateTemplate')
     // Données de test fictives, pas un produit réel
     const errors = validateTemplate({
-      id: 'test-x', family: 'console', manufacturer: 'Test', model: 'X', pictogram: 'console', status: 'verified',
+      id: 'test-x',
+      family: 'console',
+      manufacturer: 'Test',
+      model: 'X',
+      pictogram: 'console',
+      status: 'verified',
       ports: [{ id: 'p1', name: 'In', direction: 'in', signal: 'audioAnalog', connector: 'xlr3' }],
     })
     expect(errors.join()).toContain('source')
@@ -76,19 +98,43 @@ describe('bibliothèque : menus', () => {
 describe('équipement générique créé par l’utilisateur', () => {
   it('construit une fiche valide avec les prises demandées, le poids et la consommation facultatifs', async () => {
     const { buildGenericTemplate, genericErrors, connectorsFor, familiesFor } = await import('./genericEquipment')
-    const spec = { name: 'Boîtier de scène maison', domain: 'sound' as const, family: 'stagebox' as const, powerW: 12,
+    const spec = {
+      name: 'Boîtier de scène maison',
+      domain: 'sound' as const,
+      family: 'stagebox' as const,
+      powerW: 12,
       groups: [
-        { direction: 'in' as const, signal: 'audioAnalog' as const, connector: 'xlr3', count: 8, label: 'Entrée', level: 'mic' as const },
-        { direction: 'out' as const, signal: 'audioAnalog' as const, connector: 'multipin', count: 1, label: 'Multipaire' },
-      ] }
+        {
+          direction: 'in' as const,
+          signal: 'audioAnalog' as const,
+          connector: 'xlr3',
+          count: 8,
+          label: 'Entrée',
+          level: 'mic' as const,
+        },
+        {
+          direction: 'out' as const,
+          signal: 'audioAnalog' as const,
+          connector: 'multipin',
+          count: 1,
+          label: 'Multipaire',
+        },
+      ],
+    }
     expect(genericErrors(spec)).toEqual([])
     const t = buildGenericTemplate(spec, () => 'abc')
     expect(validateTemplate(t)).toEqual([])
-    expect(t).toMatchObject({ id: 'user-generic-boitier-de-scene-maison-abc', status: 'user', domain: 'sound', family: 'stagebox', powerW: 12 })
+    expect(t).toMatchObject({
+      id: 'user-generic-boitier-de-scene-maison-abc',
+      status: 'user',
+      domain: 'sound',
+      family: 'stagebox',
+      powerW: 12,
+    })
     expect(t.weightKg).toBeUndefined()
-    expect(t.ports.map(p => p.name).slice(0, 2)).toEqual(['Entrée 1', 'Entrée 2'])
+    expect(t.ports.map((p) => p.name).slice(0, 2)).toEqual(['Entrée 1', 'Entrée 2'])
     expect(t.ports).toHaveLength(9)
-    expect(new Set(t.ports.map(p => p.id)).size).toBe(9)
+    expect(new Set(t.ports.map((p) => p.id)).size).toBe(9)
     // Connecteurs limités à la catégorie : pas de XLR micro sur un réseau, pas de SDI dans la lumière
     expect(connectorsFor('network')).not.toContain('xlr3')
     expect(familiesFor('light')).not.toContain('module')

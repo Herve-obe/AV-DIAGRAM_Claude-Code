@@ -42,8 +42,10 @@ export interface PdfPage {
   images: number
 }
 
-
-const apply = (m: Matrix, x: number, y: number): [number, number] => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]]
+const apply = (m: Matrix, x: number, y: number): [number, number] => [
+  m[0] * x + m[2] * y + m[4],
+  m[1] * x + m[3] * y + m[5],
+]
 
 function hex(args: unknown): string {
   if (typeof args === 'string') return args.toLowerCase()
@@ -63,7 +65,10 @@ function closedBox(points: [number, number][]): { x: number; y: number; w: numbe
   const h = Math.max(...ys) - y
   if (w < 4 || h < 4) return null
   const tol = Math.max(1.5, Math.min(w, h) * 0.12)
-  const onEdge = points.every(([px, py]) => Math.abs(px - x) < tol || Math.abs(px - x - w) < tol || Math.abs(py - y) < tol || Math.abs(py - y - h) < tol)
+  const onEdge = points.every(
+    ([px, py]) =>
+      Math.abs(px - x) < tol || Math.abs(px - x - w) < tol || Math.abs(py - y) < tol || Math.abs(py - y - h) < tol,
+  )
   return onEdge ? { x, y, w, h } : null
 }
 
@@ -79,7 +84,13 @@ async function extractPage(pdfjs: typeof PdfJs, page: PdfJs.PDFPageProxy, index:
     if (!('str' in it) || !it.str.trim()) continue
     const m = multiplyMatrix(base, it.transform as Matrix)
     const h = Math.hypot(m[2], m[3]) || it.height
-    out.texts.push({ str: it.str.replace(/\s+/g, ' ').trim(), x: m[4], y: m[5] - h, w: it.width * Math.hypot(base[0], base[1]), h })
+    out.texts.push({
+      str: it.str.replace(/\s+/g, ' ').trim(),
+      x: m[4],
+      y: m[5] - h,
+      w: it.width * Math.hypot(base[0], base[1]),
+      h,
+    })
   }
 
   // Tracés : on suit la matrice courante, les couleurs et l'épaisseur
@@ -227,7 +238,8 @@ export async function extractPdf(pdfjs: typeof PdfJs, data: Uint8Array, maxPages
   const doc = await pdfjs.getDocument({ data, isEvalSupported: false, disableFontFace: true }).promise
   try {
     const pages: PdfPage[] = []
-    for (let i = 1; i <= Math.min(doc.numPages, maxPages); i++) pages.push(await extractPage(pdfjs, await doc.getPage(i), i))
+    for (let i = 1; i <= Math.min(doc.numPages, maxPages); i++)
+      pages.push(await extractPage(pdfjs, await doc.getPage(i), i))
     return pages
   } finally {
     void doc.destroy()

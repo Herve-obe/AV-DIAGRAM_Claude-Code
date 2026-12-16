@@ -5,7 +5,21 @@ import type { EquipmentFamily, EquipmentTemplate, LibraryDomain } from '../model
 
 /** Familles de chaque menu, dans l'ordre d'affichage. */
 export const DOMAIN_FAMILIES: Record<LibraryDomain, EquipmentFamily[]> = {
-  sound: ['capture', 'wireless', 'console', 'stagebox', 'processing', 'amplification', 'speaker', 'recording', 'intercom', 'sync', 'control', 'power', 'passive'],
+  sound: [
+    'capture',
+    'wireless',
+    'console',
+    'stagebox',
+    'processing',
+    'amplification',
+    'speaker',
+    'recording',
+    'intercom',
+    'sync',
+    'control',
+    'power',
+    'passive',
+  ],
   image: ['camera', 'videoSwitcher', 'videoRouting', 'display', 'recording', 'control', 'sync', 'network', 'passive'],
   light: ['luminaire', 'lightingControl', 'dmxDistribution', 'power', 'passive'],
   network: ['network', 'passive'],
@@ -38,10 +52,13 @@ const DEFAULT_DOMAIN: Record<EquipmentFamily, LibraryDomain> = {
   dmxDistribution: 'light',
 }
 
-export const domainOf = (t: Pick<EquipmentTemplate, 'family' | 'domain'>): LibraryDomain => t.domain ?? DEFAULT_DOMAIN[t.family]
+export const domainOf = (t: Pick<EquipmentTemplate, 'family' | 'domain'>): LibraryDomain =>
+  t.domain ?? DEFAULT_DOMAIN[t.family]
 
 /** Modèles rangés par menu puis par famille (menus et familles vides compris). */
-export function groupByDomain(templates: EquipmentTemplate[]): { domain: LibraryDomain; families: { family: EquipmentFamily; items: EquipmentTemplate[] }[] }[] {
+export function groupByDomain(
+  templates: EquipmentTemplate[],
+): { domain: LibraryDomain; families: { family: EquipmentFamily; items: EquipmentTemplate[] }[] }[] {
   return (Object.keys(DOMAIN_FAMILIES) as LibraryDomain[]).map((domain) => ({
     domain,
     families: DOMAIN_FAMILIES[domain]

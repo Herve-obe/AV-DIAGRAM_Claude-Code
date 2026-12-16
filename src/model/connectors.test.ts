@@ -4,7 +4,16 @@ import { familiesCompatible } from './signals'
 
 describe('connecteurs documentés dans les notices constructeur', () => {
   it('distingue les connecteurs qui exigent un adaptateur', () => {
-    for (const [a, b] of [['rp-tnc', 'tnc'], ['camlock', 'powerlock'], ['socapex19', 'multipin'], ['xlr7', 'xlr5'], ['minidin4', 'minidin8'], ['mini-displayport', 'displayport'], ['hdmi-mini', 'hdmi-micro'], ['martin-bbd6', 'multipin']]) {
+    for (const [a, b] of [
+      ['rp-tnc', 'tnc'],
+      ['camlock', 'powerlock'],
+      ['socapex19', 'multipin'],
+      ['xlr7', 'xlr5'],
+      ['minidin4', 'minidin8'],
+      ['mini-displayport', 'displayport'],
+      ['hdmi-mini', 'hdmi-micro'],
+      ['martin-bbd6', 'multipin'],
+    ]) {
       expect(connectorsMate(a, b), a + ' / ' + b).toBe(false)
       expect(connectorsMate(b, a), b + ' / ' + a).toBe(false)
       expect(connectorsMate(a, a)).toBe(true)

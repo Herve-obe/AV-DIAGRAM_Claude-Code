@@ -11,7 +11,6 @@ export const groupNodeId = (sheetId: string) => `${GROUP_NODE_PREFIX}${sheetId}`
 export const isGroupNodeId = (id: string) => id.startsWith(GROUP_NODE_PREFIX)
 export const sheetIdOfGroupNode = (id: string) => id.slice(GROUP_NODE_PREFIX.length)
 
-
 function sheetsById(project: Project): Map<string, Sheet> {
   return new Map((project.sheets ?? []).map((s) => [s.id, s]))
 }
@@ -32,7 +31,11 @@ export function ancestors(project: Project, sheetId: string): string[] {
  * Où apparaît, sur la feuille affichée, un élément posé sur `sheetId` :
  * la feuille elle-même, le groupe enfant direct qui le contient, ou rien (autre branche).
  */
-export function placeOnView(project: Project, sheetId: string, viewId: string): { kind: 'self' } | { kind: 'group'; groupId: string } | null {
+export function placeOnView(
+  project: Project,
+  sheetId: string,
+  viewId: string,
+): { kind: 'self' } | { kind: 'group'; groupId: string } | null {
   if (sheetId === viewId) return { kind: 'self' }
   const byId = sheetsById(project)
   let cur = sheetId
@@ -73,7 +76,13 @@ export function groupInterface(project: Project, groupId: string): GroupPort[] {
     const [eq, portId, direction] = sIn ? [se, l.source.portId, 'out' as const] : [te, l.target.portId, 'in' as const]
     const port = eq.ports.find((p) => p.id === portId)
     const id = `${eq.id}:${portId}`
-    if (!ports.has(id)) ports.set(id, { id, name: `${eq.name} / ${port?.name ?? portId}`, direction, signal: port?.signal ?? 'audioAnalog' })
+    if (!ports.has(id))
+      ports.set(id, {
+        id,
+        name: `${eq.name} / ${port?.name ?? portId}`,
+        direction,
+        signal: port?.signal ?? 'audioAnalog',
+      })
   }
   return [...ports.values()].sort((a, b) => a.name.localeCompare(b.name))
 }
@@ -86,7 +95,9 @@ export function groupSelection(
   name: string,
   annotationIds: string[] = [],
 ): { project: Project; id: string | null } {
-  const eqs = equipmentIds.map((id) => project.equipment[id]).filter((e): e is Equipment => !!e && sheetOf(e) === sheetId)
+  const eqs = equipmentIds
+    .map((id) => project.equipment[id])
+    .filter((e): e is Equipment => !!e && sheetOf(e) === sheetId)
   if (!eqs.length) return { project, id: null }
   const id = uid('sh')
   const cx = eqs.reduce((s, e) => s + e.position.x, 0) / eqs.length
@@ -95,7 +106,8 @@ export function groupSelection(
   const equipment = { ...project.equipment }
   for (const e of eqs) equipment[e.id] = { ...e, sheetId: id }
   const annotations = { ...project.annotations }
-  for (const aid of annotationIds) if (annotations[aid]?.sheetId === sheetId) annotations[aid] = { ...annotations[aid], sheetId: id }
+  for (const aid of annotationIds)
+    if (annotations[aid]?.sheetId === sheetId) annotations[aid] = { ...annotations[aid], sheetId: id }
   const sheets = [...(project.sheets ?? []), { id, name, parentId: sheetId, groupPosition }]
   return { project: { ...project, equipment, annotations, sheets, updatedAt: new Date().toISOString() }, id }
 }
@@ -109,7 +121,10 @@ export function ungroup(project: Project, groupId: string): Project {
     Object.entries(project.equipment).map(([k, e]) => [k, sheetOf(e) === groupId ? { ...e, sheetId: parent } : e]),
   )
   const annotations = Object.fromEntries(
-    Object.entries(project.annotations ?? {}).map(([k, a]) => [k, a.sheetId === groupId ? { ...a, sheetId: parent } : a]),
+    Object.entries(project.annotations ?? {}).map(([k, a]) => [
+      k,
+      a.sheetId === groupId ? { ...a, sheetId: parent } : a,
+    ]),
   )
   const sheets = (project.sheets ?? [])
     .filter((s) => s.id !== groupId)
@@ -119,7 +134,10 @@ export function ungroup(project: Project, groupId: string): Project {
 
 /** Déplace le bloc replié d'un groupe sur sa feuille parente. */
 export function moveGroup(project: Project, groupId: string, position: { x: number; y: number }): Project {
-  return { ...project, sheets: (project.sheets ?? []).map((s) => (s.id === groupId ? { ...s, groupPosition: position } : s)) }
+  return {
+    ...project,
+    sheets: (project.sheets ?? []).map((s) => (s.id === groupId ? { ...s, groupPosition: position } : s)),
+  }
 }
 
 /** Profondeur d'une feuille dans l'arbre (0 pour une feuille racine). */

@@ -122,7 +122,12 @@ function readPrefs(): Prefs {
   } catch {
     // préférences illisibles : valeurs par défaut
   }
-  const prefs = { clientToken: p.clientToken || randomId() + randomId() + randomId() + randomId(), name: p.name ?? '', userId: p.userId || randomId(), backup: p.backup ?? true }
+  const prefs = {
+    clientToken: p.clientToken || randomId() + randomId() + randomId() + randomId(),
+    name: p.name ?? '',
+    userId: p.userId || randomId(),
+    backup: p.backup ?? true,
+  }
   if (!p.clientToken) writePrefs(prefs)
   return prefs
 }
@@ -218,7 +223,15 @@ setProjectGuard((prev, next) => {
   const st = useCollab.getState()
   if (st.status === 'off') return true
   if (st.role === 'host') return prev.id === next.id
-  const reason: AccessReason | null = !st.started ? { code: 'waiting' } : guestChangeReason(prev, next, guestLayers(st.claims, st.userId), useUi.getState().layer, hasFullAccess(st.claims, st.userId))
+  const reason: AccessReason | null = !st.started
+    ? { code: 'waiting' }
+    : guestChangeReason(
+        prev,
+        next,
+        guestLayers(st.claims, st.userId),
+        useUi.getState().layer,
+        hasFullAccess(st.claims, st.userId),
+      )
   if (reason) notifyAccess(reason)
   return reason === null
 })
@@ -232,10 +245,11 @@ export function notify(notice: Notice) {
   noticeTimer = null
   useCollab.setState({ notice })
   // Les informations s'effacent seules ; les alertes restent jusqu'à ce que la situation change
-  if (notice.tone !== 'warn') noticeTimer = setTimeout(() => {
-    noticeTimer = null
-    useCollab.setState({ notice: null })
-  }, NOTICE_MS)
+  if (notice.tone !== 'warn')
+    noticeTimer = setTimeout(() => {
+      noticeTimer = null
+      useCollab.setState({ notice: null })
+    }, NOTICE_MS)
 }
 
 export const canHost = () => isTauri()

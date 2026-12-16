@@ -22,9 +22,17 @@ function GroupPortRow({ port, offPage }: { port: GroupPort; offPage?: string }) 
         isConnectable={false}
         style={{ ['--port-color' as string]: SIGNAL_STYLE[port.signal].color }}
       />
-      {offPage && side === 'left' && <span className="off-page" title={offPage}>◂ {offPage}</span>}
+      {offPage && side === 'left' && (
+        <span className="off-page" title={offPage}>
+          ◂ {offPage}
+        </span>
+      )}
       <span className="port-name">{port.name}</span>
-      {offPage && side === 'right' && <span className="off-page" title={offPage}>{offPage} ▸</span>}
+      {offPage && side === 'right' && (
+        <span className="off-page" title={offPage}>
+          {offPage} ▸
+        </span>
+      )}
     </div>
   )
 }
@@ -36,7 +44,9 @@ function GroupNodeView({ data, selected }: NodeProps<GroupFlowNode>) {
   return (
     <div className={`eq-node group-node ${selected ? 'is-selected' : ''}`} title={t('groups.openHint')}>
       <header className="eq-head">
-        <span className="eq-pict"><Icon name="frame" size={16} /></span>
+        <span className="eq-pict">
+          <Icon name="frame" size={16} />
+        </span>
         <span className="eq-titles">
           <span className="eq-name">{data.name}</span>
           <span className="eq-model">{t('groups.summary', { count: data.count })}</span>
@@ -44,8 +54,16 @@ function GroupNodeView({ data, selected }: NodeProps<GroupFlowNode>) {
       </header>
       {data.ports.length > 0 && (
         <div className="eq-ports">
-          <div className="eq-col">{inputs.map((p) => <GroupPortRow key={p.id} port={p} offPage={data.offPage[p.id]} />)}</div>
-          <div className="eq-col eq-col-right">{outputs.map((p) => <GroupPortRow key={p.id} port={p} offPage={data.offPage[p.id]} />)}</div>
+          <div className="eq-col">
+            {inputs.map((p) => (
+              <GroupPortRow key={p.id} port={p} offPage={data.offPage[p.id]} />
+            ))}
+          </div>
+          <div className="eq-col eq-col-right">
+            {outputs.map((p) => (
+              <GroupPortRow key={p.id} port={p} offPage={data.offPage[p.id]} />
+            ))}
+          </div>
         </div>
       )}
     </div>

@@ -12,8 +12,18 @@ describe('validation du format .avd', () => {
   const [linkId, link] = Object.entries(p.links)[0]
 
   it('accepte un projet complet après un aller-retour JSON', () => {
-    const complete: Project = { ...p,
-      annotations: { note: { id: 'note', kind: 'note', sheetId: p.sheets![0].id, text: 'Régie', position: { x: 0, y: 0 }, size: { w: 100, h: 50 } } },
+    const complete: Project = {
+      ...p,
+      annotations: {
+        note: {
+          id: 'note',
+          kind: 'note',
+          sheetId: p.sheets![0].id,
+          text: 'Régie',
+          position: { x: 0, y: 0 },
+          size: { w: 100, h: 50 },
+        },
+      },
       racks: { baie: { id: 'baie', name: 'Baie', heightU: 42 } },
       multicores: { mp: { id: 'mp', label: 'MP-01', pairs: 16 } },
       info: { client: 'Essai', revisions: [{ index: 'A', date: '2026-10-13', description: 'Création' }] },
@@ -83,10 +93,16 @@ describe('éditeur de blocs et zones', () => {
   it('ajoute un port avec un identifiant libre', () => {
     const { p, b } = twoBoxes('gen-mic-dyn', 'gen-console')
     const n = p.equipment[b].ports.length
-    const r = ops.addPort(p, b, { name: 'Aux', direction: 'in', signal: 'audioAnalog', connector: 'jack-trs', level: 'line+4' })
+    const r = ops.addPort(p, b, {
+      name: 'Aux',
+      direction: 'in',
+      signal: 'audioAnalog',
+      connector: 'jack-trs',
+      level: 'line+4',
+    })
     expect(r.project.equipment[b].ports).toHaveLength(n + 1)
     expect(r.id).toBeTruthy()
-    expect(p.equipment[b].ports.some(port => port.id === r.id)).toBe(false)
+    expect(p.equipment[b].ports.some((port) => port.id === r.id)).toBe(false)
     const other = ops.addPort(p, b, { name: 'Ajout concurrent', direction: 'out', signal: 'video', connector: 'bnc' })
     expect(other.id).not.toBe(r.id)
   })
@@ -97,7 +113,7 @@ describe('éditeur de blocs et zones', () => {
     expect(Object.keys(after.links)).toHaveLength(0)
     expect(after.equipment[b].ports.find((x) => x.id === 'p1')).toBeUndefined()
   })
-  it('changer le code d\'une zone renomme les câbles', () => {
+  it("changer le code d'une zone renomme les câbles", () => {
     const { p, a, b } = twoBoxes('gen-mic-dyn', 'gen-console')
     const r = ops.connect(p, { equipmentId: a, portId: 'p1' }, { equipmentId: b, portId: 'p1' })
     const after = ops.updateZone(r.project, 'z-scn', { code: 'stage' })
@@ -110,7 +126,7 @@ describe('éditeur de blocs et zones', () => {
     expect(after.equipment[a].zoneId).toBeUndefined()
     expect(after.links[r.id!].label).toBe('GEN-AUD-001')
   })
-  it('un modèle perso issu d\'un équipement est une fiche valide', async () => {
+  it("un modèle perso issu d'un équipement est une fiche valide", async () => {
     const { validateTemplate } = await import('./validateTemplate')
     const { p, b } = twoBoxes('gen-mic-dyn', 'gen-console')
     const tpl = ops.templateFromEquipment(p.equipment[b])
@@ -120,9 +136,14 @@ describe('éditeur de blocs et zones', () => {
 })
 
 describe('feuilles, annotations et modèles de projets', () => {
-  it('un projet ancien sans feuille est complété à l\'ouverture', () => {
+  it("un projet ancien sans feuille est complété à l'ouverture", () => {
     const { p, a } = twoBoxes('gen-mic-dyn', 'gen-console')
-    const old = { ...p, sheets: undefined, annotations: undefined, equipment: { ...p.equipment, [a]: { ...p.equipment[a], sheetId: undefined } } }
+    const old = {
+      ...p,
+      sheets: undefined,
+      annotations: undefined,
+      equipment: { ...p.equipment, [a]: { ...p.equipment[a], sheetId: undefined } },
+    }
     const n = ops.normalizeProject(old)
     expect(n.sheets).toHaveLength(1)
     expect(n.equipment[a].sheetId).toBe(n.sheets![0].id)
@@ -132,7 +153,13 @@ describe('feuilles, annotations et modèles de projets', () => {
     const s2 = ops.addSheet(p, 'Régie')
     p = s2.project
     const eq = ops.addEquipment(p, tpl('gen-console'), { x: 0, y: 0 }, { sheetId: s2.id })
-    p = ops.addAnnotation(eq.project, { kind: 'note', sheetId: s2.id, position: { x: 0, y: 0 }, size: { w: 10, h: 10 }, text: 'x' }).project
+    p = ops.addAnnotation(eq.project, {
+      kind: 'note',
+      sheetId: s2.id,
+      position: { x: 0, y: 0 },
+      size: { w: 10, h: 10 },
+      text: 'x',
+    }).project
     p = ops.removeSheet(p, s2.id)
     expect(Object.keys(p.equipment)).toHaveLength(0)
     expect(Object.keys(p.annotations ?? {})).toHaveLength(0)
@@ -140,21 +167,24 @@ describe('feuilles, annotations et modèles de projets', () => {
   })
   it('le concert enregistre le mix de la console et ne branche aucun microphone sur une entrée ligne', () => {
     const p = buildSampleProject()
-    const rec = Object.values(p.equipment).find(e => e.templateId === 'gen-recorder')!
-    const incoming = Object.values(p.links).filter(l => l.target.equipmentId === rec.id)
+    const rec = Object.values(p.equipment).find((e) => e.templateId === 'gen-recorder')!
+    const incoming = Object.values(p.links).filter((l) => l.target.equipmentId === rec.id)
     expect(incoming).toHaveLength(2)
     for (const l of incoming) {
       expect(p.equipment[l.source.equipmentId].templateId).toBe('gen-console')
-      expect(p.equipment[l.source.equipmentId].ports.find(port => port.id === l.source.portId)?.level).toBe('line+4')
+      expect(p.equipment[l.source.equipmentId].ports.find((port) => port.id === l.source.portId)?.level).toBe('line+4')
     }
-    expect(new Set(incoming.map(l => l.target.portId)).size).toBe(2)
+    expect(new Set(incoming.map((l) => l.target.portId)).size).toBe(2)
     expect(checkProject(p)).toEqual([])
   })
   it('les modèles de projets se construisent sans erreur de compatibilité', async () => {
     const { buildTemplate } = await import('../library/templates')
     for (const id of ['blank', 'concert', 'tvStudio', 'conference'] as const) {
       const p = buildTemplate(id, 'Nouveau')
-      expect(checkProject(p).filter((i) => i.severity === 'error'), id).toEqual([])
+      expect(
+        checkProject(p).filter((i) => i.severity === 'error'),
+        id,
+      ).toEqual([])
     }
     const tv = buildTemplate('tvStudio', 'x')
     expect(tv.sheets).toHaveLength(2)

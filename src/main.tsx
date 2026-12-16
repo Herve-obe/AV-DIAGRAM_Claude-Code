@@ -26,9 +26,5 @@ Promise.all([main ? restoreProject() : Promise.resolve(), restoreUserLibrary()])
     startBackups(() => useProject.getState().project)
   }
   void startWindowSync()
-  createRoot(document.getElementById('root')!).render(
-    <StrictMode>
-      {main ? <App /> : <PanelsApp />}
-    </StrictMode>,
-  )
+  createRoot(document.getElementById('root')!).render(<StrictMode>{main ? <App /> : <PanelsApp />}</StrictMode>)
 })

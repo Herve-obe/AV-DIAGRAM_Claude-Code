@@ -34,12 +34,24 @@ describe('calques et orientation', () => {
     const { LIBRARY } = await import('../library')
     const { crossLayerHints } = await import('./layers')
     let p = ops.createProject('t')
-    const cam = ops.addEquipment(p, LIBRARY.find((t) => t.id === 'panasonic-aw-ue150')!, { x: 0, y: 0 })
+    const cam = ops.addEquipment(
+      p,
+      LIBRARY.find((t) => t.id === 'panasonic-aw-ue150')!,
+      { x: 0, y: 0 },
+    )
     p = cam.project
-    const sm58 = ops.addEquipment(p, LIBRARY.find((t) => t.id === 'shure-sm58')!, { x: -300, y: 0 })
+    const sm58 = ops.addEquipment(
+      p,
+      LIBRARY.find((t) => t.id === 'shure-sm58')!,
+      { x: -300, y: 0 },
+    )
     p = sm58.project
     const micPort = p.equipment[cam.id].ports.find((x) => x.signal === 'audioAnalog')!
-    const res = ops.connect(p, { equipmentId: sm58.id, portId: p.equipment[sm58.id].ports[0].id }, { equipmentId: cam.id, portId: micPort.id })
+    const res = ops.connect(
+      p,
+      { equipmentId: sm58.id, portId: p.equipment[sm58.id].ports[0].id },
+      { equipmentId: cam.id, portId: micPort.id },
+    )
     expect(crossLayerHints(res.project)).toHaveLength(0)
   })
 

@@ -8,14 +8,10 @@ export interface Box extends Rect {
 }
 
 export type ArrangeAction =
-  | 'left' | 'centerX' | 'right'
-  | 'top' | 'centerY' | 'bottom'
-  | 'distributeX' | 'distributeY'
-  | 'column' | 'row'
+  'left' | 'centerX' | 'right' | 'top' | 'centerY' | 'bottom' | 'distributeX' | 'distributeY' | 'column' | 'row'
 
 /** Écart entre blocs pour « en colonne » et « en ligne », en px du schéma */
 export const STACK_GAP = 30
-
 
 /**
  * Nouvelles positions :
@@ -33,12 +29,24 @@ export function arrange(boxes: Box[], action: ArrangeAction): Map<string, { x: n
   const maxY = Math.max(...boxes.map((b) => b.y + b.h))
   const set = (b: Box, x: number, y: number) => out.set(b.id, { x: snapToGrid(x), y: snapToGrid(y) })
   switch (action) {
-    case 'left': for (const b of boxes) set(b, minX, b.y); break
-    case 'right': for (const b of boxes) set(b, maxX - b.w, b.y); break
-    case 'centerX': for (const b of boxes) set(b, (minX + maxX) / 2 - b.w / 2, b.y); break
-    case 'top': for (const b of boxes) set(b, b.x, minY); break
-    case 'bottom': for (const b of boxes) set(b, b.x, maxY - b.h); break
-    case 'centerY': for (const b of boxes) set(b, b.x, (minY + maxY) / 2 - b.h / 2); break
+    case 'left':
+      for (const b of boxes) set(b, minX, b.y)
+      break
+    case 'right':
+      for (const b of boxes) set(b, maxX - b.w, b.y)
+      break
+    case 'centerX':
+      for (const b of boxes) set(b, (minX + maxX) / 2 - b.w / 2, b.y)
+      break
+    case 'top':
+      for (const b of boxes) set(b, b.x, minY)
+      break
+    case 'bottom':
+      for (const b of boxes) set(b, b.x, maxY - b.h)
+      break
+    case 'centerY':
+      for (const b of boxes) set(b, b.x, (minY + maxY) / 2 - b.h / 2)
+      break
     case 'distributeX':
     case 'distributeY': {
       const horiz = action === 'distributeX'

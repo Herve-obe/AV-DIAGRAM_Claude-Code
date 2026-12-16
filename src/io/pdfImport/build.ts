@@ -38,12 +38,17 @@ export interface ImportChoices {
 /** Choix proposés par défaut : un cadre sans aucune liaison (cartouche, légende) est décoché. */
 export function defaultChoices(r: PageInterpretation, source: string): ImportChoices {
   return {
-    equipment: Object.fromEntries(r.equipment.map((e) => [e.key, {
-      include: e.links > 0,
-      name: e.name || e.model || e.key,
-      family: e.family,
-      useTemplate: !!e.match,
-    }])),
+    equipment: Object.fromEntries(
+      r.equipment.map((e) => [
+        e.key,
+        {
+          include: e.links > 0,
+          name: e.name || e.model || e.key,
+          family: e.family,
+          useTemplate: !!e.match,
+        },
+      ]),
+    ),
     links: Object.fromEntries(r.links.map((l) => [l.key, { include: true, signal: l.signal }])),
     sheetName: source.replace(/\.pdf$/i, '').slice(0, 40) || 'Import PDF',
     source,
@@ -65,10 +70,19 @@ const samePort = (a: string, b: string) => {
   return short.length >= 6 && long.startsWith(short) && !/\d$/.test(short)
 }
 
-const toPortDef = (p: ImportedPort, id: string): PortDef => ({ id, name: p.name, direction: p.direction, signal: p.signal, connector: p.connector })
+const toPortDef = (p: ImportedPort, id: string): PortDef => ({
+  id,
+  name: p.name,
+  direction: p.direction,
+  signal: p.signal,
+  connector: p.connector,
+})
 
 /** Ports de l'équipement importé et correspondance port du dessin -> identifiant de port. */
-function portsFor(e: ImportedEquipment, tpl: EquipmentTemplate | undefined): { ports: PortDef[]; map: Map<string, string> } {
+function portsFor(
+  e: ImportedEquipment,
+  tpl: EquipmentTemplate | undefined,
+): { ports: PortDef[]; map: Map<string, string> } {
   const map = new Map<string, string>()
   if (!tpl) {
     const ports = e.ports.map((p, i) => toPortDef(p, `p${i + 1}`))
@@ -80,7 +94,9 @@ function portsFor(e: ImportedEquipment, tpl: EquipmentTemplate | undefined): { p
   const free = new Set(ports.map((p) => p.id))
   let extra = 0
   for (const p of e.ports) {
-    const hit = ports.find((t) => free.has(t.id) && norm(t.name) === norm(p.name)) ?? ports.find((t) => free.has(t.id) && samePort(t.name, p.name))
+    const hit =
+      ports.find((t) => free.has(t.id) && norm(t.name) === norm(p.name)) ??
+      ports.find((t) => free.has(t.id) && samePort(t.name, p.name))
     if (hit) {
       map.set(p.key, hit.id)
       free.delete(hit.id)
@@ -125,7 +141,10 @@ export function buildImport(
   const prepared = kept.map((e) => {
     const c = choices.equipment[e.key]
     const tpl = c.useTemplate && e.match ? library.get(e.match.templateId) : undefined
-    const drawn = { ...e, ports: e.ports.map((pt) => ({ ...pt, signal: portSignal.get(`${e.key}/${pt.key}`) ?? pt.signal })) }
+    const drawn = {
+      ...e,
+      ports: e.ports.map((pt) => ({ ...pt, signal: portSignal.get(`${e.key}/${pt.key}`) ?? pt.signal })),
+    }
     const { ports, map } = portsFor(drawn, tpl)
     const ins = ports.filter((x) => x.direction === 'in').length
     const outs = ports.length - ins
@@ -138,7 +157,11 @@ export function buildImport(
     while (moved) {
       moved = false
       for (const o of placed) {
-        const overlap = item.pos.x < o.x + o.w + GAP && item.pos.x + item.w + GAP > o.x && item.pos.y < o.y + o.h + GAP && item.pos.y + item.h + GAP > o.y
+        const overlap =
+          item.pos.x < o.x + o.w + GAP &&
+          item.pos.x + item.w + GAP > o.x &&
+          item.pos.y < o.y + o.h + GAP &&
+          item.pos.y + item.h + GAP > o.y
         if (overlap) {
           item.pos.y = o.y + o.h + GAP
           moved = true
@@ -153,14 +176,21 @@ export function buildImport(
     const template: EquipmentTemplate = tpl
       ? { ...tpl, ports }
       : {
-          id: 'import-pdf', family: c.family, model: e.model || e.name, pictogram: c.family === e.family ? e.pictogram : PICTOGRAM_OF[c.family],
-          ports, status: 'user',
+          id: 'import-pdf',
+          family: c.family,
+          model: e.model || e.name,
+          pictogram: c.family === e.family ? e.pictogram : PICTOGRAM_OF[c.family],
+          ports,
+          status: 'user',
         }
     const added = ops.addEquipment(p, template, pos, {
-      name: c.name.trim() || e.name, sheetId: sheet.id,
+      name: c.name.trim() || e.name,
+      sheetId: sheet.id,
     })
     p = added.project
-    const notes = [...e.notes, i18n.t('pdfImport.notes.importedFrom', { source: choices.source, page: r.page })].join('\n')
+    const notes = [...e.notes, i18n.t('pdfImport.notes.importedFrom', { source: choices.source, page: r.page })].join(
+      '\n',
+    )
     p = ops.updateEquipment(p, added.id, { notes })
     ids.set(e.key, { id: added.id, map })
   }
@@ -176,7 +206,9 @@ export function buildImport(
     const res = ops.connect(p, { equipmentId: a.id, portId: pa }, { equipmentId: b.id, portId: pb })
     if (!res.id) continue
     p = res.project
-    const notes = [l.ref ? i18n.t('pdfImport.notes.originRef', { ref: l.ref }) : '', l.note ?? ''].filter(Boolean).join(' ; ')
+    const notes = [l.ref ? i18n.t('pdfImport.notes.originRef', { ref: l.ref }) : '', l.note ?? '']
+      .filter(Boolean)
+      .join(' ; ')
     p = ops.updateLink(p, res.id, { ...(l.lengthM ? { lengthM: l.lengthM } : {}), ...(notes ? { notes } : {}) })
     links++
   }

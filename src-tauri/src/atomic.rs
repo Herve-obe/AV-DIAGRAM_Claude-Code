@@ -14,15 +14,24 @@ const MAX_BYTES: usize = 200_000_000;
 
 /// Chemin du fichier temporaire voisin : même dossier (le renommage reste sur le même volume).
 fn temp_path(target: &Path) -> PathBuf {
-    let name = target.file_name().and_then(|n| n.to_str()).unwrap_or("projet");
+    let name = target
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or("projet");
     target.with_file_name(format!(".{name}.{:016x}.tmp", rand::random::<u64>()))
 }
 
 /// Écrit `content` dans `target` de façon atomique. Ne vérifie pas la portée (voir la commande).
 pub(crate) fn write_atomic(target: &Path, content: &[u8]) -> Result<(), String> {
-    if !target.is_absolute() { return Err("chemin non absolu".into()); }
-    if content.len() > MAX_BYTES { return Err("fichier trop volumineux".into()); }
-    if target.file_name().is_none() || target.is_dir() { return Err("chemin invalide".into()); }
+    if !target.is_absolute() {
+        return Err("chemin non absolu".into());
+    }
+    if content.len() > MAX_BYTES {
+        return Err("fichier trop volumineux".into());
+    }
+    if target.file_name().is_none() || target.is_dir() {
+        return Err("chemin invalide".into());
+    }
     let tmp = temp_path(target);
     let result = (|| -> std::io::Result<()> {
         // create_new : jamais un fichier existant ni un lien symbolique déposé à l'avance
@@ -40,10 +49,18 @@ pub(crate) fn write_atomic(target: &Path, content: &[u8]) -> Result<(), String> 
 }
 
 #[tauri::command]
-pub fn save_text_atomic(app: tauri::AppHandle, path: String, content: String) -> Result<(), String> {
+pub fn save_text_atomic(
+    app: tauri::AppHandle,
+    path: String,
+    content: String,
+) -> Result<(), String> {
     let target = PathBuf::from(&path);
-    if !target.is_absolute() { return Err("chemin non absolu".into()); }
-    if !app.fs_scope().is_allowed(&target) { return Err("chemin non autorisé".into()); }
+    if !target.is_absolute() {
+        return Err("chemin non absolu".into());
+    }
+    if !app.fs_scope().is_allowed(&target) {
+        return Err("chemin non autorisé".into());
+    }
     write_atomic(&target, content.as_bytes())
 }
 
@@ -52,13 +69,20 @@ mod tests {
     use super::*;
 
     fn dossier(nom: &str) -> PathBuf {
-        let d = std::env::temp_dir().join(format!("avd-atomic-{nom}-{}-{:08x}", std::process::id(), rand::random::<u32>()));
+        let d = std::env::temp_dir().join(format!(
+            "avd-atomic-{nom}-{}-{:08x}",
+            std::process::id(),
+            rand::random::<u32>()
+        ));
         fs::create_dir_all(&d).unwrap();
         d
     }
 
     fn fichiers(d: &Path) -> Vec<String> {
-        let mut v: Vec<String> = fs::read_dir(d).unwrap().map(|e| e.unwrap().file_name().to_string_lossy().into_owned()).collect();
+        let mut v: Vec<String> = fs::read_dir(d)
+            .unwrap()
+            .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+            .collect();
         v.sort();
         v
     }
@@ -100,10 +124,19 @@ mod tests {
 
     #[test]
     fn refuse_un_chemin_relatif_et_un_contenu_trop_gros() {
-        assert_eq!(write_atomic(Path::new("a.avd"), b"x").unwrap_err(), "chemin non absolu");
-        assert_eq!(write_atomic(Path::new("../a.avd"), b"x").unwrap_err(), "chemin non absolu");
+        assert_eq!(
+            write_atomic(Path::new("a.avd"), b"x").unwrap_err(),
+            "chemin non absolu"
+        );
+        assert_eq!(
+            write_atomic(Path::new("../a.avd"), b"x").unwrap_err(),
+            "chemin non absolu"
+        );
         let d = dossier("gros");
-        assert_eq!(write_atomic(&d.join("a.avd"), &vec![0u8; MAX_BYTES + 1]).unwrap_err(), "fichier trop volumineux");
+        assert_eq!(
+            write_atomic(&d.join("a.avd"), &vec![0u8; MAX_BYTES + 1]).unwrap_err(),
+            "fichier trop volumineux"
+        );
         assert!(fichiers(&d).is_empty());
         fs::remove_dir_all(&d).ok();
     }

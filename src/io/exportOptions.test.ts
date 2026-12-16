@@ -3,7 +3,20 @@ import { GState, jsPDF } from 'jspdf'
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs'
 import * as ops from '../model/project'
 import { PAPER_SIZES } from '../model/types'
-import { DEFAULT_EXPORT, approxWidth, exportSettingsOf, fitScale, pageSize, protectionLevel, recipientsOf, sheetLayout, tileRef, tilesFor, watermarkLayout, watermarkText } from '../model/exportOptions'
+import {
+  DEFAULT_EXPORT,
+  approxWidth,
+  exportSettingsOf,
+  fitScale,
+  pageSize,
+  protectionLevel,
+  recipientsOf,
+  sheetLayout,
+  tileRef,
+  tilesFor,
+  watermarkLayout,
+  watermarkText,
+} from '../model/exportOptions'
 import { svgWatermark } from './files'
 
 describe('export : formats et filigrane', () => {
@@ -33,7 +46,9 @@ describe('export : formats et filigrane', () => {
     let p = ops.createProject('Festival')
     p = ops.updateInfo(p, { client: 'Mairie de Lyon', revision: 'B' })
     const d = new Date(2026, 9, 8)
-    expect(watermarkText('{client} · {date} · NE PAS DIFFUSER', p, d)).toBe(`Mairie de Lyon · ${d.toLocaleDateString()} · NE PAS DIFFUSER`)
+    expect(watermarkText('{client} · {date} · NE PAS DIFFUSER', p, d)).toBe(
+      `Mairie de Lyon · ${d.toLocaleDateString()} · NE PAS DIFFUSER`,
+    )
     expect(watermarkText('{client} · CONFIDENTIEL', ops.createProject('X'), d)).toBe('CONFIDENTIEL')
     expect(watermarkText('{project} rév. {revision}', p, d)).toBe('Festival rév. B')
   })
@@ -64,12 +79,19 @@ describe('export : formats et filigrane', () => {
     }
     // Mosaïque : toute la zone couverte (au moins un texte dans chaque quart)
     const tiled = watermarkLayout(400, 220, 'NE PAS DIFFUSER', 'tiled', 'medium')
-    for (const [qx, qy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
-      expect(tiled.some((it) => it.x >= qx * 200 && it.x < (qx + 1) * 200 && it.y >= qy * 110 && it.y < (qy + 1) * 110)).toBe(true)
+    for (const [qx, qy] of [
+      [0, 0],
+      [1, 0],
+      [0, 1],
+      [1, 1],
+    ]) {
+      expect(
+        tiled.some((it) => it.x >= qx * 200 && it.x < (qx + 1) * 200 && it.y >= qy * 110 && it.y < (qy + 1) * 110),
+      ).toBe(true)
     }
   })
 
-  it('taille fixe : nombre de pages selon le format ; mise à l\'échelle : réduction', () => {
+  it("taille fixe : nombre de pages selon le format ; mise à l'échelle : réduction", () => {
     // Schéma de 2000 x 1000 unités : 500 x 250 mm à 100 %
     const bounds = { x: 0, y: 0, w: 2000, h: 1000 }
     const a3 = sheetLayout('A3', 'landscape', 12).area
@@ -92,7 +114,12 @@ describe('export : formats et filigrane', () => {
   })
 
   it('PDF : format choisi, filigrane transparent et protection lus par un lecteur PDF', async () => {
-    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', encryption: { ownerPassword: 'x1y2z3', userPermissions: ['print'] } })
+    const doc = new jsPDF({
+      orientation: 'portrait',
+      unit: 'mm',
+      format: 'a4',
+      encryption: { ownerPassword: 'x1y2z3', userPermissions: ['print'] },
+    })
     doc.setGState(new GState({ opacity: 0.1 }))
     doc.text('NE PAS DIFFUSER', 40, 200, { angle: 55 })
     const data = new Uint8Array(doc.output('arraybuffer'))

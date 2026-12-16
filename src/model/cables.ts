@@ -33,30 +33,177 @@ const CABLE_CATALOG: CableType[] = [
   { id: 'eth-cat6', label: 'Ethernet RJ45 Cat6', ends: ['rj45', 'rj45'] },
   { id: 'sdi-bnc', label: 'Vidéo HD-SDI (BNC)', ends: ['bnc', 'bnc'] },
   { id: 'hdmi', label: 'HDMI', ends: ['hdmi', 'hdmi'] },
-  { id: 'nj3fc6c', label: 'Adaptateur jack TRS femelle vers XLR 3 femelle', ends: ['jack-trs', 'xlr3'], adapter: true, reference: 'Neutrik NJ3FC6C-BAG' },
-  { id: 'cl100', label: 'Câble ligne jack 3,5 verrouillable vers XLR-3', ends: ['minijack', 'xlr3'], adapter: true, reference: 'Sennheiser CL 100' },
-  { id: 'cl2', label: 'Câble jack 3,5 verrouillable vers XLR-3 femelle', ends: ['minijack', 'xlr3'], adapter: true, reference: 'Sennheiser CL 2' },
-  { id: 'cl1', label: 'Câble ligne jack 3,5 vers jack 3,5 verrouillable', ends: ['minijack', 'minijack'], reference: 'Sennheiser CL 1' },
-  { id: 'ci1n', label: 'Câble instrument jack 6,35 vers jack 3,5 verrouillable', ends: ['jack-ts', 'minijack'], adapter: true, reference: 'Sennheiser Ci 1-N' },
-  { id: 'ta3-xlr', label: 'Câble TA3 femelle vers XLR 3', ends: ['ta3', 'xlr3'], adapter: true, reference: 'Sound Devices' },
-  { id: 'lemo5-bnc', label: 'Câble timecode LEMO 5 vers 2 x BNC', ends: ['lemo5', 'bnc'], adapter: true, reference: 'Sound Devices' },
+  {
+    id: 'nj3fc6c',
+    label: 'Adaptateur jack TRS femelle vers XLR 3 femelle',
+    ends: ['jack-trs', 'xlr3'],
+    adapter: true,
+    reference: 'Neutrik NJ3FC6C-BAG',
+  },
+  {
+    id: 'cl100',
+    label: 'Câble ligne jack 3,5 verrouillable vers XLR-3',
+    ends: ['minijack', 'xlr3'],
+    adapter: true,
+    reference: 'Sennheiser CL 100',
+  },
+  {
+    id: 'cl2',
+    label: 'Câble jack 3,5 verrouillable vers XLR-3 femelle',
+    ends: ['minijack', 'xlr3'],
+    adapter: true,
+    reference: 'Sennheiser CL 2',
+  },
+  {
+    id: 'cl1',
+    label: 'Câble ligne jack 3,5 vers jack 3,5 verrouillable',
+    ends: ['minijack', 'minijack'],
+    reference: 'Sennheiser CL 1',
+  },
+  {
+    id: 'ci1n',
+    label: 'Câble instrument jack 6,35 vers jack 3,5 verrouillable',
+    ends: ['jack-ts', 'minijack'],
+    adapter: true,
+    reference: 'Sennheiser Ci 1-N',
+  },
+  {
+    id: 'ta3-xlr',
+    label: 'Câble TA3 femelle vers XLR 3',
+    ends: ['ta3', 'xlr3'],
+    adapter: true,
+    reference: 'Sound Devices',
+  },
+  {
+    id: 'lemo5-bnc',
+    label: 'Câble timecode LEMO 5 vers 2 x BNC',
+    ends: ['lemo5', 'bnc'],
+    adapter: true,
+    reference: 'Sound Devices',
+  },
   // Éclatés D-Sub 25 analogiques, brochage Tascam (8 voies symétriques par connecteur)
-  { id: 'db25-xlrf-8', label: 'Multipaire D-Sub 25 vers 8 XLR femelles (analogique, brochage Tascam)', ends: ['dsub25', 'xlr3'], adapter: true, pairs: 8, xlrGender: 'female', lengthsM: [1.5, 3, 5] },
-  { id: 'db25-xlrm-8', label: 'Multipaire D-Sub 25 vers 8 XLR mâles (analogique, brochage Tascam)', ends: ['dsub25', 'xlr3'], adapter: true, pairs: 8, xlrGender: 'male', lengthsM: [1.5, 3, 5] },
-  { id: 'db25-trs-8', label: 'Multipaire D-Sub 25 vers 8 jacks TRS (analogique, brochage Tascam)', ends: ['dsub25', 'jack-trs'], adapter: true, pairs: 8, lengthsM: [1.5, 3, 5] },
-  { id: 'db25-db25-8', label: 'Multipaire D-Sub 25 vers D-Sub 25 (8 voies analogiques, brochage Tascam)', ends: ['dsub25', 'dsub25'], pairs: 8, lengthsM: [1.5, 3, 5] },
+  {
+    id: 'db25-xlrf-8',
+    label: 'Multipaire D-Sub 25 vers 8 XLR femelles (analogique, brochage Tascam)',
+    ends: ['dsub25', 'xlr3'],
+    adapter: true,
+    pairs: 8,
+    xlrGender: 'female',
+    lengthsM: [1.5, 3, 5],
+  },
+  {
+    id: 'db25-xlrm-8',
+    label: 'Multipaire D-Sub 25 vers 8 XLR mâles (analogique, brochage Tascam)',
+    ends: ['dsub25', 'xlr3'],
+    adapter: true,
+    pairs: 8,
+    xlrGender: 'male',
+    lengthsM: [1.5, 3, 5],
+  },
+  {
+    id: 'db25-trs-8',
+    label: 'Multipaire D-Sub 25 vers 8 jacks TRS (analogique, brochage Tascam)',
+    ends: ['dsub25', 'jack-trs'],
+    adapter: true,
+    pairs: 8,
+    lengthsM: [1.5, 3, 5],
+  },
+  {
+    id: 'db25-db25-8',
+    label: 'Multipaire D-Sub 25 vers D-Sub 25 (8 voies analogiques, brochage Tascam)',
+    ends: ['dsub25', 'dsub25'],
+    pairs: 8,
+    lengthsM: [1.5, 3, 5],
+  },
   // Multipaires analogiques génériques de location
-  { id: 'mp-xlr-4', label: 'Multipaire 4 paires épanoui XLR / XLR', ends: ['xlr3', 'xlr3'], pairs: 4, multicore: true, lengthsM: [5, 10, 15] },
-  { id: 'mp-xlr-8', label: 'Multipaire 8 paires épanoui XLR / XLR', ends: ['xlr3', 'xlr3'], pairs: 8, multicore: true, lengthsM: [10, 15, 25] },
-  { id: 'mp-xlr-12', label: 'Multipaire 12 paires épanoui XLR / XLR', ends: ['xlr3', 'xlr3'], pairs: 12, multicore: true, lengthsM: [15, 25, 50] },
-  { id: 'mp-xlr-16', label: 'Multipaire 16 paires épanoui XLR / XLR', ends: ['xlr3', 'xlr3'], pairs: 16, multicore: true, lengthsM: [25, 50] },
-  { id: 'mp-box-12', label: 'Multipaire 12 paires avec boîtier de scène 12 XLR / épanoui XLR', ends: ['xlr3', 'xlr3'], pairs: 12, multicore: true, lengthsM: [25, 50] },
-  { id: 'mp-box-24', label: 'Multipaire 24 paires avec boîtier de scène 24 XLR / épanoui XLR', ends: ['xlr3', 'xlr3'], pairs: 24, multicore: true, lengthsM: [30, 50] },
-  { id: 'mp-box-32', label: 'Multipaire 32 paires avec boîtier de scène 32 XLR / épanoui XLR', ends: ['xlr3', 'xlr3'], pairs: 32, multicore: true, lengthsM: [30, 50] },
-  { id: 'mp-harting-24', label: 'Multipaire 24 paires multibroche 72 points (type Harting)', ends: ['multipin', 'multipin'], pairs: 24, multicore: true, lengthsM: [10, 25, 50] },
-  { id: 'mp-harting-36', label: 'Multipaire 36 paires multibroche 108 points (type Harting)', ends: ['multipin', 'multipin'], pairs: 36, multicore: true, lengthsM: [10, 25, 50] },
-  { id: 'fan-harting-24-xlrf', label: 'Éclaté multibroche 72 points vers 24 XLR femelles', ends: ['multipin', 'xlr3'], adapter: true, pairs: 24, xlrGender: 'female' },
-  { id: 'fan-harting-24-xlrm', label: 'Éclaté multibroche 72 points vers 24 XLR mâles', ends: ['multipin', 'xlr3'], adapter: true, pairs: 24, xlrGender: 'male' },
+  {
+    id: 'mp-xlr-4',
+    label: 'Multipaire 4 paires épanoui XLR / XLR',
+    ends: ['xlr3', 'xlr3'],
+    pairs: 4,
+    multicore: true,
+    lengthsM: [5, 10, 15],
+  },
+  {
+    id: 'mp-xlr-8',
+    label: 'Multipaire 8 paires épanoui XLR / XLR',
+    ends: ['xlr3', 'xlr3'],
+    pairs: 8,
+    multicore: true,
+    lengthsM: [10, 15, 25],
+  },
+  {
+    id: 'mp-xlr-12',
+    label: 'Multipaire 12 paires épanoui XLR / XLR',
+    ends: ['xlr3', 'xlr3'],
+    pairs: 12,
+    multicore: true,
+    lengthsM: [15, 25, 50],
+  },
+  {
+    id: 'mp-xlr-16',
+    label: 'Multipaire 16 paires épanoui XLR / XLR',
+    ends: ['xlr3', 'xlr3'],
+    pairs: 16,
+    multicore: true,
+    lengthsM: [25, 50],
+  },
+  {
+    id: 'mp-box-12',
+    label: 'Multipaire 12 paires avec boîtier de scène 12 XLR / épanoui XLR',
+    ends: ['xlr3', 'xlr3'],
+    pairs: 12,
+    multicore: true,
+    lengthsM: [25, 50],
+  },
+  {
+    id: 'mp-box-24',
+    label: 'Multipaire 24 paires avec boîtier de scène 24 XLR / épanoui XLR',
+    ends: ['xlr3', 'xlr3'],
+    pairs: 24,
+    multicore: true,
+    lengthsM: [30, 50],
+  },
+  {
+    id: 'mp-box-32',
+    label: 'Multipaire 32 paires avec boîtier de scène 32 XLR / épanoui XLR',
+    ends: ['xlr3', 'xlr3'],
+    pairs: 32,
+    multicore: true,
+    lengthsM: [30, 50],
+  },
+  {
+    id: 'mp-harting-24',
+    label: 'Multipaire 24 paires multibroche 72 points (type Harting)',
+    ends: ['multipin', 'multipin'],
+    pairs: 24,
+    multicore: true,
+    lengthsM: [10, 25, 50],
+  },
+  {
+    id: 'mp-harting-36',
+    label: 'Multipaire 36 paires multibroche 108 points (type Harting)',
+    ends: ['multipin', 'multipin'],
+    pairs: 36,
+    multicore: true,
+    lengthsM: [10, 25, 50],
+  },
+  {
+    id: 'fan-harting-24-xlrf',
+    label: 'Éclaté multibroche 72 points vers 24 XLR femelles',
+    ends: ['multipin', 'xlr3'],
+    adapter: true,
+    pairs: 24,
+    xlrGender: 'female',
+  },
+  {
+    id: 'fan-harting-24-xlrm',
+    label: 'Éclaté multibroche 72 points vers 24 XLR mâles',
+    ends: ['multipin', 'xlr3'],
+    adapter: true,
+    pairs: 24,
+    xlrGender: 'male',
+  },
 ]
 
 const BY_ID = new Map(CABLE_CATALOG.map((c) => [c.id, c]))
@@ -77,19 +224,32 @@ export function customCable(label: string, ends: [string, string]): CustomCable 
 export function isCustomCable(v: unknown): v is CustomCable {
   if (!v || typeof v !== 'object') return false
   const c = v as Record<string, unknown>
-  return typeof c.label === 'string' && c.label.length <= TEXT_MAX
-    && Array.isArray(c.ends) && c.ends.length === 2 && c.ends.every((e) => typeof e === 'string' && e.length > 0 && e.length <= 64)
+  return (
+    typeof c.label === 'string' &&
+    c.label.length <= TEXT_MAX &&
+    Array.isArray(c.ends) &&
+    c.ends.length === 2 &&
+    c.ends.every((e) => typeof e === 'string' && e.length > 0 && e.length <= 64)
+  )
 }
 
 /** Désignation affichée d'un câble sur mesure : son nom, sinon ses deux connecteurs. */
-const customCableLabel = (c: CustomCable): string => c.label || `${connectorLabel(c.ends[0])} / ${connectorLabel(c.ends[1])}`
+const customCableLabel = (c: CustomCable): string =>
+  c.label || `${connectorLabel(c.ends[0])} / ${connectorLabel(c.ends[1])}`
 
 /**
  * Câble d'une liaison : celui du catalogue, ou le câble sur mesure décrit sur la liaison.
  * Les contrôles et les listes le traitent comme un câble du catalogue.
  */
 export function linkCable(link: Pick<Link, 'cableTypeId' | 'customCable'>): CableType | undefined {
-  if (link.customCable) return { id: CUSTOM_CABLE_ID, label: customCableLabel(link.customCable), ends: link.customCable.ends, custom: true, adapter: !connectorsMate(link.customCable.ends[0], link.customCable.ends[1]) }
+  if (link.customCable)
+    return {
+      id: CUSTOM_CABLE_ID,
+      label: customCableLabel(link.customCable),
+      ends: link.customCable.ends,
+      custom: true,
+      adapter: !connectorsMate(link.customCable.ends[0], link.customCable.ends[1]),
+    }
   return getCable(link.cableTypeId)
 }
 
@@ -138,7 +298,10 @@ export interface CableBomLine {
 }
 
 /** Câbles à préparer : regroupés par type de câble et par longueur. */
-export function buildCableBom(project: Project, connectorOf: (l: Link) => [string, string] | undefined): CableBomLine[] {
+export function buildCableBom(
+  project: Project,
+  connectorOf: (l: Link) => [string, string] | undefined,
+): CableBomLine[] {
   const lines = new Map<string, CableBomLine>()
   for (const m of Object.values(project.multicores ?? {})) {
     const key = `m:${m.cableTypeId ?? ''}:${m.pairs}|${m.lengthM ?? ''}`
@@ -161,11 +324,26 @@ export function buildCableBom(project: Project, connectorOf: (l: Link) => [strin
       if ((n - 1) % cable.pairs !== 0) continue
     }
     // Câbles sur mesure : regroupés par désignation et par connecteurs, sans tenir compte du sens
-    const base = cable?.custom ? `x:${cable.label}:${[...cable.ends].sort().join('/')}` : cable ? `c:${cable.id}` : pair ? `p:${[...pair].sort().join('/')}` : 'p:?'
+    const base = cable?.custom
+      ? `x:${cable.label}:${[...cable.ends].sort().join('/')}`
+      : cable
+        ? `c:${cable.id}`
+        : pair
+          ? `p:${[...pair].sort().join('/')}`
+          : 'p:?'
     const key = `${base}|${l.lengthM ?? ''}`
     const line = lines.get(key)
     if (line) line.quantity += 1
-    else lines.set(key, { key, cableId: cable?.id, ...(cable?.custom ? { customLabel: cable.label, connectors: cable.ends } : { connectors: cable ? undefined : pair }), lengthM: l.lengthM, quantity: 1 })
+    else
+      lines.set(key, {
+        key,
+        cableId: cable?.id,
+        ...(cable?.custom
+          ? { customLabel: cable.label, connectors: cable.ends }
+          : { connectors: cable ? undefined : pair }),
+        lengthM: l.lengthM,
+        quantity: 1,
+      })
   }
   return [...lines.values()].sort((a, b) => a.key.localeCompare(b.key))
 }

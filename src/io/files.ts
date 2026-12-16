@@ -58,7 +58,12 @@ export async function pickSaveFolder(): Promise<string | null> {
   if (!isTauri()) return null
   const { open } = await import('@tauri-apps/plugin-dialog')
   // recursive : l'autorisation d'écrire couvre le dossier et ses sous-dossiers (gardée au redémarrage)
-  const dir = await open({ directory: true, multiple: false, recursive: true, defaultPath: useSaveFolder.getState().dir ?? undefined })
+  const dir = await open({
+    directory: true,
+    multiple: false,
+    recursive: true,
+    defaultPath: useSaveFolder.getState().dir ?? undefined,
+  })
   return typeof dir === 'string' ? dir : null
 }
 
@@ -135,7 +140,16 @@ export { slug }
 
 /** Garde un nom lisible, utilisable comme dossier sous Windows et macOS. */
 export function projectFolderName(name: string): string {
-  const clean = Array.from(name.normalize('NFC').replace(/[<>:"/\\|?*\p{Cc}]/gu, '-').trim()).slice(0, 80).join('').replace(/[. ]+$/, '') || 'Projet'
+  const clean =
+    Array.from(
+      name
+        .normalize('NFC')
+        .replace(/[<>:"/\\|?*\p{Cc}]/gu, '-')
+        .trim(),
+    )
+      .slice(0, 80)
+      .join('')
+      .replace(/[. ]+$/, '') || 'Projet'
   return /^(con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])(?:\.|$)/i.test(clean) ? `_${clean}` : clean
 }
 
@@ -158,7 +172,11 @@ async function writeProjectFile(project: Project, opts: { as?: boolean }): Promi
   if (isTauri()) {
     const { save } = await import('@tauri-apps/plugin-dialog')
     let path: string | null = !opts.as && known ? known : null
-    if (!path) path = await save({ defaultPath: known ?? (await inSaveFolder(`${slug(project.name)}.avd`)), filters: [FILTERS.avd] })
+    if (!path)
+      path = await save({
+        defaultPath: known ?? (await inSaveFolder(`${slug(project.name)}.avd`)),
+        filters: [FILTERS.avd],
+      })
     if (!path) return false
     try {
       await writeProjectText(path, content)
@@ -214,7 +232,9 @@ export async function createProjectFile(project: Project, folder: string): Promi
   if (!st.dir) st.setDir(folder)
   if (suffix > 1) {
     const { message } = await import('@tauri-apps/plugin-dialog')
-    await message(i18n.t('newProject.duplicateFolder', { folder: dir }), { title: 'AV Diagram', kind: 'info' }).catch(console.error)
+    await message(i18n.t('newProject.duplicateFolder', { folder: dir }), { title: 'AV Diagram', kind: 'info' }).catch(
+      console.error,
+    )
   }
   return path
 }
@@ -245,7 +265,12 @@ export function svgWatermark(svg: string, text: string, ws: WatermarkSettings, w
 export async function openProjectFile(rememberPath = true): Promise<Project | null> {
   if (isTauri()) {
     const { open } = await import('@tauri-apps/plugin-dialog')
-    const path = await open({ multiple: false, directory: false, filters: [FILTERS.avd], defaultPath: useSaveFolder.getState().dir ?? undefined })
+    const path = await open({
+      multiple: false,
+      directory: false,
+      filters: [FILTERS.avd],
+      defaultPath: useSaveFolder.getState().dir ?? undefined,
+    })
     if (!path) return null
     const p = await readProjectFile(path)
     // Ctrl+S enregistrera ensuite dans ce fichier
@@ -296,7 +321,9 @@ function cableListCsv(project: Project, headers: string[]): string {
         `${se?.name} / ${sp?.name}`,
         `${te?.name} / ${tp?.name}`,
         `${sp ? connectorLabel(sp.connector) : ''} > ${tp ? connectorLabel(tp.connector) : ''}`,
-        l.multicoreId && project.multicores?.[l.multicoreId] ? `${project.multicores[l.multicoreId].label} / ${l.pair ?? '?'}` : cableName(l),
+        l.multicoreId && project.multicores?.[l.multicoreId]
+          ? `${project.multicores[l.multicoreId].label} / ${l.pair ?? '?'}`
+          : cableName(l),
         l.lengthM,
       ]
     })
@@ -316,24 +343,42 @@ export async function exportCanvasImage(project: Project, format: 'png' | 'svg')
     const ex = exportSettingsOf(project)
     const width = Number(/width="([\d.]+)"/.exec(svg)?.[1])
     const height = Number(/height="([\d.]+)"/.exec(svg)?.[1])
-    if (ex.watermark.enabled && ex.watermark.images) svg = svgWatermark(svg, watermarkText(ex.watermark.text, project), ex.watermark, width, height)
+    if (ex.watermark.enabled && ex.watermark.images)
+      svg = svgWatermark(svg, watermarkText(ex.watermark.text, project), ex.watermark, width, height)
     const name = `${slug(project.name)}-plan.${format}`
     if (format === 'svg') return saveContent(name, svg, 'image/svg+xml')
     const image = new Image()
     const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }))
     try {
-      await new Promise<void>((resolve, reject) => { image.onload = () => resolve(); image.onerror = () => reject(new Error(i18n.t('pdf.error'))); image.src = url })
-      const canvas = document.createElement('canvas'); canvas.width = width; canvas.height = height
-      const ctx = canvas.getContext('2d'); if (!ctx) throw new Error(i18n.t('pdf.error'))
+      await new Promise<void>((resolve, reject) => {
+        image.onload = () => resolve()
+        image.onerror = () => reject(new Error(i18n.t('pdf.error')))
+        image.src = url
+      })
+      const canvas = document.createElement('canvas')
+      canvas.width = width
+      canvas.height = height
+      const ctx = canvas.getContext('2d')
+      if (!ctx) throw new Error(i18n.t('pdf.error'))
       ctx.drawImage(image, 0, 0)
       return saveContent(name, dataUrlToBytes(canvas.toDataURL('image/png')), 'image/png')
-    } finally { URL.revokeObjectURL(url) }
+    } finally {
+      URL.revokeObjectURL(url)
+    }
   }
   const el = document.querySelector<HTMLElement>('.react-flow')
   if (!el) return
   const bg = getComputedStyle(document.documentElement).getPropertyValue('--canvas').trim()
   const filter = (node: HTMLElement) =>
-    !['react-flow__minimap', 'react-flow__controls', 'react-flow__attribution', 'react-flow__background', 'page-grid', 'eq-port-tools', 'eq-resize'].some(c => node.classList?.contains(c))
+    ![
+      'react-flow__minimap',
+      'react-flow__controls',
+      'react-flow__attribution',
+      'react-flow__background',
+      'page-grid',
+      'eq-port-tools',
+      'eq-resize',
+    ].some((c) => node.classList?.contains(c))
   const opts = { backgroundColor: bg, filter, pixelRatio: 2 }
   const name = `${slug(project.name)}.${format}`
   // Filigrane de l'export PDF, appliqué aussi aux images
@@ -342,10 +387,18 @@ export async function exportCanvasImage(project: Project, format: 'png' | 'svg')
   if (format === 'png') {
     const png = await toPng(el, opts)
     const { burnWatermark } = await import('./pdf')
-    return saveContent(name, dataUrlToBytes(mark ? await burnWatermark(png, mark, ex.watermark, 'image/png') : png), 'image/png')
+    return saveContent(
+      name,
+      dataUrlToBytes(mark ? await burnWatermark(png, mark, ex.watermark, 'image/png') : png),
+      'image/png',
+    )
   }
   const svg = decodeURIComponent((await toSvg(el, opts)).split(',')[1] ?? '')
-  return saveContent(name, mark ? svgWatermark(svg, mark, ex.watermark, el.clientWidth, el.clientHeight) : svg, 'image/svg+xml')
+  return saveContent(
+    name,
+    mark ? svgWatermark(svg, mark, ex.watermark, el.clientWidth, el.clientHeight) : svg,
+    'image/svg+xml',
+  )
 }
 
 /** Taille maximale d'un projet .avd : un fichier piégé ou corrompu ne doit pas saturer la mémoire. */

@@ -1,7 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import { LIBRARY_BY_ID } from '../library/generic'
 import * as ops from './project'
-import { addRack, checkMount, RACK_HINT, rackHints, invalidMounts, mountEquipment, rackUsage, removeRack, unmountedRackable, updateRack } from './racks'
+import {
+  addRack,
+  checkMount,
+  RACK_HINT,
+  rackHints,
+  invalidMounts,
+  mountEquipment,
+  rackUsage,
+  removeRack,
+  unmountedRackable,
+  updateRack,
+} from './racks'
 import type { Project } from './types'
 
 /** Projet avec une baie de 10 U et deux équipements rackables (2 U et 1 U). */
@@ -56,7 +67,7 @@ describe('baies (vue V4)', () => {
     expect(checkMount(q, a, rack, 2, 'rear')).toBeNull()
     expect(mountEquipment(q, b, rack, 1).error).toBe('weight')
     expect(mountEquipment(q, b, rack, 1).project).toBe(q)
-    expect(invalidMounts(updateRack(q, rack, { maxWeightKg: 4 })).map(e => e.id)).toEqual([a])
+    expect(invalidMounts(updateRack(q, rack, { maxWeightKg: 4 })).map((e) => e.id)).toEqual([a])
   })
   it('signale les données inconnues et conserve le projet avec des limites devenues insuffisantes', () => {
     const { p, rack, a } = setup()

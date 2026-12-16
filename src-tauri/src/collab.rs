@@ -76,10 +76,16 @@ struct QueueLimits {
 }
 
 impl QueueLimits {
-    const GUEST: QueueLimits = QueueLimits { messages: MAX_QUEUE_MESSAGES, bytes: MAX_QUEUE_BYTES };
+    const GUEST: QueueLimits = QueueLimits {
+        messages: MAX_QUEUE_MESSAGES,
+        bytes: MAX_QUEUE_BYTES,
+    };
 
     fn for_host(self) -> QueueLimits {
-        QueueLimits { messages: self.messages * HOST_QUEUE_FACTOR, bytes: self.bytes * 2 }
+        QueueLimits {
+            messages: self.messages * HOST_QUEUE_FACTOR,
+            bytes: self.bytes * 2,
+        }
     }
 }
 
@@ -125,15 +131,27 @@ struct Inbox {
 fn queue(limits: QueueLimits) -> (Outbox, Inbox) {
     let (tx, rx) = mpsc::unbounded_channel();
     let pending = Arc::new(Pending::default());
-    (Outbox { tx, pending: pending.clone(), limits }, Inbox { rx, pending })
+    (
+        Outbox {
+            tx,
+            pending: pending.clone(),
+            limits,
+        },
+        Inbox { rx, pending },
+    )
 }
 
 impl Outbox {
     fn send(&self, m: Message) -> Enqueue {
         let size = weight(&m);
-        let (count, bytes) = (self.pending.messages.load(Ordering::Relaxed), self.pending.bytes.load(Ordering::Relaxed));
+        let (count, bytes) = (
+            self.pending.messages.load(Ordering::Relaxed),
+            self.pending.bytes.load(Ordering::Relaxed),
+        );
         // Une file vide accepte toujours un message (un seul message peut atteindre 16 Mio)
-        if count > 0 && (count + 1 > self.limits.messages || bytes + size > self.limits.bytes) { return Enqueue::Full; }
+        if count > 0 && (count + 1 > self.limits.messages || bytes + size > self.limits.bytes) {
+            return Enqueue::Full;
+        }
         self.pending.messages.fetch_add(1, Ordering::Relaxed);
         self.pending.bytes.fetch_add(size, Ordering::Relaxed);
         if self.tx.send(m).is_err() {
@@ -168,7 +186,9 @@ struct Peer {
 /// annonce ensuite `peer-left` aux autres en se terminant, comme pour un départ normal.
 fn evict(peers: &mut HashMap<u32, Peer>, slow: Vec<u32>) {
     for id in slow {
-        if let Some(p) = peers.remove(&id) { p.evict.notify_one(); }
+        if let Some(p) = peers.remove(&id) {
+            p.evict.notify_one();
+        }
     }
 }
 
@@ -191,13 +211,27 @@ impl Hub {
     }
 
     fn with_limits(code: String, limits: QueueLimits) -> Arc<Self> {
-        Arc::new(Hub { code, host_token: rand::random::<[u8; 32]>().iter().map(|b| format!("{b:02x}")).collect(), peers: Mutex::new(HashMap::new()), next_id: AtomicU32::new(1), failures: Mutex::new(HashMap::new()), global_failures: Mutex::new((0, Instant::now())), handshakes: AtomicUsize::new(0), limits })
+        Arc::new(Hub {
+            code,
+            host_token: rand::random::<[u8; 32]>()
+                .iter()
+                .map(|b| format!("{b:02x}"))
+                .collect(),
+            peers: Mutex::new(HashMap::new()),
+            next_id: AtomicU32::new(1),
+            failures: Mutex::new(HashMap::new()),
+            global_failures: Mutex::new((0, Instant::now())),
+            handshakes: AtomicUsize::new(0),
+            limits,
+        })
     }
 
     /// Échecs comptés dans la fenêtre globale en cours, et plafond atteint ou non.
     fn global_state(&self) -> (u32, bool) {
         let mut g = self.global_failures.lock().unwrap();
-        if g.1.elapsed() >= GLOBAL_WINDOW { *g = (0, Instant::now()); }
+        if g.1.elapsed() >= GLOBAL_WINDOW {
+            *g = (0, Instant::now());
+        }
         (g.0, g.0 >= MAX_GLOBAL_FAILURES)
     }
 
@@ -223,11 +257,15 @@ impl Hub {
     fn record_failure(&self, ip: IpAddr) {
         {
             let mut g = self.global_failures.lock().unwrap();
-            if g.1.elapsed() >= GLOBAL_WINDOW { *g = (0, Instant::now()); }
+            if g.1.elapsed() >= GLOBAL_WINDOW {
+                *g = (0, Instant::now());
+            }
             g.0 += 1;
         }
         let mut f = self.failures.lock().unwrap();
-        if f.len() >= MAX_TRACKED_ADDRESSES { f.retain(|_, (_, since)| since.elapsed() < LOCKOUT); }
+        if f.len() >= MAX_TRACKED_ADDRESSES {
+            f.retain(|_, (_, since)| since.elapsed() < LOCKOUT);
+        }
         let e = f.entry(ip).or_insert((0, Instant::now()));
         if e.1.elapsed() >= LOCKOUT {
             *e = (0, Instant::now());
@@ -238,7 +276,9 @@ impl Hub {
     /// Code juste (ou version refusée, qui ne révèle rien du code) : la tentative comptée avant la
     /// poignée de main est annulée, pour l'adresse et pour le plafond global.
     fn forgive(&self, ip: IpAddr) {
-        if let Some(e) = self.failures.lock().unwrap().get_mut(&ip) { e.0 = e.0.saturating_sub(1); }
+        if let Some(e) = self.failures.lock().unwrap().get_mut(&ip) {
+            e.0 = e.0.saturating_sub(1);
+        }
         let mut g = self.global_failures.lock().unwrap();
         g.0 = g.0.saturating_sub(1);
     }
@@ -251,7 +291,11 @@ impl Hub {
     /// Envoie un message à tous les participants sauf l'expéditeur.
     fn broadcast(&self, from: u32, msg: Message) {
         let mut peers = self.peers.lock().unwrap();
-        let slow: Vec<u32> = peers.iter().filter(|(id, p)| **id != from && !self.deliver(p, msg.clone())).map(|(id, _)| *id).collect();
+        let slow: Vec<u32> = peers
+            .iter()
+            .filter(|(id, p)| **id != from && !self.deliver(p, msg.clone()))
+            .map(|(id, _)| *id)
+            .collect();
         evict(&mut peers, slow);
     }
 
@@ -259,21 +303,37 @@ impl Hub {
     /// 254 + destinataire + réponse : seul l'hôte authentifié peut adresser un invité.
     fn route(&self, from: u32, data: &[u8]) {
         let mut peers = self.peers.lock().unwrap();
-        let Some(sender) = peers.get(&from) else { return };
+        let Some(sender) = peers.get(&from) else {
+            return;
+        };
         let mut slow = Vec::new();
         if sender.host {
             if data.first() == Some(&254) {
-                if data.len() < 6 { return; }
+                if data.len() < 6 {
+                    return;
+                }
                 let id = u32::from_be_bytes(data[1..5].try_into().unwrap());
-                if let Some(p) = peers.get(&id) { if !self.deliver(p, Message::binary(data[5..].to_vec())) { slow.push(id); } }
+                if let Some(p) = peers.get(&id) {
+                    if !self.deliver(p, Message::binary(data[5..].to_vec())) {
+                        slow.push(id);
+                    }
+                }
             } else {
-                for (id, p) in peers.iter() { if *id != from && !self.deliver(p, Message::binary(data.to_vec())) { slow.push(*id); } }
+                for (id, p) in peers.iter() {
+                    if *id != from && !self.deliver(p, Message::binary(data.to_vec())) {
+                        slow.push(*id);
+                    }
+                }
             }
         } else {
             let mut wrapped = vec![255];
             wrapped.extend_from_slice(&from.to_be_bytes());
             wrapped.extend_from_slice(data);
-            for (id, p) in peers.iter().filter(|(_, p)| p.host) { if !self.deliver(p, Message::binary(wrapped.clone())) { slow.push(*id); } }
+            for (id, p) in peers.iter().filter(|(_, p)| p.host) {
+                if !self.deliver(p, Message::binary(wrapped.clone())) {
+                    slow.push(*id);
+                }
+            }
         }
         evict(&mut peers, slow);
     }
@@ -295,7 +355,12 @@ impl Hub {
             .lock()
             .unwrap()
             .iter()
-            .map(|(id, p)| PeerInfo { id: *id, name: p.name.clone(), user_id: p.user_id.clone(), address: p.addr.ip().to_string() })
+            .map(|(id, p)| PeerInfo {
+                id: *id,
+                name: p.name.clone(),
+                user_id: p.user_id.clone(),
+                address: p.addr.ip().to_string(),
+            })
             .collect();
         v.sort_by_key(|p| p.id);
         v
@@ -314,7 +379,9 @@ pub struct PeerInfo {
 /// Poignée de main en cours : libère sa place à la fin, quelle qu'en soit l'issue.
 struct Handshake<'a>(&'a Hub);
 impl Drop for Handshake<'_> {
-    fn drop(&mut self) { self.0.handshakes.fetch_sub(1, Ordering::SeqCst); }
+    fn drop(&mut self) {
+        self.0.handshakes.fetch_sub(1, Ordering::SeqCst);
+    }
 }
 
 /// Origines admises : la fenêtre de l'application (Windows, macOS, Linux) et le serveur de développement.
@@ -329,7 +396,11 @@ fn allowed_origin(origin: Option<&str>) -> bool {
 
 /// Comparaison en temps constant : la durée ne révèle pas combien de chiffres sont justes.
 fn same_code(a: &str, b: &str) -> bool {
-    a.len() == b.len() && a.bytes().zip(b.bytes()).fold(0u8, |acc, (x, y)| acc | (x ^ y)) == 0
+    a.len() == b.len()
+        && a.bytes()
+            .zip(b.bytes())
+            .fold(0u8, |acc, (x, y)| acc | (x ^ y))
+            == 0
 }
 
 fn json(v: serde_json::Value) -> Message {
@@ -351,8 +422,13 @@ fn to_hex(bytes: &[u8]) -> String {
 
 /// Part d'échange de clé : exactement 32 octets en hexadécimal
 fn from_hex(text: &str) -> Option<Vec<u8>> {
-    if text.len() != 64 || !text.bytes().all(|b| b.is_ascii_hexdigit()) { return None; }
-    (0..64).step_by(2).map(|i| u8::from_str_radix(&text[i..i + 2], 16).ok()).collect()
+    if text.len() != 64 || !text.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return None;
+    }
+    (0..64)
+        .step_by(2)
+        .map(|i| u8::from_str_radix(&text[i..i + 2], 16).ok())
+        .collect()
 }
 
 /// Boucle d'acceptation, jusqu'à la fermeture de la session.
@@ -372,7 +448,12 @@ pub async fn serve(listener: TcpListener, hub: Arc<Hub>, mut shutdown: watch::Re
     hub.peers.lock().unwrap().clear();
 }
 
-async fn handle(stream: TcpStream, addr: SocketAddr, hub: Arc<Hub>, mut shutdown: watch::Receiver<u8>) {
+async fn handle(
+    stream: TcpStream,
+    addr: SocketAddr,
+    hub: Arc<Hub>,
+    mut shutdown: watch::Receiver<u8>,
+) {
     if hub.refuses(addr.ip()) || hub.peers.lock().unwrap().len() >= MAX_PEERS {
         return;
     }
@@ -389,14 +470,23 @@ async fn handle(stream: TcpStream, addr: SocketAddr, hub: Arc<Hub>, mut shutdown
     // Le type d'erreur est imposé par la signature de rappel de tungstenite
     #[allow(clippy::result_large_err)]
     let check_origin = |request: &Request, response: Response| {
-        let origin = request.headers().get("origin").and_then(|o| o.to_str().ok());
-        if allowed_origin(origin) { Ok(response) } else {
+        let origin = request
+            .headers()
+            .get("origin")
+            .and_then(|o| o.to_str().ok());
+        if allowed_origin(origin) {
+            Ok(response)
+        } else {
             let mut refused = ErrorResponse::new(Some("origine refusée".into()));
             *refused.status_mut() = StatusCode::FORBIDDEN;
             Err(refused)
         }
     };
-    let Ok(ws) = tokio_tungstenite::accept_hdr_async_with_config(stream, check_origin, Some(config)).await else { return };
+    let Ok(ws) =
+        tokio_tungstenite::accept_hdr_async_with_config(stream, check_origin, Some(config)).await
+    else {
+        return;
+    };
     let (mut sink, mut source) = ws.split();
 
     let refuse = |reason: &str| json(serde_json::json!({ "type": "refused", "reason": reason }));
@@ -406,15 +496,24 @@ async fn handle(stream: TcpStream, addr: SocketAddr, hub: Arc<Hub>, mut shutdown
         Ok(Some(Ok(Message::Text(t)))) => serde_json::from_str::<serde_json::Value>(&t).ok(),
         _ => None,
     };
-    if pake.as_ref().and_then(|h| h.get("protocol").and_then(|v| v.as_u64())) != Some(COLLAB_PROTOCOL) {
+    if pake
+        .as_ref()
+        .and_then(|h| h.get("protocol").and_then(|v| v.as_u64()))
+        != Some(COLLAB_PROTOCOL)
+    {
         // Une version différente ne devine pas le code : la tentative ne compte pas
         hub.forgive(addr.ip());
         let _ = sink.send(refuse("version")).await;
         let _ = sink.close().await;
         return;
     }
-    let client_share = pake.as_ref().and_then(|h| h.get("share").and_then(|v| v.as_str())).and_then(from_hex);
-    let Some((server_share, keys)) = client_share.and_then(|c| secure::respond(&hub.code, &c, &rand::random::<[u8; 64]>())) else {
+    let client_share = pake
+        .as_ref()
+        .and_then(|h| h.get("share").and_then(|v| v.as_str()))
+        .and_then(from_hex);
+    let Some((server_share, keys)) =
+        client_share.and_then(|c| secure::respond(&hub.code, &c, &rand::random::<[u8; 64]>()))
+    else {
         let _ = sink.send(refuse("code")).await;
         let _ = sink.close().await;
         return;
@@ -432,17 +531,26 @@ async fn handle(stream: TcpStream, addr: SocketAddr, hub: Arc<Hub>, mut shutdown
         },
         _ => None,
     };
-    if hello.as_ref().and_then(|h| h.get("type").and_then(|t| t.as_str())) != Some("hello") {
+    if hello
+        .as_ref()
+        .and_then(|h| h.get("type").and_then(|t| t.as_str()))
+        != Some("hello")
+    {
         let _ = sink.send(refuse("code")).await;
         let _ = sink.close().await;
         return;
     }
     hub.forgive(addr.ip());
     drop(handshake);
-    let host = addr.ip().is_loopback() && hello.as_ref()
-        .and_then(|h| h.get("hostToken").and_then(|t| t.as_str()))
-        .map(|t| same_code(t, &hub.host_token)).unwrap_or(false);
-    let client_token = hello.as_ref().and_then(|h| h.get("clientToken").and_then(|t| t.as_str()))
+    let host = addr.ip().is_loopback()
+        && hello
+            .as_ref()
+            .and_then(|h| h.get("hostToken").and_then(|t| t.as_str()))
+            .map(|t| same_code(t, &hub.host_token))
+            .unwrap_or(false);
+    let client_token = hello
+        .as_ref()
+        .and_then(|h| h.get("clientToken").and_then(|t| t.as_str()))
         .filter(|t| t.len() == 64 && t.bytes().all(|b| b.is_ascii_hexdigit()));
     let user_id = match client_token {
         Some(t) => format!("{:x}", Sha256::digest(t.as_bytes())),
@@ -459,15 +567,33 @@ async fn handle(stream: TcpStream, addr: SocketAddr, hub: Arc<Hub>, mut shutdown
 
     // 2. Inscription et annonce aux autres
     let id = hub.next_id.fetch_add(1, Ordering::Relaxed);
-    let (out, mut rx) = queue(if host { hub.limits.for_host() } else { hub.limits });
+    let (out, mut rx) = queue(if host {
+        hub.limits.for_host()
+    } else {
+        hub.limits
+    });
     let evicted = Arc::new(Notify::new());
     let others = hub.peer_list();
     {
         let mut peers = hub.peers.lock().unwrap();
-        if peers.len() >= MAX_PEERS || (host && peers.values().any(|p| p.host)) { return; }
-        peers.insert(id, Peer { host, user_id: user_id.clone(), name: name.clone(), addr, out, evict: evicted.clone() });
+        if peers.len() >= MAX_PEERS || (host && peers.values().any(|p| p.host)) {
+            return;
+        }
+        peers.insert(
+            id,
+            Peer {
+                host,
+                user_id: user_id.clone(),
+                name: name.clone(),
+                addr,
+                out,
+                evict: evicted.clone(),
+            },
+        );
     }
-    let welcome = json(serde_json::json!({ "type": "welcome", "protocol": COLLAB_PROTOCOL, "peerId": id, "userId": user_id, "peers": others }));
+    let welcome = json(
+        serde_json::json!({ "type": "welcome", "protocol": COLLAB_PROTOCOL, "peerId": id, "userId": user_id, "peers": others }),
+    );
     if sink.send(seal(&mut outgoing, welcome)).await.is_err() {
         hub.peers.lock().unwrap().remove(&id);
         return;
@@ -503,12 +629,24 @@ async fn handle(stream: TcpStream, addr: SocketAddr, hub: Arc<Hub>, mut shutdown
     }
     // Le relais peut fermer rx avant que cette connexion ne lise l'arrêt.
     if *shutdown.borrow() == ENDED {
-        let _ = tokio::time::timeout(CLOSE_TIMEOUT, sink.send(seal(&mut outgoing, json(serde_json::json!({ "type": "ended" }))))).await;
+        let _ = tokio::time::timeout(
+            CLOSE_TIMEOUT,
+            sink.send(seal(
+                &mut outgoing,
+                json(serde_json::json!({ "type": "ended" })),
+            )),
+        )
+        .await;
     }
     let _ = tokio::time::timeout(CLOSE_TIMEOUT, sink.close()).await;
     hub.peers.lock().unwrap().remove(&id);
-    if host { hub.peers.lock().unwrap().clear(); }
-    hub.broadcast(id, json(serde_json::json!({ "type": "peer-left", "peerId": id })));
+    if host {
+        hub.peers.lock().unwrap().clear();
+    }
+    hub.broadcast(
+        id,
+        json(serde_json::json!({ "type": "peer-left", "peerId": id })),
+    );
 }
 
 struct Running {
@@ -566,7 +704,16 @@ fn local_addresses(port: u16) -> Vec<String> {
 
 fn info(r: &Running) -> HostInfo {
     let (failed_attempts, locked) = r.hub.global_state();
-    HostInfo { failed_attempts, locked, host_token: r.hub.host_token.clone(), port: r.port, code: r.code.clone(), addresses: local_addresses(r.port), peers: r.hub.peer_list(), discovery_available: r.discovery_available }
+    HostInfo {
+        failed_attempts,
+        locked,
+        host_token: r.hub.host_token.clone(),
+        port: r.port,
+        code: r.code.clone(),
+        addresses: local_addresses(r.port),
+        peers: r.hub.peer_list(),
+        discovery_available: r.discovery_available,
+    }
 }
 
 fn new_code() -> String {
@@ -577,7 +724,13 @@ fn new_code() -> String {
 /// Ouvre une session sur le port demandé (1024 à 65535) et renvoie le code et les adresses à communiquer.
 /// code : reprise d'une session existante (retour de l'hôte, poste de secours) ; sinon un nouveau code.
 #[tauri::command]
-pub async fn collab_host_start(state: tauri::State<'_, CollabServer>, port: u16, code: Option<String>, session_name: Option<String>, host_name: Option<String>) -> Result<HostInfo, String> {
+pub async fn collab_host_start(
+    state: tauri::State<'_, CollabServer>,
+    port: u16,
+    code: Option<String>,
+    session_name: Option<String>,
+    host_name: Option<String>,
+) -> Result<HostInfo, String> {
     if port < 1024 {
         return Err("port réservé : choisir un port à partir de 1024".into());
     }
@@ -587,12 +740,24 @@ pub async fn collab_host_start(state: tauri::State<'_, CollabServer>, port: u16,
         None => new_code(),
     };
     state.stop(false);
-    let listener = TcpListener::bind(("0.0.0.0", port)).await.map_err(|e| format!("port {port} indisponible : {e}"))?;
+    let listener = TcpListener::bind(("0.0.0.0", port))
+        .await
+        .map_err(|e| format!("port {port} indisponible : {e}"))?;
     let hub = Hub::new(code.clone());
     let (stop, rx) = watch::channel(RUNNING);
-    let discovery_available = crate::discovery::advertise(crate::discovery::Advertisement::new(port, session_name, host_name), rx.clone()).await;
+    let discovery_available = crate::discovery::advertise(
+        crate::discovery::Advertisement::new(port, session_name, host_name),
+        rx.clone(),
+    )
+    .await;
     tauri::async_runtime::spawn(serve(listener, hub.clone(), rx));
-    let running = Running { port, code, hub, stop, discovery_available };
+    let running = Running {
+        port,
+        code,
+        hub,
+        stop,
+        discovery_available,
+    };
     let out = info(&running);
     *state.0.lock().unwrap() = Some(running);
     Ok(out)
@@ -617,7 +782,13 @@ pub fn collab_host_status(state: tauri::State<CollabServer>) -> Option<HostInfo>
 
 #[tauri::command]
 pub fn collab_kick(state: tauri::State<CollabServer>, peer_id: u32) -> bool {
-    state.0.lock().unwrap().as_ref().map(|r| r.hub.kick(peer_id)).unwrap_or(false)
+    state
+        .0
+        .lock()
+        .unwrap()
+        .as_ref()
+        .map(|r| r.hub.kick(peer_id))
+        .unwrap_or(false)
 }
 
 #[cfg(test)]
@@ -627,15 +798,38 @@ mod tests {
 
     #[test]
     fn origines_admises() {
-        for ok in [None, Some("tauri://localhost"), Some("http://tauri.localhost"), Some("https://tauri.localhost")] { assert!(allowed_origin(ok)); }
-        for ko in ["https://evil.example", "http://localhost:8080", "null"] { assert!(!allowed_origin(Some(ko))); }
+        for ok in [
+            None,
+            Some("tauri://localhost"),
+            Some("http://tauri.localhost"),
+            Some("https://tauri.localhost"),
+        ] {
+            assert!(allowed_origin(ok));
+        }
+        for ko in ["https://evil.example", "http://localhost:8080", "null"] {
+            assert!(!allowed_origin(Some(ko)));
+        }
     }
 
     /// Participant sans connexion : sa file se lit directement.
     fn test_peer(hub: &Hub, id: u32, host: bool) -> (Arc<Notify>, Inbox) {
-        let (out, inbox) = queue(if host { hub.limits.for_host() } else { hub.limits });
+        let (out, inbox) = queue(if host {
+            hub.limits.for_host()
+        } else {
+            hub.limits
+        });
         let evict = Arc::new(Notify::new());
-        hub.peers.lock().unwrap().insert(id, Peer { host, user_id: "id".into(), name: "test".into(), addr: "127.0.0.1:1000".parse().unwrap(), out, evict: evict.clone() });
+        hub.peers.lock().unwrap().insert(
+            id,
+            Peer {
+                host,
+                user_id: "id".into(),
+                name: "test".into(),
+                addr: "127.0.0.1:1000".parse().unwrap(),
+                out,
+                evict: evict.clone(),
+            },
+        );
         (evict, inbox)
     }
 
@@ -659,11 +853,15 @@ mod tests {
     #[ignore]
     async fn relais_manuel() {
         let env = |k: &str| std::env::var(k).ok();
-        let port: u16 = env("AVD_RELAY_PORT").and_then(|s| s.parse().ok()).unwrap_or(4455);
+        let port: u16 = env("AVD_RELAY_PORT")
+            .and_then(|s| s.parse().ok())
+            .unwrap_or(4455);
         let code = env("AVD_RELAY_CODE").unwrap_or_else(|| "123456".into());
         let listener = TcpListener::bind(("127.0.0.1", port)).await.unwrap();
         let (_stop, rx) = watch::channel(RUNNING);
-        let secs = env("AVD_RELAY_SECS").and_then(|s| s.parse().ok()).unwrap_or(120);
+        let secs = env("AVD_RELAY_SECS")
+            .and_then(|s| s.parse().ok())
+            .unwrap_or(120);
         tokio::select! {
             _ = serve(listener, Hub::new(code), rx) => {}
             _ = tokio::time::sleep(std::time::Duration::from_secs(secs)) => {}
@@ -673,7 +871,11 @@ mod tests {
     type Ws = tokio_tungstenite::WebSocketStream<tokio_tungstenite::MaybeTlsStream<TcpStream>>;
 
     /// Participant de test : même échange de clé et même chiffrement que src/collab/secure.ts.
-    struct Client { ws: Ws, out: Option<Cipher>, inn: Option<Cipher> }
+    struct Client {
+        ws: Ws,
+        out: Option<Cipher>,
+        inn: Option<Cipher>,
+    }
 
     impl Client {
         async fn send_binary(&mut self, data: &[u8]) {
@@ -684,8 +886,19 @@ mod tests {
         /// Trame suivante déchiffrée, None à la fermeture
         async fn recv(&mut self) -> Option<(u8, Vec<u8>)> {
             loop {
-                match tokio::time::timeout(Duration::from_secs(5), self.ws.next()).await.expect("message de session attendu") {
-                    Some(Ok(Message::Binary(b))) => return Some(self.inn.as_mut().unwrap().open(&b).expect("trame authentique")),
+                match tokio::time::timeout(Duration::from_secs(5), self.ws.next())
+                    .await
+                    .expect("message de session attendu")
+                {
+                    Some(Ok(Message::Binary(b))) => {
+                        return Some(
+                            self.inn
+                                .as_mut()
+                                .unwrap()
+                                .open(&b)
+                                .expect("trame authentique"),
+                        )
+                    }
                     Some(Ok(Message::Ping(_) | Message::Pong(_))) => {}
                     Some(Ok(Message::Close(_))) | None | Some(Err(_)) => return None,
                     other => panic!("message en clair inattendu : {other:?}"),
@@ -695,26 +908,53 @@ mod tests {
     }
 
     async fn plain_json(ws: &mut Ws) -> serde_json::Value {
-        match tokio::time::timeout(Duration::from_secs(5), ws.next()).await.expect("réponse attendue") {
+        match tokio::time::timeout(Duration::from_secs(5), ws.next())
+            .await
+            .expect("réponse attendue")
+        {
             Some(Ok(Message::Text(t))) => serde_json::from_str(&t).unwrap(),
             other => panic!("réponse inattendue : {other:?}"),
         }
     }
 
-    async fn join_with_token(port: u16, code: &str, token: Option<&str>) -> (Client, serde_json::Value) {
-        let (mut ws, _) = connect_async(format!("ws://127.0.0.1:{port}")).await.unwrap();
+    async fn join_with_token(
+        port: u16,
+        code: &str,
+        token: Option<&str>,
+    ) -> (Client, serde_json::Value) {
+        let (mut ws, _) = connect_async(format!("ws://127.0.0.1:{port}"))
+            .await
+            .unwrap();
         let (scalar, share) = secure::start(code, &rand::random::<[u8; 64]>()).unwrap();
         ws.send(json(serde_json::json!({ "type": "pake", "protocol": COLLAB_PROTOCOL, "share": to_hex(&share) }))).await.unwrap();
         let reply = plain_json(&mut ws).await;
         let server = reply["share"].as_str().and_then(from_hex);
-        let keys = server.and_then(|s| secure::keys(&scalar, &s, &share, &s.as_slice().try_into().unwrap()));
+        let keys = server
+            .and_then(|s| secure::keys(&scalar, &s, &share, &s.as_slice().try_into().unwrap()));
         // Le relais doit prouver qu'il connaît le code, sinon l'invité s'arrête là
         let Some(keys) = keys.filter(|k| reply["confirm"] == to_hex(&k.confirm)) else {
-            return (Client { ws, out: None, inn: None }, serde_json::json!({ "type": "refused", "reason": reply["reason"].as_str().unwrap_or("code") }));
+            return (
+                Client {
+                    ws,
+                    out: None,
+                    inn: None,
+                },
+                serde_json::json!({ "type": "refused", "reason": reply["reason"].as_str().unwrap_or("code") }),
+            );
         };
-        let mut client = Client { ws, out: Some(Cipher::new(&keys.client_to_server)), inn: Some(Cipher::new(&keys.server_to_client)) };
-        let hello = serde_json::json!({ "type": "hello", "name": "Régie\u{7}", "hostToken": token }).to_string();
-        let frame = client.out.as_mut().unwrap().seal(KIND_TEXT, hello.as_bytes());
+        let mut client = Client {
+            ws,
+            out: Some(Cipher::new(&keys.client_to_server)),
+            inn: Some(Cipher::new(&keys.server_to_client)),
+        };
+        let hello =
+            serde_json::json!({ "type": "hello", "name": "Régie\u{7}", "hostToken": token })
+                .to_string();
+        let frame = client
+            .out
+            .as_mut()
+            .unwrap()
+            .seal(KIND_TEXT, hello.as_bytes());
         client.ws.send(Message::binary(frame)).await.unwrap();
         let welcome = next_json(&mut client).await;
         (client, welcome)
@@ -745,8 +985,14 @@ mod tests {
     #[tokio::test]
     async fn refuse_un_client_ancien_avant_tout_echange_du_projet() {
         let (port, hub, _stop) = start().await;
-        let (mut ws, _) = connect_async(format!("ws://127.0.0.1:{port}")).await.unwrap();
-        ws.send(json(serde_json::json!({ "type": "hello", "code": "123456", "name": "Ancienne version" }))).await.unwrap();
+        let (mut ws, _) = connect_async(format!("ws://127.0.0.1:{port}"))
+            .await
+            .unwrap();
+        ws.send(json(
+            serde_json::json!({ "type": "hello", "code": "123456", "name": "Ancienne version" }),
+        ))
+        .await
+        .unwrap();
         let reply = plain_json(&mut ws).await;
         assert_eq!(reply["type"], "refused");
         assert_eq!(reply["reason"], "version");
@@ -760,7 +1006,10 @@ mod tests {
         let (mut a, wa) = join_with_token(port, "123456", Some(&hub.host_token)).await;
         assert_eq!(wa["type"], "welcome");
         let (mut b, wb) = join(port, "123456").await;
-        assert_eq!(wb["peers"][0]["name"], "Régie", "caractères de contrôle retirés du nom");
+        assert_eq!(
+            wb["peers"][0]["name"], "Régie",
+            "caractères de contrôle retirés du nom"
+        );
         let joined = next_json(&mut a).await;
         assert_eq!(joined["type"], "peer-joined");
         a.send_binary(&[0u8, 1, 2]).await;
@@ -797,7 +1046,10 @@ mod tests {
         let _ = stop.send(INTERRUPTED);
         // La connexion se ferme sans « ended » : le participant tentera de se reconnecter
         while let Some((_, data)) = a.recv().await {
-            assert!(!String::from_utf8_lossy(&data).contains("ended"), "pas de fin annoncée");
+            assert!(
+                !String::from_utf8_lossy(&data).contains("ended"),
+                "pas de fin annoncée"
+            );
         }
     }
 
@@ -808,12 +1060,21 @@ mod tests {
         let (_, mut a_rx) = test_peer(&hub, 2, false);
         let (_, mut b_rx) = test_peer(&hub, 3, false);
         hub.route(2, &[0, 2, 42]);
-        assert_eq!(host_rx.rx.try_recv().unwrap(), Message::binary(vec![255, 0, 0, 0, 2, 0, 2, 42]));
+        assert_eq!(
+            host_rx.rx.try_recv().unwrap(),
+            Message::binary(vec![255, 0, 0, 0, 2, 0, 2, 42])
+        );
         assert!(a_rx.rx.try_recv().is_err());
-        assert!(b_rx.rx.try_recv().is_err(), "un invité ne reçoit jamais une proposition non validée");
+        assert!(
+            b_rx.rx.try_recv().is_err(),
+            "un invité ne reçoit jamais une proposition non validée"
+        );
         // Une fausse enveloppe ciblée reste une proposition invitée, avec son identité réelle.
         hub.route(2, &[254, 0, 0, 0, 3, 99]);
-        assert_eq!(host_rx.rx.try_recv().unwrap(), Message::binary(vec![255, 0, 0, 0, 2, 254, 0, 0, 0, 3, 99]));
+        assert_eq!(
+            host_rx.rx.try_recv().unwrap(),
+            Message::binary(vec![255, 0, 0, 0, 2, 254, 0, 0, 0, 3, 99])
+        );
         assert!(b_rx.rx.try_recv().is_err());
         hub.route(1, &[254, 0, 0, 0, 3, 7]);
         assert_eq!(b_rx.rx.try_recv().unwrap(), Message::binary(vec![7]));
@@ -832,13 +1093,17 @@ mod tests {
         assert!(!same_code("123456", "123457"));
     }
 
-    fn ip(n: u8) -> IpAddr { format!("192.168.1.{n}").parse().unwrap() }
+    fn ip(n: u8) -> IpAddr {
+        format!("192.168.1.{n}").parse().unwrap()
+    }
 
     #[test]
     fn plafond_global_toutes_adresses_confondues() {
         let hub = Hub::new("123456".into());
         // 29 échecs depuis 29 adresses différentes (aucune n'atteint sa limite de 5) : pas encore bloqué
-        for n in 1..MAX_GLOBAL_FAILURES as u8 { hub.record_failure(ip(n)); }
+        for n in 1..MAX_GLOBAL_FAILURES as u8 {
+            hub.record_failure(ip(n));
+        }
         assert!(!hub.refuses(ip(200)));
         assert_eq!(hub.global_state(), (MAX_GLOBAL_FAILURES - 1, false));
         hub.record_failure(ip(100));
@@ -853,7 +1118,9 @@ mod tests {
     #[test]
     fn le_plafond_global_se_leve_a_la_fin_de_la_fenetre() {
         let hub = Hub::new("123456".into());
-        for n in 0..MAX_GLOBAL_FAILURES as u8 { hub.record_failure(ip(n)); }
+        for n in 0..MAX_GLOBAL_FAILURES as u8 {
+            hub.record_failure(ip(n));
+        }
         assert!(hub.refuses(ip(250)));
         hub.global_failures.lock().unwrap().1 = Instant::now() - GLOBAL_WINDOW;
         assert!(!hub.refuses(ip(250)));
@@ -881,7 +1148,11 @@ mod tests {
             assert_eq!(welcome["type"], "welcome");
             clients.push(c);
         }
-        assert_eq!(hub.global_state().0, 0, "chaque tentative réussie est annulée");
+        assert_eq!(
+            hub.global_state().0,
+            0,
+            "chaque tentative réussie est annulée"
+        );
         // Un mauvais code, lui, compte
         let (_c, reply) = join(port, "000000").await;
         assert_eq!(reply["type"], "refused");
@@ -891,11 +1162,19 @@ mod tests {
     #[tokio::test]
     async fn le_plafond_global_est_signale_dans_les_infos_de_l_hote() {
         let hub = Hub::new("123456".into());
-        for n in 0..MAX_GLOBAL_FAILURES as u8 { hub.record_failure(ip(n)); }
+        for n in 0..MAX_GLOBAL_FAILURES as u8 {
+            hub.record_failure(ip(n));
+        }
         let (failed, locked) = hub.global_state();
         assert!(locked && failed == MAX_GLOBAL_FAILURES);
         let (stop, _rx) = watch::channel(RUNNING);
-        let running = Running { port: 1, code: "123456".into(), hub, stop, discovery_available: true };
+        let running = Running {
+            port: 1,
+            code: "123456".into(),
+            hub,
+            stop,
+            discovery_available: true,
+        };
         let value = serde_json::to_value(info(&running)).unwrap();
         assert_eq!(value["locked"], true);
         assert_eq!(value["failedAttempts"], MAX_GLOBAL_FAILURES);
@@ -903,8 +1182,13 @@ mod tests {
 
     #[test]
     fn la_file_est_bornee_en_messages() {
-        let (out, mut inbox) = queue(QueueLimits { messages: 3, bytes: 1_000_000 });
-        for _ in 0..3 { assert_eq!(out.send(Message::binary(vec![1])), Enqueue::Queued); }
+        let (out, mut inbox) = queue(QueueLimits {
+            messages: 3,
+            bytes: 1_000_000,
+        });
+        for _ in 0..3 {
+            assert_eq!(out.send(Message::binary(vec![1])), Enqueue::Queued);
+        }
         assert_eq!(out.send(Message::binary(vec![1])), Enqueue::Full);
         // Lire libère de la place
         assert!(inbox.rx.try_recv().is_ok());
@@ -915,7 +1199,10 @@ mod tests {
 
     #[tokio::test]
     async fn la_file_est_bornee_en_octets_et_accepte_un_gros_message_isole() {
-        let (out, mut inbox) = queue(QueueLimits { messages: 100, bytes: 1000 });
+        let (out, mut inbox) = queue(QueueLimits {
+            messages: 100,
+            bytes: 1000,
+        });
         // Un message plus gros que le plafond passe quand la file est vide (synchronisation initiale)
         assert_eq!(out.send(Message::binary(vec![0; 5000])), Enqueue::Queued);
         assert_eq!(out.send(Message::binary(vec![0; 1])), Enqueue::Full);
@@ -924,12 +1211,22 @@ mod tests {
         assert_eq!(out.send(Message::binary(vec![0; 600])), Enqueue::Full);
         assert_eq!(out.send(Message::binary(vec![0; 400])), Enqueue::Queued);
         drop(inbox);
-        assert_eq!(out.send(Message::binary(vec![0; 1])), Enqueue::Full, "file pleine avant la fermeture constatée");
+        assert_eq!(
+            out.send(Message::binary(vec![0; 1])),
+            Enqueue::Full,
+            "file pleine avant la fermeture constatée"
+        );
     }
 
     #[tokio::test]
     async fn un_participant_lent_est_retire_sans_toucher_aux_autres() {
-        let hub = Hub::with_limits("123456".into(), QueueLimits { messages: 4, bytes: 1_000_000 });
+        let hub = Hub::with_limits(
+            "123456".into(),
+            QueueLimits {
+                messages: 4,
+                bytes: 1_000_000,
+            },
+        );
         let (_, mut host_rx) = test_peer(&hub, 1, true);
         let (slow_evict, _slow_rx) = test_peer(&hub, 2, false);
         let (_, mut fast_rx) = test_peer(&hub, 3, false);
@@ -938,10 +1235,16 @@ mod tests {
             hub.route(1, &[0, 0, i]);
             assert_eq!(fast_rx.recv().await, Some(Message::binary(vec![0, 0, i])));
         }
-        let ids: Vec<u32> = { let mut v: Vec<u32> = hub.peers.lock().unwrap().keys().copied().collect(); v.sort(); v };
+        let ids: Vec<u32> = {
+            let mut v: Vec<u32> = hub.peers.lock().unwrap().keys().copied().collect();
+            v.sort();
+            v
+        };
         assert_eq!(ids, [1, 3], "l'invité lent est retiré");
         // Sa connexion est réveillée pour se fermer, même bloquée en écriture
-        tokio::time::timeout(Duration::from_secs(1), slow_evict.notified()).await.expect("retrait signalé");
+        tokio::time::timeout(Duration::from_secs(1), slow_evict.notified())
+            .await
+            .expect("retrait signalé");
         // L'hôte n'est pas éjecté et ne reçoit rien d'inattendu
         assert!(hub.peers.lock().unwrap().contains_key(&1));
         assert!(host_rx.rx.try_recv().is_err());
@@ -949,23 +1252,42 @@ mod tests {
 
     #[tokio::test]
     async fn l_hote_tolere_une_pointe_que_refuse_un_invite() {
-        let hub = Hub::with_limits("123456".into(), QueueLimits { messages: 4, bytes: 1_000_000 });
+        let hub = Hub::with_limits(
+            "123456".into(),
+            QueueLimits {
+                messages: 4,
+                bytes: 1_000_000,
+            },
+        );
         let (_, _host_rx) = test_peer(&hub, 1, true);
         let (_, _guest_rx) = test_peer(&hub, 2, false);
         let (_, _other_rx) = test_peer(&hub, 3, false);
         // Les invités 2 et 3 envoient 8 messages chacun, l'hôte (seuil 16) n'a rien lu : il reste
-        for i in 0..8u8 { hub.route(2, &[0, i]); hub.route(3, &[0, i]); }
-        let ids: Vec<u32> = { let mut v: Vec<u32> = hub.peers.lock().unwrap().keys().copied().collect(); v.sort(); v };
+        for i in 0..8u8 {
+            hub.route(2, &[0, i]);
+            hub.route(3, &[0, i]);
+        }
+        let ids: Vec<u32> = {
+            let mut v: Vec<u32> = hub.peers.lock().unwrap().keys().copied().collect();
+            v.sort();
+            v
+        };
         assert_eq!(ids, [1, 2, 3]);
         // Au-delà du seuil de l'hôte, il est retiré aussi
-        for i in 0..4u8 { hub.route(2, &[0, i]); }
+        for i in 0..4u8 {
+            hub.route(2, &[0, i]);
+        }
         assert!(!hub.peers.lock().unwrap().contains_key(&1));
     }
 
     #[tokio::test]
     async fn un_invite_qui_ne_lit_plus_est_retire_et_les_autres_sont_prevenus() {
         // Seuils réduits pour que le test reste rapide ; les connexions et les tampons TCP sont réels
-        let (port, hub, _stop) = start_with(QueueLimits { messages: 4, bytes: 64 * 1024 * 1024 }).await;
+        let (port, hub, _stop) = start_with(QueueLimits {
+            messages: 4,
+            bytes: 64 * 1024 * 1024,
+        })
+        .await;
         let (mut a, _) = join_with_token(port, "123456", Some(&hub.host_token)).await;
         let (_slow, welcome) = join(port, "123456").await; // ne lit plus rien après l'accueil
         let slow_id = welcome["peerId"].as_u64().unwrap() as u32;
@@ -974,7 +1296,9 @@ mod tests {
         let mut left = None;
         for _ in 0..400 {
             a.send_binary(&chunk).await;
-            if let Ok(Some((KIND_TEXT, text))) = tokio::time::timeout(Duration::from_millis(20), a.recv()).await {
+            if let Ok(Some((KIND_TEXT, text))) =
+                tokio::time::timeout(Duration::from_millis(20), a.recv()).await
+            {
                 left = Some(serde_json::from_slice::<serde_json::Value>(&text).unwrap());
                 break;
             }
@@ -983,6 +1307,9 @@ mod tests {
         assert_eq!(left["type"], "peer-left");
         assert_eq!(left["peerId"], slow_id);
         assert!(!hub.peers.lock().unwrap().contains_key(&slow_id));
-        assert!(hub.peers.lock().unwrap().values().any(|p| p.host), "l'hôte reste connecté");
+        assert!(
+            hub.peers.lock().unwrap().values().any(|p| p.host),
+            "l'hôte reste connecté"
+        );
     }
 }

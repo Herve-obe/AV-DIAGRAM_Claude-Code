@@ -6,7 +6,9 @@ import { twoBoxes } from './testFixtures'
 
 describe('numérotation des câbles', () => {
   it('applique le format configurable', () => {
-    expect(formatCableLabel('{ZONE}-{TYPE}-{NUM:000}', { zone: 'FOH', signal: 'audioAnalog', num: 12 })).toBe('FOH-AUD-012')
+    expect(formatCableLabel('{ZONE}-{TYPE}-{NUM:000}', { zone: 'FOH', signal: 'audioAnalog', num: 12 })).toBe(
+      'FOH-AUD-012',
+    )
     expect(formatCableLabel('C{NUM}', { zone: 'X', signal: 'video', num: 7 })).toBe('C7')
   })
   it('numérote par série zone + type et renumérote sans trou', () => {
@@ -23,7 +25,9 @@ describe('numérotation des câbles', () => {
 
 describe('codes de type personnalisés', () => {
   it('un code personnalisé remplace AUD et renumérote les étiquettes', () => {
-    expect(formatCableLabel('{TYPE}-{NUM:00}', { zone: 'X', signal: 'audioAnalog', num: 3 }, { audioAnalog: 'MOD' })).toBe('MOD-03')
+    expect(
+      formatCableLabel('{TYPE}-{NUM:00}', { zone: 'X', signal: 'audioAnalog', num: 3 }, { audioAnalog: 'MOD' }),
+    ).toBe('MOD-03')
     const p = ops.updateSettings(buildSampleProject(), { typeCodes: { audioAnalog: 'MOD' } })
     const labels = Object.values(p.links).map((l) => l.label)
     expect(labels.some((l) => l.includes('-MOD-'))).toBe(true)

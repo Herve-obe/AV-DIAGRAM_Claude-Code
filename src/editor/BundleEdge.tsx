@@ -3,7 +3,16 @@
 // arrivée, les paires se séparent juste avant les entrées de l'appareil. Les paires peuvent venir de
 // plusieurs blocs (ex. sept micros vers une console).
 import type { ReactElement } from 'react'
-import { BaseEdge, EdgeLabelRenderer, getSmoothStepPath, Position, useStore, type EdgeProps, type InternalNode, type Node } from '@xyflow/react'
+import {
+  BaseEdge,
+  EdgeLabelRenderer,
+  getSmoothStepPath,
+  Position,
+  useStore,
+  type EdgeProps,
+  type InternalNode,
+  type Node,
+} from '@xyflow/react'
 import { endOf } from './EdgeRouter'
 import type { SignalFlowEdge } from './SignalEdge'
 import type { RouteEnd } from '../model/routing'
@@ -12,7 +21,12 @@ import { SIGNAL_STYLE } from '../model/signals'
 /** Distance entre le port le plus avancé et le peigne, en px du schéma */
 const FAN = 34
 
-const POSITION: Record<RouteEnd['side'], Position> = { left: Position.Left, right: Position.Right, top: Position.Top, bottom: Position.Bottom }
+const POSITION: Record<RouteEnd['side'], Position> = {
+  left: Position.Left,
+  right: Position.Right,
+  top: Position.Top,
+  bottom: Position.Bottom,
+}
 
 interface Comb {
   side: RouteEnd['side']
@@ -66,11 +80,13 @@ export function BundleEdge(props: EdgeProps<SignalFlowEdge> & { fallback: ReactE
   // Géométrie des ports de toutes les paires (sérialisée : le trait se redessine quand un bloc bouge)
   const geometry = useStore((s) => {
     const of = (node: string, handle: string) => endOf(s.nodeLookup.get(node) as InternalNode<Node> | undefined, handle)
-    return JSON.stringify(ends.flatMap((e) => {
-      const a = of(e.sourceNode, e.sourceHandle)
-      const b = of(e.targetNode, e.targetHandle)
-      return a && b ? [[a, b]] : []
-    }))
+    return JSON.stringify(
+      ends.flatMap((e) => {
+        const a = of(e.sourceNode, e.sourceHandle)
+        const b = of(e.targetNode, e.targetHandle)
+        return a && b ? [[a, b]] : []
+      }),
+    )
   })
   const pairs = JSON.parse(geometry) as [RouteEnd, RouteEnd][]
   // Géométrie pas encore mesurée : tracé simple en attendant
@@ -80,9 +96,14 @@ export function BundleEdge(props: EdgeProps<SignalFlowEdge> & { fallback: ReactE
   const pa = exitPoint(ca, cb)
   const pb = exitPoint(cb, ca)
   const [trunk, labelX, labelY] = getSmoothStepPath({
-    sourceX: pa.x, sourceY: pa.y, sourcePosition: POSITION[ca.side],
-    targetX: pb.x, targetY: pb.y, targetPosition: POSITION[cb.side],
-    borderRadius: 10, offset: 14,
+    sourceX: pa.x,
+    sourceY: pa.y,
+    sourcePosition: POSITION[ca.side],
+    targetX: pb.x,
+    targetY: pb.y,
+    targetPosition: POSITION[cb.side],
+    borderRadius: 10,
+    offset: 14,
   })
   const combs = `${combPath(ca)} ${combPath(cb)}`
   const trunkColor = selected ? 'var(--accent)' : 'var(--text-2)'
@@ -95,9 +116,16 @@ export function BundleEdge(props: EdgeProps<SignalFlowEdge> & { fallback: ReactE
         id={props.id}
         path={trunk}
         interactionWidth={14}
-        style={{ stroke: trunkColor, strokeWidth: 6 + (selected ? 1 : 0), strokeLinecap: 'round', filter: selected ? 'drop-shadow(0 0 3px var(--accent))' : undefined }}
+        style={{
+          stroke: trunkColor,
+          strokeWidth: 6 + (selected ? 1 : 0),
+          strokeLinecap: 'round',
+          filter: selected ? 'drop-shadow(0 0 3px var(--accent))' : undefined,
+        }}
       />
-      {[pa, pb].map((h, i) => <circle key={i} cx={h.x} cy={h.y} r={4} fill={trunkColor} stroke="var(--bg-0)" strokeWidth={1.5} />)}
+      {[pa, pb].map((h, i) => (
+        <circle key={i} cx={h.x} cy={h.y} r={4} fill={trunkColor} stroke="var(--bg-0)" strokeWidth={1.5} />
+      ))}
       <EdgeLabelRenderer>
         <div
           className={`edge-label is-bundle ${selected ? 'is-selected' : ''}`}

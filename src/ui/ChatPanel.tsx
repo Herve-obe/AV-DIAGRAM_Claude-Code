@@ -30,7 +30,13 @@ export function ChatPanel() {
     <aside className="chat-panel" aria-label={t('collab.chat.title')}>
       <header className="chat-head">
         <h2>{t('collab.chat.title')}</h2>
-        <button className="icon-btn" onClick={() => useCollab.getState().setChatOpen(false)} aria-label={t('settings.close')}><Icon name="close" size={14} /></button>
+        <button
+          className="icon-btn"
+          onClick={() => useCollab.getState().setChatOpen(false)}
+          aria-label={t('settings.close')}
+        >
+          <Icon name="close" size={14} />
+        </button>
       </header>
       <ol className="chat-list" ref={listRef}>
         {chat.length === 0 && <li className="chat-empty">{t('collab.chat.empty')}</li>}
@@ -45,7 +51,13 @@ export function ChatPanel() {
           </li>
         ))}
       </ol>
-      <form className="chat-form" onSubmit={(e) => { e.preventDefault(); submit() }}>
+      <form
+        className="chat-form"
+        onSubmit={(e) => {
+          e.preventDefault()
+          submit()
+        }}
+      >
         <textarea
           value={text}
           onChange={(e) => setText(e.target.value)}
@@ -61,7 +73,9 @@ export function ChatPanel() {
           maxLength={2000}
           aria-label={t('collab.chat.placeholder')}
         />
-        <button className="btn btn-primary" type="submit" disabled={!text.trim()}>{t('collab.chat.send')}</button>
+        <button className="btn btn-primary" type="submit" disabled={!text.trim()}>
+          {t('collab.chat.send')}
+        </button>
       </form>
     </aside>
   )

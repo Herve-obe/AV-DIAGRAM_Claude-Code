@@ -4,10 +4,20 @@ import { createProject } from '../model/project'
 import { useProject } from '../store/projectStore'
 import capability from '../../src-tauri/capabilities/default.json'
 import { useUi } from '../store/uiStore'
-import { closeDocument, guardWindowClose, openDocument, prepareToLeave, setDocumentSessionActive } from './documentLifecycle'
+import {
+  closeDocument,
+  guardWindowClose,
+  openDocument,
+  prepareToLeave,
+  setDocumentSessionActive,
+} from './documentLifecycle'
 
 const files = vi.hoisted(() => ({ saveProjectFile: vi.fn(), openProjectFile: vi.fn(), notifyError: vi.fn() }))
-const recovery = vi.hoisted(() => ({ flushRecovery: vi.fn(), discardRecovery: vi.fn(), setRecoveryIdleProject: vi.fn() }))
+const recovery = vi.hoisted(() => ({
+  flushRecovery: vi.fn(),
+  discardRecovery: vi.fn(),
+  setRecoveryIdleProject: vi.fn(),
+}))
 const dialog = vi.hoisted(() => ({ message: vi.fn() }))
 const nativeWindow = vi.hoisted(() => ({ onCloseRequested: vi.fn(), close: vi.fn() }))
 const panelsWindow = vi.hoisted(() => ({ destroy: vi.fn() }))
@@ -45,13 +55,16 @@ describe('changement et fermeture de document', () => {
     expect(webviews.getByLabel).toHaveBeenCalledWith('panels')
     expect(panelsWindow.destroy).toHaveBeenCalledOnce()
     expect(layout.saveDesktopLayout).toHaveBeenCalledWith(panelsWindow)
-    expect(layout.saveDesktopLayout.mock.invocationCallOrder[0]).toBeLessThan(panelsWindow.destroy.mock.invocationCallOrder[0])
+    expect(layout.saveDesktopLayout.mock.invocationCallOrder[0]).toBeLessThan(
+      panelsWindow.destroy.mock.invocationCallOrder[0],
+    )
   })
   it('peut annuler la fermeture puis la demander de nouveau', async () => {
     dialog.message.mockResolvedValueOnce(i18n.t('series.cancel')).mockResolvedValueOnce(i18n.t('storage.discard'))
     await guardWindowClose()
     const closeRequested = nativeWindow.onCloseRequested.mock.calls[0][0]
-    const cancelled = { preventDefault: vi.fn() }, confirmed = { preventDefault: vi.fn() }
+    const cancelled = { preventDefault: vi.fn() },
+      confirmed = { preventDefault: vi.fn() }
     await closeRequested(cancelled)
     expect(cancelled.preventDefault).toHaveBeenCalledOnce()
     expect(panelsWindow.destroy).not.toHaveBeenCalled()
@@ -63,10 +76,14 @@ describe('changement et fermeture de document', () => {
   })
   it('garde la fenêtre ouverte si l’enregistrement échoue, puis autorise un nouvel essai', async () => {
     dialog.message.mockResolvedValue(i18n.t('menu.save'))
-    files.saveProjectFile.mockRejectedValueOnce(new Error('Disque absent')).mockImplementationOnce(async () => { useProject.setState({ saved: true }); return true })
+    files.saveProjectFile.mockRejectedValueOnce(new Error('Disque absent')).mockImplementationOnce(async () => {
+      useProject.setState({ saved: true })
+      return true
+    })
     await guardWindowClose()
     const closeRequested = nativeWindow.onCloseRequested.mock.calls[0][0]
-    const failed = { preventDefault: vi.fn() }, retried = { preventDefault: vi.fn() }
+    const failed = { preventDefault: vi.fn() },
+      retried = { preventDefault: vi.fn() }
     await closeRequested(failed)
     expect(failed.preventDefault).toHaveBeenCalledOnce()
     expect(panelsWindow.destroy).not.toHaveBeenCalled()
@@ -78,11 +95,18 @@ describe('changement et fermeture de document', () => {
   it('attend la fermeture de la fenêtre Infos avant d’autoriser celle de la principale, même sans modification', async () => {
     useProject.setState({ saved: true })
     let finish!: () => void
-    panelsWindow.destroy.mockImplementationOnce(() => new Promise<void>(resolve => { finish = resolve }))
+    panelsWindow.destroy.mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          finish = resolve
+        }),
+    )
     await guardWindowClose()
     const event = { preventDefault: vi.fn() }
     let completed = false
-    const closing = nativeWindow.onCloseRequested.mock.calls[0][0](event).then(() => { completed = true })
+    const closing = nativeWindow.onCloseRequested.mock.calls[0][0](event).then(() => {
+      completed = true
+    })
     await vi.waitFor(() => expect(panelsWindow.destroy).toHaveBeenCalledOnce())
     expect(completed).toBe(false)
     expect(dialog.message).not.toHaveBeenCalled()
@@ -90,22 +114,30 @@ describe('changement et fermeture de document', () => {
     await nativeWindow.onCloseRequested.mock.calls[0][0](second)
     expect(second.preventDefault).toHaveBeenCalledOnce()
     expect(panelsWindow.destroy).toHaveBeenCalledOnce()
-    finish(); await closing
+    finish()
+    await closing
     expect(event.preventDefault).not.toHaveBeenCalled()
     expect(nativeWindow.close).not.toHaveBeenCalled()
   })
   it('ne ferme Infos qu’après la fin d’un enregistrement réussi', async () => {
     dialog.message.mockResolvedValue(i18n.t('menu.save'))
     let finish!: () => void
-    files.saveProjectFile.mockImplementationOnce(() => new Promise<boolean>(resolve => {
-      finish = () => { useProject.setState({ saved: true }); resolve(true) }
-    }))
+    files.saveProjectFile.mockImplementationOnce(
+      () =>
+        new Promise<boolean>((resolve) => {
+          finish = () => {
+            useProject.setState({ saved: true })
+            resolve(true)
+          }
+        }),
+    )
     await guardWindowClose()
     const event = { preventDefault: vi.fn() }
     const closing = nativeWindow.onCloseRequested.mock.calls[0][0](event)
     await vi.waitFor(() => expect(files.saveProjectFile).toHaveBeenCalledOnce())
     expect(panelsWindow.destroy).not.toHaveBeenCalled()
-    finish(); await closing
+    finish()
+    await closing
     expect(panelsWindow.destroy).toHaveBeenCalledOnce()
     expect(event.preventDefault).not.toHaveBeenCalled()
   })
@@ -123,7 +155,8 @@ describe('changement et fermeture de document', () => {
     panelsWindow.destroy.mockRejectedValueOnce(new Error('Accès refusé'))
     await guardWindowClose()
     const closeRequested = nativeWindow.onCloseRequested.mock.calls[0][0]
-    const failed = { preventDefault: vi.fn() }, retried = { preventDefault: vi.fn() }
+    const failed = { preventDefault: vi.fn() },
+      retried = { preventDefault: vi.fn() }
     await closeRequested(failed)
     expect(failed.preventDefault).toHaveBeenCalledOnce()
     expect(files.notifyError).toHaveBeenCalledWith(i18n.t('dual.closeError', { error: 'Error: Accès refusé' }))
@@ -134,16 +167,23 @@ describe('changement et fermeture de document', () => {
   })
   it('une seconde demande pendant le dialogue ne ferme pas Infos avant la réponse', async () => {
     let answer!: (choice: string) => void
-    dialog.message.mockImplementationOnce(() => new Promise<string>(resolve => { answer = resolve }))
+    dialog.message.mockImplementationOnce(
+      () =>
+        new Promise<string>((resolve) => {
+          answer = resolve
+        }),
+    )
     await guardWindowClose()
     const closeRequested = nativeWindow.onCloseRequested.mock.calls[0][0]
-    const first = { preventDefault: vi.fn() }, second = { preventDefault: vi.fn() }
+    const first = { preventDefault: vi.fn() },
+      second = { preventDefault: vi.fn() }
     const closing = closeRequested(first)
     await vi.waitFor(() => expect(dialog.message).toHaveBeenCalledOnce())
     await closeRequested(second)
     expect(second.preventDefault).toHaveBeenCalledOnce()
     expect(panelsWindow.destroy).not.toHaveBeenCalled()
-    answer(i18n.t('storage.discard')); await closing
+    answer(i18n.t('storage.discard'))
+    await closing
     expect(first.preventDefault).not.toHaveBeenCalled()
     expect(panelsWindow.destroy).toHaveBeenCalledOnce()
   })
@@ -163,7 +203,10 @@ describe('changement et fermeture de document', () => {
   })
   it('attend la fin de l’écriture et refuse de fermer si une révision plus récente est apparue', async () => {
     dialog.message.mockResolvedValue(i18n.t('menu.save'))
-    files.saveProjectFile.mockImplementation(async () => { useProject.getState().rename('Pendant la sauvegarde'); return true })
+    files.saveProjectFile.mockImplementation(async () => {
+      useProject.getState().rename('Pendant la sauvegarde')
+      return true
+    })
     expect(await prepareToLeave(true)).toBe(false)
   })
   it('le choix de ne pas enregistrer abandonne la récupération sans écrire le fichier principal', async () => {
@@ -173,7 +216,8 @@ describe('changement et fermeture de document', () => {
     expect(files.saveProjectFile).not.toHaveBeenCalled()
   })
   it('bloque le changement pendant une session, y compris chez l’hôte', async () => {
-    setDocumentSessionActive(true); useProject.setState({ saved: true })
+    setDocumentSessionActive(true)
+    useProject.setState({ saved: true })
     expect(await openDocument()).toBe(false)
     expect(files.openProjectFile).not.toHaveBeenCalled()
     expect(await prepareToLeave(true)).toBe(true)

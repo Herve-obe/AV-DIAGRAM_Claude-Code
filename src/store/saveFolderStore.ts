@@ -34,7 +34,10 @@ interface SaveFolderState {
   setBackupResult: (r: { at: string; path: string } | null, error?: string | null) => void
 }
 
-type Stored = Pick<SaveFolderState, 'dir' | 'autoCopy' | 'files' | 'projectFiles' | 'backups' | 'backupEvery' | 'backupCount'>
+type Stored = Pick<
+  SaveFolderState,
+  'dir' | 'autoCopy' | 'files' | 'projectFiles' | 'backups' | 'backupEvery' | 'backupCount'
+>
 const DEFAULTS = { backups: true, backupEvery: 5, backupCount: 10 }
 
 function read(): Stored {
@@ -42,7 +45,9 @@ function read(): Stored {
     const v = JSON.parse(localStorage.getItem(KEY) ?? 'null')
     if (v && typeof v === 'object') {
       return {
-        dir: typeof v.dir === 'string' ? v.dir : null, autoCopy: v.autoCopy !== false, files: v.files ?? {},
+        dir: typeof v.dir === 'string' ? v.dir : null,
+        autoCopy: v.autoCopy !== false,
+        files: v.files ?? {},
         projectFiles: v.projectFiles ?? {},
         backups: v.backups !== false,
         backupEvery: Number(v.backupEvery) > 0 ? Number(v.backupEvery) : DEFAULTS.backupEvery,
@@ -59,7 +64,10 @@ export const useSaveFolder = create<SaveFolderState>((set, get) => {
   const persist = () => {
     const { dir, autoCopy, files, projectFiles, backups, backupEvery, backupCount } = get()
     try {
-      localStorage.setItem(KEY, JSON.stringify({ dir, autoCopy, files, projectFiles, backups, backupEvery, backupCount }))
+      localStorage.setItem(
+        KEY,
+        JSON.stringify({ dir, autoCopy, files, projectFiles, backups, backupEvery, backupCount }),
+      )
     } catch {
       // stockage indisponible : le réglage vaut pour la session
     }
@@ -70,14 +78,32 @@ export const useSaveFolder = create<SaveFolderState>((set, get) => {
     lastBackup: null,
     lastError: null,
     savedToFile: [],
-    markSavedToFile: (id) => { if (!get().savedToFile.includes(id)) set({ savedToFile: [...get().savedToFile, id] }) },
+    markSavedToFile: (id) => {
+      if (!get().savedToFile.includes(id)) set({ savedToFile: [...get().savedToFile, id] })
+    },
     // Nouveau dossier : les noms de fichiers mémorisés ne valent plus
-    setDir: (dir) => { set({ dir, files: {}, lastCopy: null, lastError: null }); persist() },
-    setAutoCopy: (autoCopy) => { set({ autoCopy }); persist() },
-    setProjectFile: (projectId, path) => { set({ projectFiles: { ...get().projectFiles, [projectId]: path } }); persist() },
-    setFile: (projectId, name) => { set({ files: { ...get().files, [projectId]: name } }); persist() },
+    setDir: (dir) => {
+      set({ dir, files: {}, lastCopy: null, lastError: null })
+      persist()
+    },
+    setAutoCopy: (autoCopy) => {
+      set({ autoCopy })
+      persist()
+    },
+    setProjectFile: (projectId, path) => {
+      set({ projectFiles: { ...get().projectFiles, [projectId]: path } })
+      persist()
+    },
+    setFile: (projectId, name) => {
+      set({ files: { ...get().files, [projectId]: name } })
+      persist()
+    },
     setCopyResult: (lastCopy, error = null) => set({ lastCopy, lastError: error }),
-    setBackups: (patch) => { set(patch); persist() },
-    setBackupResult: (lastBackup, error = null) => set(lastBackup ? { lastBackup, lastError: null } : { lastError: error }),
+    setBackups: (patch) => {
+      set(patch)
+      persist()
+    },
+    setBackupResult: (lastBackup, error = null) =>
+      set(lastBackup ? { lastBackup, lastError: null } : { lastError: error }),
   }
 })

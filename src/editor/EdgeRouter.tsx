@@ -7,7 +7,10 @@ import { create } from 'zustand'
 import { boundsOf, renderedBounds, type Bounds } from '../model/exportOptions'
 import { placeLabels, routeAll, type Point, type Rect, type RouteEnd, type RouteRequest } from '../model/routing'
 
-export const useRoutes = create<{ routes: Map<string, Point[]>; labels: Map<string, Point> }>(() => ({ routes: new Map(), labels: new Map() }))
+export const useRoutes = create<{ routes: Map<string, Point[]>; labels: Map<string, Point> }>(() => ({
+  routes: new Map(),
+  labels: new Map(),
+}))
 
 /** Taille approximative d'une étiquette de câble (police à chasse fixe de 10 px, voir .edge-label). */
 const labelSize = (text: string) => ({ w: text.length * 6 + 12, h: 16 })
@@ -41,10 +44,14 @@ export function endOf(node: InternalNode<Node> | undefined, handleId: string | n
   const abs = node.internals.positionAbsolute
   // Point d'attache : milieu du bord extérieur de la poignée (bloc pivoté : haut ou bas)
   switch (h.position) {
-    case 'right': return { x: abs.x + h.x + h.width, y: abs.y + h.y + h.height / 2, side: 'right' }
-    case 'top': return { x: abs.x + h.x + h.width / 2, y: abs.y + h.y, side: 'top' }
-    case 'bottom': return { x: abs.x + h.x + h.width / 2, y: abs.y + h.y + h.height, side: 'bottom' }
-    default: return { x: abs.x + h.x, y: abs.y + h.y + h.height / 2, side: 'left' }
+    case 'right':
+      return { x: abs.x + h.x + h.width, y: abs.y + h.y + h.height / 2, side: 'right' }
+    case 'top':
+      return { x: abs.x + h.x + h.width / 2, y: abs.y + h.y, side: 'top' }
+    case 'bottom':
+      return { x: abs.x + h.x + h.width / 2, y: abs.y + h.y + h.height, side: 'bottom' }
+    default:
+      return { x: abs.x + h.x, y: abs.y + h.y + h.height / 2, side: 'left' }
   }
 }
 
@@ -82,7 +89,14 @@ function computeRoutes(
     const target = endOf(nodeLookup.get(e.target), e.targetHandle)
     const bendX = (e.data as { bendX?: number } | undefined)?.bendX
     const bendY = (e.data as { bendY?: number } | undefined)?.bendY
-    if (source && target) requests.push({ id: e.id, source, target, ...(bendX !== undefined ? { bendX } : {}), ...(bendY !== undefined ? { bendY } : {}) })
+    if (source && target)
+      requests.push({
+        id: e.id,
+        source,
+        target,
+        ...(bendX !== undefined ? { bendX } : {}),
+        ...(bendY !== undefined ? { bendY } : {}),
+      })
   }
   const routes = routeAll(obstacles, requests)
   if (!moved?.size || !previous) return { routes, obstacles }
@@ -111,9 +125,14 @@ function geometryKey(nodeLookup: Map<string, InternalNode<Node>>, edges: Edge[])
     let handles = 0
     for (const h of [...(hb?.source ?? []), ...(hb?.target ?? [])]) handles += h.x * 3 + h.y * 7 + h.position.length
     const p = x.internals.positionAbsolute
-    n.push(`${x.id}:${Math.round(p.x)},${Math.round(p.y)},${x.measured?.width},${x.measured?.height},${x.hidden ? 1 : 0}${x.dragging ? 'd' : ''}:${Math.round(handles)}`)
+    n.push(
+      `${x.id}:${Math.round(p.x)},${Math.round(p.y)},${x.measured?.width},${x.measured?.height},${x.hidden ? 1 : 0}${x.dragging ? 'd' : ''}:${Math.round(handles)}`,
+    )
   }
-  const e = edges.map((x) => `${x.id}:${x.source}.${x.sourceHandle}>${x.target}.${x.targetHandle}${x.hidden ? 'h' : ''}:${(x.data as { label?: string } | undefined)?.label ?? ''}:${(x.data as { bendX?: number } | undefined)?.bendX ?? ''}:${(x.data as { bendY?: number } | undefined)?.bendY ?? ''}`)
+  const e = edges.map(
+    (x) =>
+      `${x.id}:${x.source}.${x.sourceHandle}>${x.target}.${x.targetHandle}${x.hidden ? 'h' : ''}:${(x.data as { label?: string } | undefined)?.label ?? ''}:${(x.data as { bendX?: number } | undefined)?.bendX ?? ''}:${(x.data as { bendY?: number } | undefined)?.bendY ?? ''}`,
+  )
   return `${n.join(';')}|${e.join(';')}`
 }
 
@@ -139,7 +158,12 @@ export function EdgeRouter({ enabled }: { enabled: boolean }) {
       const dragging = nodes.filter((n) => n.dragging).map((n) => n.id)
       const visible = edges.filter((e) => !e.hidden).length
       const moved = new Set(visible > LIVE_FULL_ROUTING_MAX ? dragging : [])
-      useRoutes.setState(withLabels(computeRoutes(nodeLookup as Map<string, InternalNode<Node>>, edges, moved, useRoutes.getState().routes), edges))
+      useRoutes.setState(
+        withLabels(
+          computeRoutes(nodeLookup as Map<string, InternalNode<Node>>, edges, moved, useRoutes.getState().routes),
+          edges,
+        ),
+      )
     })
     // Pas d'annulation au rendu suivant : s'il ne change pas la géométrie (fin de glisser, sélection),
     // il ne reprogramme rien et le tracé resterait celui d'avant le déplacement.

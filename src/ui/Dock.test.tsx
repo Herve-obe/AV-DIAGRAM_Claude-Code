@@ -17,17 +17,20 @@ function setup(withLink = true) {
   let project = b.project
   let link: string | null = null
   if (withLink) {
-    const out = project.equipment[a.id].ports.find(p => p.direction === 'out')!
-    const inp = project.equipment[b.id].ports.find(p => p.direction === 'in') ?? project.equipment[b.id].ports[0]
+    const out = project.equipment[a.id].ports.find((p) => p.direction === 'out')!
+    const inp = project.equipment[b.id].ports.find((p) => p.direction === 'in') ?? project.equipment[b.id].ports[0]
     const r = connect(project, { equipmentId: a.id, portId: out.id }, { equipmentId: b.id, portId: inp.id })
-    project = r.project; link = r.id
+    project = r.project
+    link = r.id
   }
   useProject.setState({ project, past: [], future: [] })
   return { a: a.id, b: b.id, link }
 }
 
 let view: Mounted
-beforeEach(() => { useUi.setState({ dockOpen: true, dockTab: 'cables', mode: 'expert', selectedLinks: [], selectedEquipment: [] }) })
+beforeEach(() => {
+  useUi.setState({ dockOpen: true, dockTab: 'cables', mode: 'expert', selectedLinks: [], selectedEquipment: [] })
+})
 afterEach(() => view?.unmount())
 
 describe('Dock', () => {

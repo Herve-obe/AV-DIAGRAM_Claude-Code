@@ -50,11 +50,12 @@ function levelsOf(p: PortDef): (Level | undefined)[] {
 /** Aucune alerte si un des niveaux de la source convient à un des niveaux de la destination. */
 export function levelIssueOf(src: PortDef, dst: PortDef): RuleCode | null {
   let first: RuleCode | null = null
-  for (const a of levelsOf(src)) for (const b of levelsOf(dst)) {
-    const issue = levelIssue(a, b)
-    if (!issue) return null
-    first ??= issue
-  }
+  for (const a of levelsOf(src))
+    for (const b of levelsOf(dst)) {
+      const issue = levelIssue(a, b)
+      if (!issue) return null
+      first ??= issue
+    }
   return first
 }
 
@@ -147,13 +148,15 @@ function allIssues(project: Project, link: Link): Issue[] {
 
   if (link.channels) {
     const cap = Math.min(src.channels ?? Infinity, dst.channels ?? Infinity)
-    if (link.channels > cap) codes.push({ code: 'channels-over', params: { n: String(link.channels), max: String(cap) } })
+    if (link.channels > cap)
+      codes.push({ code: 'channels-over', params: { n: String(link.channels), max: String(cap) } })
   }
 
   const mc = link.multicoreId ? project.multicores?.[link.multicoreId] : undefined
   if (mc) {
     if (!link.pair) codes.push({ code: 'pair-missing', params: { cable: mc.label } })
-    else if (link.pair < 1 || link.pair > mc.pairs) codes.push({ code: 'pair-range', params: { cable: mc.label, pair: String(link.pair), pairs: String(mc.pairs) } })
+    else if (link.pair < 1 || link.pair > mc.pairs)
+      codes.push({ code: 'pair-range', params: { cable: mc.label, pair: String(link.pair), pairs: String(mc.pairs) } })
     else if (all.some((l) => l.id !== link.id && l.multicoreId === mc.id && l.pair === link.pair)) {
       codes.push({ code: 'pair-busy', params: { cable: mc.label, pair: String(link.pair) } })
     }

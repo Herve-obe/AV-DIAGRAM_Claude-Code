@@ -15,11 +15,19 @@ describe('catalogue de câbles', () => {
     const codes = (p: typeof r.project) => checkLink(p, p.links[r.id!]).map((i) => i.code)
     expect(codes(r.project)).toContain('adapter-needed')
     // Câble fabriqué à la demande : jack 3,5 d'un côté, XLR 3 de l'autre
-    const made = ops.updateLink(r.project, r.id!, { cableTypeId: undefined, customCable: customCable('  Bretelle atelier 0,5 m  ', ['minijack', 'xlr3']) })
+    const made = ops.updateLink(r.project, r.id!, {
+      cableTypeId: undefined,
+      customCable: customCable('  Bretelle atelier 0,5 m  ', ['minijack', 'xlr3']),
+    })
     expect(made.links[r.id!].customCable).toEqual({ label: 'Bretelle atelier 0,5 m', ends: ['minijack', 'xlr3'] })
     expect(codes(made)).not.toContain('adapter-needed')
     expect(codes(made)).not.toContain('cable-mismatch')
-    expect(linkCable(made.links[r.id!])).toMatchObject({ id: CUSTOM_CABLE_ID, label: 'Bretelle atelier 0,5 m', custom: true, adapter: true })
+    expect(linkCable(made.links[r.id!])).toMatchObject({
+      id: CUSTOM_CABLE_ID,
+      label: 'Bretelle atelier 0,5 m',
+      custom: true,
+      adapter: true,
+    })
     expect(ops.isProject(JSON.parse(JSON.stringify(made)))).toBe(true)
     // N'importe quels connecteurs sont acceptés ; l'écart avec les prises reliées est seulement signalé
     const odd = ops.updateLink(made, r.id!, { customCable: customCable('', ['speakon-nl4', 'bnc']) })
@@ -32,14 +40,19 @@ describe('catalogue de câbles', () => {
     expect(linkCable(back.links[r.id!])?.id).toBe('cl100')
     // Nomenclature : une ligne par désignation, connecteurs et longueur
     const second = ops.connect(made, { equipmentId: ra.id, portId: 'out' }, { equipmentId: rb.id, portId: 'p2' })
-    const both = second.id ? ops.updateLink(second.project, second.id, { customCable: customCable('Bretelle atelier 0,5 m', ['xlr3', 'minijack']) }) : made
+    const both = second.id
+      ? ops.updateLink(second.project, second.id, {
+          customCable: customCable('Bretelle atelier 0,5 m', ['xlr3', 'minijack']),
+        })
+      : made
     const lines = buildCableBom(both, () => ['minijack', 'xlr3']).filter((l) => l.cableId === CUSTOM_CABLE_ID)
     expect(lines).toHaveLength(1)
     expect(lines[0]).toMatchObject({ customLabel: 'Bretelle atelier 0,5 m', quantity: second.id ? 2 : 1 })
     // Fichier : un câble sur mesure mal formé est refusé à l'ouverture
     expect(isCustomCable({ label: 'x', ends: ['xlr3'] })).toBe(false)
     expect(isCustomCable({ label: 3, ends: ['xlr3', 'xlr3'] })).toBe(false)
-    const broken = JSON.parse(JSON.stringify(made)); broken.links[r.id!].customCable = { label: 'x', ends: 'xlr3' }
+    const broken = JSON.parse(JSON.stringify(made))
+    broken.links[r.id!].customCable = { label: 'x', ends: 'xlr3' }
     expect(ops.isProject(broken)).toBe(false)
   })
   it('le CL 100 relie un jack 3,5 à une XLR, dans les deux sens', async () => {
@@ -90,7 +103,10 @@ describe('multipaires', () => {
     const { mc, links } = s0
     let p = s0.p
     expect(p.multicores?.[mc].label).toBe('MP-01')
-    expect(ops.addMulticore(p).project.multicores && Object.values(ops.addMulticore(p).project.multicores!).map((m) => m.label)).toContain('MP-02')
+    expect(
+      ops.addMulticore(p).project.multicores &&
+        Object.values(ops.addMulticore(p).project.multicores!).map((m) => m.label),
+    ).toContain('MP-02')
     p = ops.updateLink(p, links[0], { multicoreId: mc, pair: 1 })
     expect(ops.firstFreePair(p, mc)).toBe(2)
     p = ops.updateLink(p, links[1], { multicoreId: mc, pair: 2 })

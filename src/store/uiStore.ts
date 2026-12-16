@@ -38,12 +38,26 @@ export interface PanelSizes {
 }
 export const DEFAULT_PANELS: PanelSizes = { library: 248, inspector: 288, dock: 220 }
 /** Bornes des séparateurs (px) */
-export const PANEL_LIMITS: Record<keyof PanelSizes, [number, number]> = { library: [180, 520], inspector: [220, 620], dock: [110, 700] }
+export const PANEL_LIMITS: Record<keyof PanelSizes, [number, number]> = {
+  library: [180, 520],
+  inspector: [220, 620],
+  dock: [110, 700],
+}
 
 const PREFS_KEY = 'avd.prefs'
 
 function readPrefs(): Prefs {
-  const fallback: Prefs = { toolbar: [...DEFAULT_TOOLBAR], mode: 'expert', theme: 'system', lang: 'fr', dockOpen: true, linkView: 'flows', autoRoute: true, layer: 'all', panels: DEFAULT_PANELS }
+  const fallback: Prefs = {
+    toolbar: [...DEFAULT_TOOLBAR],
+    mode: 'expert',
+    theme: 'system',
+    lang: 'fr',
+    dockOpen: true,
+    linkView: 'flows',
+    autoRoute: true,
+    layer: 'all',
+    panels: DEFAULT_PANELS,
+  }
   try {
     const stored = JSON.parse(localStorage.getItem(PREFS_KEY) ?? '{}')
     return { ...fallback, ...stored, toolbar: toolbarPreference(stored?.toolbar) }
@@ -131,14 +145,28 @@ export const useUi = create<UiState>((set, get) => ({
   },
   showOnly: (list) => {
     if (!list) return set({ hiddenSignals: [] })
-    const all: SignalFamily[] = ['audioAnalog', 'audioDigital', 'audioIp', 'video', 'videoIp', 'sync', 'intercom', 'control', 'network', 'power']
+    const all: SignalFamily[] = [
+      'audioAnalog',
+      'audioDigital',
+      'audioIp',
+      'video',
+      'videoIp',
+      'sync',
+      'intercom',
+      'control',
+      'network',
+      'power',
+    ]
     set({ hiddenSignals: all.filter((s) => !list.includes(s)) })
   },
   setPref: (key, value) => {
     set({ [key]: value } as Partial<UiState>)
     const { mode, theme, lang, dockOpen, linkView, autoRoute, layer, panels, toolbar } = get()
     try {
-      localStorage.setItem(PREFS_KEY, JSON.stringify({ mode, theme, lang, dockOpen, linkView, autoRoute, layer, panels, toolbar }))
+      localStorage.setItem(
+        PREFS_KEY,
+        JSON.stringify({ mode, theme, lang, dockOpen, linkView, autoRoute, layer, panels, toolbar }),
+      )
     } catch {
       // Stockage indisponible (navigation privée) : la préférence reste valable pour la session
     }

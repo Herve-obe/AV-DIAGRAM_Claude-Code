@@ -21,16 +21,26 @@ export default function PanelsApp() {
   return (
     <ReactFlowProvider>
       <Shortcuts />
-      <div className={`app panels-app mode-${mode}`} style={{ '--insp-w': `${panels.inspector}px` } as React.CSSProperties}>
+      <div
+        className={`app panels-app mode-${mode}`}
+        style={{ '--insp-w': `${panels.inspector}px` } as React.CSSProperties}
+      >
         <header className="panels-bar">
           <span className="brand-mini">AV Diagram</span>
-          <span className="panels-title">{name} · {t('dual.panelsTitle')}</span>
+          <span className="panels-title">
+            {name} · {t('dual.panelsTitle')}
+          </span>
           <span className="spacer" />
-          <button className="btn" onClick={() => void closePanelsWindow()}><Icon name="close" size={14} />{t('dual.close')}</button>
+          <button className="btn" onClick={() => void closePanelsWindow()}>
+            <Icon name="close" size={14} />
+            {t('dual.close')}
+          </button>
         </header>
         <div className="panels-body">
           <Inspector />
-          <div className="panels-dock"><Dock /></div>
+          <div className="panels-dock">
+            <Dock />
+          </div>
           <Splitter panel="inspector" />
         </div>
       </div>

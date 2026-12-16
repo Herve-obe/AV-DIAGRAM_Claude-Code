@@ -39,22 +39,38 @@ export function schemaOrder(a: Equipment, b: Equipment): number {
 /** Familles des sorties des sources, de la plus fréquente à la moins fréquente. */
 export function sourceFamilies(project: Project, sourceIds: string[]): SignalFamily[] {
   const count = new Map<SignalFamily, number>()
-  for (const id of sourceIds) for (const p of project.equipment[id]?.ports ?? []) if (isOut(p)) count.set(p.signal, (count.get(p.signal) ?? 0) + 1)
+  for (const id of sourceIds)
+    for (const p of project.equipment[id]?.ports ?? [])
+      if (isOut(p)) count.set(p.signal, (count.get(p.signal) ?? 0) + 1)
   return [...count.entries()].sort((a, b) => b[1] - a[1]).map(([f]) => f)
 }
 
 /** Entrées libres de la destination compatibles avec une famille, dans l'ordre des ports. */
 export function freeInputs(project: Project, destId: string, family: SignalFamily): PortDef[] {
-  const used = new Set(Object.values(project.links).filter((l) => l.target.equipmentId === destId).map((l) => l.target.portId))
-  return (project.equipment[destId]?.ports ?? []).filter((p) => isIn(p) && !used.has(p.id) && familiesCompatible(family, p.signal))
+  const used = new Set(
+    Object.values(project.links)
+      .filter((l) => l.target.equipmentId === destId)
+      .map((l) => l.target.portId),
+  )
+  return (project.equipment[destId]?.ports ?? []).filter(
+    (p) => isIn(p) && !used.has(p.id) && familiesCompatible(family, p.signal),
+  )
 }
 
 /** Appariement dans l'ordre : sorties des sources (ordre du schéma, puis des ports) vers entrées libres. */
-export function planSeries(project: Project, sourceIds: string[], destId: string, opts: SeriesOptions = {}): SeriesPlan {
+export function planSeries(
+  project: Project,
+  sourceIds: string[],
+  destId: string,
+  opts: SeriesOptions = {},
+): SeriesPlan {
   const family = opts.family ?? sourceFamilies(project, sourceIds)[0] ?? null
   if (!family || !project.equipment[destId]) return { family, pairs: [], unmatched: [] }
   const linked = new Set(Object.values(project.links).map((l) => `${l.source.equipmentId}/${l.source.portId}`))
-  const sources = sourceIds.map((id) => project.equipment[id]).filter((e): e is Equipment => !!e && e.id !== destId).sort(schemaOrder)
+  const sources = sourceIds
+    .map((id) => project.equipment[id])
+    .filter((e): e is Equipment => !!e && e.id !== destId)
+    .sort(schemaOrder)
   const outs: PortRef[] = sources.flatMap((eq) =>
     eq.ports
       .filter((p) => isOut(p) && p.signal === family && !((opts.skipLinked ?? true) && linked.has(`${eq.id}/${p.id}`)))
@@ -66,7 +82,9 @@ export function planSeries(project: Project, sourceIds: string[], destId: string
     const start = all.findIndex((p) => p.id === opts.startPortId)
     if (start >= 0) inputs = inputs.filter((p) => all.indexOf(p) >= start)
   }
-  const pairs = outs.slice(0, inputs.length).map((source, i) => ({ source, target: { equipmentId: destId, portId: inputs[i].id } }))
+  const pairs = outs
+    .slice(0, inputs.length)
+    .map((source, i) => ({ source, target: { equipmentId: destId, portId: inputs[i].id } }))
   return { family, pairs, unmatched: outs.slice(inputs.length) }
 }
 
@@ -74,7 +92,11 @@ export function planSeries(project: Project, sourceIds: string[], destId: string
  * Crée les liaisons d'un plan ; multicore : null = nouveau multipaire, id = multipaire existant,
  * undefined = câbles séparés. Renvoie les liaisons créées et le multipaire utilisé.
  */
-export function applySeries(project: Project, plan: SeriesPlan, multicore?: string | null): { project: Project; linkIds: string[]; multicoreId: string | null } {
+export function applySeries(
+  project: Project,
+  plan: SeriesPlan,
+  multicore?: string | null,
+): { project: Project; linkIds: string[]; multicoreId: string | null } {
   let p = project
   const linkIds: string[] = []
   for (const pair of plan.pairs) {

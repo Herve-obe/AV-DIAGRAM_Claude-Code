@@ -35,12 +35,19 @@ export const TOP_ACTIONS = [
   { id: 'settings', label: 'settings.title', icon: 'settings', menu: 'tools' },
   { id: 'toolbar', label: 'toolbar.customize', icon: 'settings', menu: 'tools' },
   { id: 'manual', label: 'manual.title', icon: 'bookmark', menu: 'help' },
-] as const satisfies readonly { id: string; label: string; icon: IconName; menu: string; section?: string; hint?: string }[]
+] as const satisfies readonly {
+  id: string
+  label: string
+  icon: IconName
+  menu: string
+  section?: string
+  hint?: string
+}[]
 
-export type TopActionId = typeof TOP_ACTIONS[number]['id']
+export type TopActionId = (typeof TOP_ACTIONS)[number]['id']
 export const DEFAULT_TOOLBAR: TopActionId[] = ['open', 'save', 'undo', 'redo', 'exportPdf']
 
 export function toolbarPreference(value: unknown): TopActionId[] {
   if (!Array.isArray(value)) return [...DEFAULT_TOOLBAR]
-  return [...new Set(value.filter((id): id is TopActionId => TOP_ACTIONS.some(a => a.id === id)))]
+  return [...new Set(value.filter((id): id is TopActionId => TOP_ACTIONS.some((a) => a.id === id)))]
 }

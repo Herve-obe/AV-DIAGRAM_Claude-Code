@@ -11,7 +11,13 @@ import { buttonByName, click, mount, typeInto, type Mounted } from '../test-util
 import { LibraryPanel } from './LibraryPanel'
 
 // Le stockage persistant n'existe pas hors du navigateur : les écritures sont sans effet
-vi.mock('idb-keyval', () => ({ update: async () => undefined, get: async () => undefined, set: async () => undefined, del: async () => undefined, createStore: () => ({}) }))
+vi.mock('idb-keyval', () => ({
+  update: async () => undefined,
+  get: async () => undefined,
+  set: async () => undefined,
+  del: async () => undefined,
+  createStore: () => ({}),
+}))
 // Bibliothèque réduite aux blocs génériques : le test ne dépend pas des fiches constructeur
 vi.mock('../library', async () => {
   const { GENERIC_LIBRARY } = await import('../library/generic')
@@ -19,7 +25,11 @@ vi.mock('../library', async () => {
 })
 
 const t = (k: string, o?: Record<string, unknown>) => i18n.t(k, o) as string
-const Panel = () => <ReactFlowProvider><LibraryPanel /></ReactFlowProvider>
+const Panel = () => (
+  <ReactFlowProvider>
+    <LibraryPanel />
+  </ReactFlowProvider>
+)
 const items = (el: HTMLElement) => [...el.querySelectorAll<HTMLElement>('.library-list [role="button"]')]
 const search = (el: HTMLElement) => el.querySelector<HTMLInputElement>('#library-search')!
 
@@ -38,7 +48,7 @@ describe('LibraryPanel', () => {
     typeInto(search(view.element), 'caméra')
     const found = items(view.element)
     expect(found.length).toBeGreaterThan(0)
-    expect(found.every(i => i.textContent!.toLowerCase().includes('caméra'))).toBe(true)
+    expect(found.every((i) => i.textContent!.toLowerCase().includes('caméra'))).toBe(true)
   })
 
   it('une recherche sans résultat affiche le message d’absence', () => {
@@ -69,7 +79,15 @@ describe('LibraryPanel', () => {
   })
 
   it('l’onglet Mon entreprise est vide au départ, liste les modèles de l’utilisateur et permet de les retirer', () => {
-    const mine = { id: 'user-test-1', family: 'passive', manufacturer: 'Acme', model: 'Boîtier test', pictogram: 'patch', ports: [], status: 'user' } as unknown as EquipmentTemplate
+    const mine = {
+      id: 'user-test-1',
+      family: 'passive',
+      manufacturer: 'Acme',
+      model: 'Boîtier test',
+      pictogram: 'patch',
+      ports: [],
+      status: 'user',
+    } as unknown as EquipmentTemplate
     view = mount(<Panel />)
     click(buttonByName(view.element, t('company.company')))
     expect(view.element.textContent).toContain(t('company.empty'))

@@ -18,7 +18,11 @@ export function Field(props: {
   // Échap : on abandonne la saisie (la sortie du champ qui suit ne valide rien)
   const cancelled = useRef(false)
   const commit = () => {
-    if (cancelled.current) { cancelled.current = false; setDraft(String(value ?? '')); return }
+    if (cancelled.current) {
+      cancelled.current = false
+      setDraft(String(value ?? ''))
+      return
+    }
     if (draft !== String(value ?? '')) onCommit(draft)
   }
   return (
@@ -36,7 +40,10 @@ export function Field(props: {
           onChange={(e) => setDraft(e.target.value)}
           onBlur={commit}
           onKeyDown={(e) => {
-            if (e.key === 'Escape') { e.stopPropagation(); cancelled.current = true }
+            if (e.key === 'Escape') {
+              e.stopPropagation()
+              cancelled.current = true
+            }
             if (e.key === 'Enter' || e.key === 'Escape') (e.target as HTMLInputElement).blur()
           }}
         />
@@ -46,4 +53,3 @@ export function Field(props: {
 }
 
 export const toNumber = (v: string) => (v.trim() === '' ? undefined : Math.max(0, Number(v.replace(',', '.'))) || 0)
-

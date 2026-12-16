@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { matchesLibraryQuery } from './librarySearch'
 
-const fiche = (model: string, manufacturer?: string, aliases?: string[]) => ({ model, manufacturer, aliases, family: 'capture' as const })
+const fiche = (model: string, manufacturer?: string, aliases?: string[]) => ({
+  model,
+  manufacturer,
+  aliases,
+  family: 'capture' as const,
+})
 
 describe('recherche dans la bibliothèque', () => {
   it('cherche dans le modèle, le constructeur, les autres désignations et la famille', () => {
@@ -22,9 +27,12 @@ describe('recherche dans la bibliothèque', () => {
     expect(matchesLibraryQuery(fiche('DM 7'), 'm7')).toBe(false)
   })
 
-  it('garde l\'ordre de la liste', () => {
+  it("garde l'ordre de la liste", () => {
     const list = [fiche('SM58', 'Shure'), fiche('Beta 58A', 'Shure'), fiche('e 935', 'Sennheiser')]
-    expect(list.filter(fiche => matchesLibraryQuery(fiche, 'shure')).map(t => t.model)).toEqual(['SM58', 'Beta 58A'])
-    expect(list.filter(fiche => matchesLibraryQuery(fiche, '58'))).toHaveLength(2)
+    expect(list.filter((fiche) => matchesLibraryQuery(fiche, 'shure')).map((t) => t.model)).toEqual([
+      'SM58',
+      'Beta 58A',
+    ])
+    expect(list.filter((fiche) => matchesLibraryQuery(fiche, '58'))).toHaveLength(2)
   })
 })

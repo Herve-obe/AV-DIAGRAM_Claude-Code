@@ -1,13 +1,21 @@
 // Zones tracées sur le synoptique : un cadre associé à une zone du projet donne cette zone aux
 // équipements posés dedans (préfixe des numéros de câble). En sortant de tous les cadres de cette
 // zone, l'équipement la perd ; une zone choisie à la main hors de tout cadre reste inchangée.
-import { addAnnotation, addZone, normalizeZoneCode, removeZone, sheetOf, updateAnnotation, updateEquipment, updateZone } from './project'
+import {
+  addAnnotation,
+  addZone,
+  normalizeZoneCode,
+  removeZone,
+  sheetOf,
+  updateAnnotation,
+  updateEquipment,
+  updateZone,
+} from './project'
 import type { Annotation, Equipment, Project } from './types'
 import { fold } from './text'
 
 /** Point de référence d'un bloc : un peu sous son coin haut gauche (la taille du bloc n'est pas dans le modèle). */
 const ANCHOR = { x: 20, y: 20 }
-
 
 function contains(a: Annotation, eq: Equipment): boolean {
   const x = eq.position.x + ANCHOR.x
@@ -87,7 +95,11 @@ export function updateFrame(project: Project, id: string, patch: Partial<Omit<An
   if (zone && patch.text !== undefined) {
     const name = patch.text.split('\n')[0].trim()
     if (name && name !== zone.name) {
-      p = updateZone(p, zone.id, PROVISIONAL.test(zone.code) ? { name, code: suggestZoneCode(p, name, zone.id) } : { name })
+      p = updateZone(
+        p,
+        zone.id,
+        PROVISIONAL.test(zone.code) ? { name, code: suggestZoneCode(p, name, zone.id) } : { name },
+      )
     }
   }
   return applyFrameZones(p)
@@ -95,10 +107,15 @@ export function updateFrame(project: Project, id: string, patch: Partial<Omit<An
 
 /** Zones à supprimer avec des cadres effacés : celles qu'aucun autre cadre ne délimite plus. */
 export function removeOrphanZones(project: Project, before: Project): Project {
-  const still = new Set(Object.values(project.annotations ?? {}).map((a) => a.zoneId).filter(Boolean))
+  const still = new Set(
+    Object.values(project.annotations ?? {})
+      .map((a) => a.zoneId)
+      .filter(Boolean),
+  )
   let p = project
   for (const a of Object.values(before.annotations ?? {})) {
-    if (a.zoneId && !project.annotations?.[a.id] && !still.has(a.zoneId) && p.zones.some((z) => z.id === a.zoneId)) p = removeZone(p, a.zoneId)
+    if (a.zoneId && !project.annotations?.[a.id] && !still.has(a.zoneId) && p.zones.some((z) => z.id === a.zoneId))
+      p = removeZone(p, a.zoneId)
   }
   return p
 }

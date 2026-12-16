@@ -44,39 +44,71 @@ export function MergeDialog() {
       <div className="dialog" ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="merge-title">
         <header className="dialog-head">
           <h2 id="merge-title">{t('merge.title')}</h2>
-          <button className="icon-btn" onClick={close} aria-label={t('settings.close')}><Icon name="close" /></button>
+          <button className="icon-btn" onClick={close} aria-label={t('settings.close')}>
+            <Icon name="close" />
+          </button>
         </header>
         <div className="dialog-body">
           <p className="dialog-hint">{t('merge.hint', { name: theirs.name })}</p>
           <section>
             <h3 className="group-title">{t('merge.added')}</h3>
-            {totalAdded === 0 ? <p className="dialog-hint">{t('merge.nothingAdded')}</p> : (
+            {totalAdded === 0 ? (
+              <p className="dialog-hint">{t('merge.nothingAdded')}</p>
+            ) : (
               <ul className="merge-list">
-                {KINDS.filter((k) => report.added[k] > 0).map((k) => <li key={k}><span className="mono">{report.added[k]}</span> {t(`merge.kind.${k}`)}</li>)}
+                {KINDS.filter((k) => report.added[k] > 0).map((k) => (
+                  <li key={k}>
+                    <span className="mono">{report.added[k]}</span> {t(`merge.kind.${k}`)}
+                  </li>
+                ))}
               </ul>
             )}
-            {report.renumbered > 0 && <p className="dialog-hint">{t('merge.renumbered', { count: report.renumbered })}</p>}
+            {report.renumbered > 0 && (
+              <p className="dialog-hint">{t('merge.renumbered', { count: report.renumbered })}</p>
+            )}
           </section>
           <section>
             <h3 className="group-title">{t('merge.conflicts', { count: report.conflicts.length })}</h3>
-            {report.conflicts.length === 0 ? <p className="dialog-hint">{t('merge.noConflict')}</p> : (
+            {report.conflicts.length === 0 ? (
+              <p className="dialog-hint">{t('merge.noConflict')}</p>
+            ) : (
               <>
                 <div className="seg merge-policy" role="radiogroup" aria-label={t('merge.policy')}>
                   {(['ours', 'theirs'] as const).map((v) => (
-                    <button key={v} role="radio" aria-checked={policy === v} className="seg-btn" aria-pressed={policy === v} onClick={() => setPolicy(v)}>{t(`merge.${v}`)}</button>
+                    <button
+                      key={v}
+                      role="radio"
+                      aria-checked={policy === v}
+                      className="seg-btn"
+                      aria-pressed={policy === v}
+                      onClick={() => setPolicy(v)}
+                    >
+                      {t(`merge.${v}`)}
+                    </button>
                   ))}
                 </div>
                 <ul className="merge-list">
-                  {report.conflicts.slice(0, 12).map((c) => <li key={`${c.kind}-${c.id}`}>{t(`merge.kind.${c.kind}`)} : <strong>{c.name || c.id}</strong></li>)}
-                  {report.conflicts.length > 12 && <li className="dim">{t('merge.more', { count: report.conflicts.length - 12 })}</li>}
+                  {report.conflicts.slice(0, 12).map((c) => (
+                    <li key={`${c.kind}-${c.id}`}>
+                      {t(`merge.kind.${c.kind}`)} : <strong>{c.name || c.id}</strong>
+                    </li>
+                  ))}
+                  {report.conflicts.length > 12 && (
+                    <li className="dim">{t('merge.more', { count: report.conflicts.length - 12 })}</li>
+                  )}
                 </ul>
               </>
             )}
           </section>
           <p className="dialog-hint">{t('merge.limit')}</p>
           <div className="dialog-actions">
-            <button className="btn btn-ghost" onClick={close}>{t('merge.cancel')}</button>
-            <button className="btn btn-primary" onClick={apply}><Icon name="check" size={14} />{t('merge.apply')}</button>
+            <button className="btn btn-ghost" onClick={close}>
+              {t('merge.cancel')}
+            </button>
+            <button className="btn btn-primary" onClick={apply}>
+              <Icon name="check" size={14} />
+              {t('merge.apply')}
+            </button>
           </div>
         </div>
       </div>

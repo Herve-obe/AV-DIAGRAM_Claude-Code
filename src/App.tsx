@@ -58,7 +58,7 @@ export function Shortcuts() {
   const rf = useReactFlow()
   useEffect(() => {
     if (WINDOW_ROLE === 'main') {
-      onCommand('save', arg => void saveCurrentProject(arg === 'as'))
+      onCommand('save', (arg) => void saveCurrentProject(arg === 'as'))
       onCommand('open', () => void openDocument())
     }
     const onKey = async (e: KeyboardEvent) => {
@@ -66,9 +66,20 @@ export function Shortcuts() {
       const key = e.key.toLowerCase()
       const ui = useUi.getState()
       const store = useProject.getState()
-      if (e.key === 'F5') { e.preventDefault(); ui.setPresenting(!ui.presenting); return }
-      if (e.key === 'Escape' && ui.presenting && !ui.paletteOpen) { ui.setPresenting(false); return }
-      if (mod && key === 'k') { e.preventDefault(); ui.setPaletteOpen(!ui.paletteOpen); return }
+      if (e.key === 'F5') {
+        e.preventDefault()
+        ui.setPresenting(!ui.presenting)
+        return
+      }
+      if (e.key === 'Escape' && ui.presenting && !ui.paletteOpen) {
+        ui.setPresenting(false)
+        return
+      }
+      if (mod && key === 'k') {
+        e.preventDefault()
+        ui.setPaletteOpen(!ui.paletteOpen)
+        return
+      }
       // Ctrl+S : dans le fichier du projet ; Ctrl+Maj+S : enregistrer sous
       if (mod && key === 's') {
         e.preventDefault()
@@ -84,17 +95,35 @@ export function Shortcuts() {
       }
       if (isTyping(e)) return
       // Échap : désélectionne tout (sauf si une fenêtre ou un menu est ouvert, qui se ferme lui-même)
-      if (e.key === 'Escape' && !ui.presenting && !ui.paletteOpen && !document.querySelector('.overlay, .canvas-menu')) {
+      if (
+        e.key === 'Escape' &&
+        !ui.presenting &&
+        !ui.paletteOpen &&
+        !document.querySelector('.overlay, .canvas-menu')
+      ) {
         if (ui.selectedEquipment.length || ui.selectedLinks.length) ui.select([], [])
         return
       }
-      if (mod && key === 'z' && !e.shiftKey) { e.preventDefault(); store.undo(); return }
-      if (mod && (key === 'y' || (key === 'z' && e.shiftKey))) { e.preventDefault(); store.redo(); return }
+      if (mod && key === 'z' && !e.shiftKey) {
+        e.preventDefault()
+        store.undo()
+        return
+      }
+      if (mod && (key === 'y' || (key === 'z' && e.shiftKey))) {
+        e.preventDefault()
+        store.redo()
+        return
+      }
       // Ctrl+A : tout sélectionner sur la feuille affichée (blocs, notes, cadres et liaisons visibles)
       if (mod && key === 'a' && ui.view === 'diagram' && !ui.presenting) {
         e.preventDefault()
-        const nodes = rf.getNodes().filter((n) => !n.hidden).map((n) => n.id)
-        const links = rf.getEdges().filter((x) => !x.hidden)
+        const nodes = rf
+          .getNodes()
+          .filter((n) => !n.hidden)
+          .map((n) => n.id)
+        const links = rf
+          .getEdges()
+          .filter((x) => !x.hidden)
           .flatMap((x) => (x.data as { linkIds?: string[] } | undefined)?.linkIds ?? [x.id])
           .filter((id) => store.project.links[id])
         ui.select(nodes, [...new Set(links)])
@@ -122,7 +151,10 @@ export function Shortcuts() {
         const ids = ui.selectedEquipment.filter((id) => store.project.equipment[id])
         if (ui.view === 'plan') {
           let next = store.project
-          for (const id of ids) { const p = store.project.equipment[id].plan; if (p) next = placeOnPlan(next,id, { ...p, angle: (p.angle + (e.shiftKey ? -90 : 90) + 360) % 360 }) }
+          for (const id of ids) {
+            const p = store.project.equipment[id].plan
+            if (p) next = placeOnPlan(next, id, { ...p, angle: (p.angle + (e.shiftKey ? -90 : 90) + 360) % 360 })
+          }
           if (next !== store.project) store.replaceProject(next)
         } else if (ids.length && ui.view === 'diagram') store.rotateEquipment(ids, e.shiftKey ? -1 : 1)
       }
@@ -173,13 +205,20 @@ export default function App() {
   const mode = useUi((s) => s.mode)
   const presenting = useUi((s) => s.presenting)
   const view = useUi((s) => s.view)
-  const sheetId = useUi(s => s.currentSheetId)
+  const sheetId = useUi((s) => s.currentSheetId)
   const panels = useUi((s) => s.panels)
   const detached = useUi((s) => s.panelsDetached)
-  const sizes = { '--lib-w': `${panels.library}px`, '--insp-w': `${panels.inspector}px`, '--dock-h': `${panels.dock}px` } as React.CSSProperties
+  const sizes = {
+    '--lib-w': `${panels.library}px`,
+    '--insp-w': `${panels.inspector}px`,
+    '--dock-h': `${panels.dock}px`,
+  } as React.CSSProperties
   return (
     <ReactFlowProvider>
-      <div className={`app mode-${mode} ${presenting ? 'is-presenting' : ''} ${detached ? 'is-detached' : ''}`} style={sizes}>
+      <div
+        className={`app mode-${mode} ${presenting ? 'is-presenting' : ''} ${detached ? 'is-detached' : ''}`}
+        style={sizes}
+      >
         <div className="app-header">
           {presenting ? <PresentationBar /> : <TopBar />}
           {!presenting && <ViewNavigation />}
@@ -190,7 +229,15 @@ export default function App() {
           <main className="stage">
             {view === 'racks' && !presenting ? (
               <RackView />
-            ) : view === 'network' ? <NetworkView /> : view === 'power' ? <PowerView /> : view === 'intercom' || view === 'sync' ? <CommunicationsView key={view} sync={view === 'sync'} /> : view === 'lists' ? <ListsView /> : (
+            ) : view === 'network' ? (
+              <NetworkView />
+            ) : view === 'power' ? (
+              <PowerView />
+            ) : view === 'intercom' || view === 'sync' ? (
+              <CommunicationsView key={view} sync={view === 'sync'} />
+            ) : view === 'lists' ? (
+              <ListsView />
+            ) : (
               <>
                 <SheetTabs />
                 {!presenting && <FilterBar />}

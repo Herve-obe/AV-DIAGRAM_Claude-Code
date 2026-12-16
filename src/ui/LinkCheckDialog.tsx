@@ -23,11 +23,15 @@ export function LinkCheckDialog() {
 
   if (!id) return null
   // Liaison supprimée entre-temps (annulation, autre participant) : plus rien à confirmer
-  if (!link) { queueMicrotask(close); return null }
+  if (!link) {
+    queueMicrotask(close)
+    return null
+  }
   const issues = checkLink(project, link).filter((i) => i.severity !== 'info')
   const src = project.equipment[link.source.equipmentId]
   const dst = project.equipment[link.target.equipmentId]
-  const port = (eqId: string, portId: string) => project.equipment[eqId]?.ports.find((p) => p.id === portId)?.name ?? portId
+  const port = (eqId: string, portId: string) =>
+    project.equipment[eqId]?.ports.find((p) => p.id === portId)?.name ?? portId
   const keepAndIgnore = () => {
     // Désactivé pour tout le schéma : la même erreur, reproduite volontairement, ne sera plus signalée
     // (réactivation : clic droit dans l'onglet Alertes)
@@ -39,9 +43,18 @@ export function LinkCheckDialog() {
 
   return (
     <div className="overlay">
-      <div className="dialog link-check" ref={dialogRef} role="alertdialog" aria-modal="true" aria-labelledby="lc-title" aria-describedby="lc-body">
+      <div
+        className="dialog link-check"
+        ref={dialogRef}
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="lc-title"
+        aria-describedby="lc-body"
+      >
         <header className="dialog-head">
-          <h2 id="lc-title"><Icon name="alert" size={16} /> {t('linkCheck.title')}</h2>
+          <h2 id="lc-title">
+            <Icon name="alert" size={16} /> {t('linkCheck.title')}
+          </h2>
         </header>
         <div className="dialog-body" id="lc-body">
           <p className="link-check-route">
@@ -51,7 +64,9 @@ export function LinkCheckDialog() {
           </p>
           {issues.map((i) => (
             <div key={i.code} className={`check sev-${i.severity}`}>
-              <div className="check-head"><span className="sev-pill">{t(`severity.${i.severity}`)}</span></div>
+              <div className="check-head">
+                <span className="sev-pill">{t(`severity.${i.severity}`)}</span>
+              </div>
               <p>{t(`rules.${i.code}.msg`, translateParams(i.params, t))}</p>
               <p className="check-fix">{t(`rules.${i.code}.fix`)}</p>
             </div>
@@ -59,9 +74,15 @@ export function LinkCheckDialog() {
           <p className="dialog-hint">{t('linkCheck.hint')}</p>
         </div>
         <footer className="dialog-foot">
-          <button className="btn btn-ghost" onClick={keepAndIgnore}>{t('linkCheck.keepIgnore')}</button>
-          <button className="btn" onClick={close}>{t('linkCheck.keep')}</button>
-          <button className="btn btn-primary" autoFocus onClick={cancel}>{t('linkCheck.cancel')}</button>
+          <button className="btn btn-ghost" onClick={keepAndIgnore}>
+            {t('linkCheck.keepIgnore')}
+          </button>
+          <button className="btn" onClick={close}>
+            {t('linkCheck.keep')}
+          </button>
+          <button className="btn btn-primary" autoFocus onClick={cancel}>
+            {t('linkCheck.cancel')}
+          </button>
         </footer>
       </div>
     </div>

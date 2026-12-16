@@ -36,14 +36,31 @@ export class HostValidation {
       const next = readProject(this.shadow)
       if (stable(session) !== stable(this.shadow.getMap('session').toJSON())) throw new Error('session')
       if (session.started === false && stable(before) !== stable(next)) throw new Error('waiting')
-      if (!isProject(next) || !checkGuestChange(before, next, guestLayers(claims, userId), view ?? 'all', hasFullAccess(claims, userId))) throw new Error('rights')
+      if (
+        !isProject(next) ||
+        !checkGuestChange(before, next, guestLayers(claims, userId), view ?? 'all', hasFullAccess(claims, userId))
+      )
+        throw new Error('rights')
       if (stable(claims) !== stable(this.shadow.getMap('claims').toJSON())) throw new Error('claims')
-      const known = new Set(['meta', 'clock', 'equipment', 'links', 'annotations', 'multicores', 'racks', 'sheets', 'claims', 'chat', 'session'])
+      const known = new Set([
+        'meta',
+        'clock',
+        'equipment',
+        'links',
+        'annotations',
+        'multicores',
+        'racks',
+        'sheets',
+        'claims',
+        'chat',
+        'session',
+      ])
       for (const key of this.shadow.share.keys()) if (!known.has(key)) throw new Error('type')
       for (const key of this.shadow.getMap('clock').keys()) if (key !== 'updatedAt') throw new Error('clock')
       const afterChat = this.shadow.getArray('chat').toArray()
       // Le tchat est append-only côté invité ; seul l'hôte taille l'historique.
-      if (afterChat.length < chat.length || stable(afterChat.slice(0, chat.length)) !== stable(chat)) throw new Error('chat')
+      if (afterChat.length < chat.length || stable(afterChat.slice(0, chat.length)) !== stable(chat))
+        throw new Error('chat')
       if (afterChat.length - chat.length > 1) throw new Error('chat')
       for (const item of afterChat.slice(chat.length)) {
         const m = item as { text?: unknown; userId?: unknown }
@@ -56,5 +73,8 @@ export class HostValidation {
       return false
     }
   }
-  destroy() { this.canonical.off('update', this.mirror); this.shadow.destroy() }
+  destroy() {
+    this.canonical.off('update', this.mirror)
+    this.shadow.destroy()
+  }
 }

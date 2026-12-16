@@ -9,7 +9,7 @@ export function isPrivateRelayAddress(value: unknown): value is string {
   const m = value.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3}):(\d{1,5})$/)
   if (!m) return false
   const [a, b, c, d, port] = m.slice(1).map(Number)
-  if ([a, b, c, d].some(n => n > 255) || port < 1 || port > 65535) return false
+  if ([a, b, c, d].some((n) => n > 255) || port < 1 || port > 65535) return false
   return a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168)
 }
 

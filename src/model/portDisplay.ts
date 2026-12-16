@@ -6,10 +6,15 @@ export const PORTS_COMPACT_THRESHOLD = 16
  * Sans choix explicite, les petits appareils restent complets. Aucun port n'est supprimé.
  * Replié, le bloc montre ses prises reliées et celles que l'utilisateur a demandé de garder visibles.
  */
-export function portsToDisplay(ports: PortDef[], used: ReadonlySet<string>, expanded = ports.length <= PORTS_COMPACT_THRESHOLD, shown: readonly string[] = []): PortDef[] {
+export function portsToDisplay(
+  ports: PortDef[],
+  used: ReadonlySet<string>,
+  expanded = ports.length <= PORTS_COMPACT_THRESHOLD,
+  shown: readonly string[] = [],
+): PortDef[] {
   if (expanded) return ports
   const kept = new Set(shown)
-  return ports.filter(p => used.has(p.id) || kept.has(p.id))
+  return ports.filter((p) => used.has(p.id) || kept.has(p.id))
 }
 
 /**
@@ -18,7 +23,7 @@ export function portsToDisplay(ports: PortDef[], used: ReadonlySet<string>, expa
  */
 export function shownPortsOf(ports: PortDef[], ids: Iterable<string>): string[] | undefined {
   const wanted = new Set(ids)
-  const list = ports.filter(p => wanted.has(p.id)).map(p => p.id)
+  const list = ports.filter((p) => wanted.has(p.id)).map((p) => p.id)
   return list.length ? list : undefined
 }
 

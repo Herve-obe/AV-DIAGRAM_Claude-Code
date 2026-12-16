@@ -16,7 +16,10 @@ function AnnotationNodeView({ data, selected }: NodeProps<AnnotationFlowNode>) {
   const ref = useRef<HTMLTextAreaElement | HTMLInputElement>(null)
   useEffect(() => setDraft(a.text), [a.text])
   useEffect(() => {
-    if (editing) { ref.current?.focus(); ref.current?.select() }
+    if (editing) {
+      ref.current?.focus()
+      ref.current?.select()
+    }
   }, [editing])
 
   const commit = () => {
@@ -28,15 +31,35 @@ function AnnotationNodeView({ data, selected }: NodeProps<AnnotationFlowNode>) {
 
   const editor = (multiline: boolean) => {
     const keys = (e: React.KeyboardEvent) => {
-      if (e.key === 'Escape') { setDraft(a.text); setEditing(false) }
+      if (e.key === 'Escape') {
+        setDraft(a.text)
+        setEditing(false)
+      }
       // Titre de cadre : Entrée valide ; note : Ctrl+Entrée (Entrée va à la ligne)
-      if (e.key === 'Enter' && (!multiline || e.ctrlKey || e.metaKey)) { e.preventDefault(); commit() }
+      if (e.key === 'Enter' && (!multiline || e.ctrlKey || e.metaKey)) {
+        e.preventDefault()
+        commit()
+      }
       e.stopPropagation()
     }
     return multiline ? (
-      <textarea ref={ref as React.RefObject<HTMLTextAreaElement>} className="nodrag nowheel annotation-edit" value={draft} onChange={(e) => setDraft(e.target.value)} onBlur={commit} onKeyDown={keys} />
+      <textarea
+        ref={ref as React.RefObject<HTMLTextAreaElement>}
+        className="nodrag nowheel annotation-edit"
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={commit}
+        onKeyDown={keys}
+      />
     ) : (
-      <input ref={ref as React.RefObject<HTMLInputElement>} className="nodrag nowheel annotation-edit-line" value={draft} onChange={(e) => setDraft(e.target.value)} onBlur={commit} onKeyDown={keys} />
+      <input
+        ref={ref as React.RefObject<HTMLInputElement>}
+        className="nodrag nowheel annotation-edit-line"
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={commit}
+        onKeyDown={keys}
+      />
     )
   }
 
@@ -70,7 +93,9 @@ function AnnotationNodeView({ data, selected }: NodeProps<AnnotationFlowNode>) {
           onResizeStart={() => useProject.getState().beginGesture()}
           onResizeEnd={() => useProject.getState().settleZones()}
           onResize={(_, p) =>
-            useProject.getState().moveAnnotation(a.id, { position: { x: p.x, y: p.y }, size: { w: p.width, h: p.height } })
+            useProject
+              .getState()
+              .moveAnnotation(a.id, { position: { x: p.x, y: p.y }, size: { w: p.width, h: p.height } })
           }
         />
       )}
@@ -78,11 +103,21 @@ function AnnotationNodeView({ data, selected }: NodeProps<AnnotationFlowNode>) {
       {(['top', 'right', 'bottom', 'left'] as const).map((side) => (
         <div key={side} className={`annotation-grip annotation-edge edge-${side}`} />
       ))}
-      <div className="annotation-grip annotation-head" onDoubleClick={() => !data.readOnly && setEditing(true)} title={data.readOnly ? undefined : t('annotations.headHint')}>
-        {editing ? editor(false) : (
+      <div
+        className="annotation-grip annotation-head"
+        onDoubleClick={() => !data.readOnly && setEditing(true)}
+        title={data.readOnly ? undefined : t('annotations.headHint')}
+      >
+        {editing ? (
+          editor(false)
+        ) : (
           <>
             <span className="annotation-text">{a.text.split('\n')[0] || '\u00a0'}</span>
-            {zone && <span className="annotation-zone" title={zone.name}>{zone.code}</span>}
+            {zone && (
+              <span className="annotation-zone" title={zone.name}>
+                {zone.code}
+              </span>
+            )}
           </>
         )}
       </div>

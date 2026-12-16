@@ -1,11 +1,18 @@
 import { describe, expect, it } from 'vitest'
-import { BLOCK_SCALE_MAX, BLOCK_SCALE_MIN, blockScale, clampBlockScale, scaleFromDrag, storedBlockScale } from './blockScale'
+import {
+  BLOCK_SCALE_MAX,
+  BLOCK_SCALE_MIN,
+  blockScale,
+  clampBlockScale,
+  scaleFromDrag,
+  storedBlockScale,
+} from './blockScale'
 import { estimateBlock } from './portDisplay'
 import { addEquipment, createProject, isProject, scaleEquipment } from './project'
 import { LIBRARY_BY_ID } from '../library/generic'
 
-describe('taille d\'affichage des blocs', () => {
-  it('borne l\'échelle et l\'arrondit au pas de 5 %', () => {
+describe("taille d'affichage des blocs", () => {
+  it("borne l'échelle et l'arrondit au pas de 5 %", () => {
     expect(clampBlockScale(0.1)).toBe(BLOCK_SCALE_MIN)
     expect(clampBlockScale(9)).toBe(BLOCK_SCALE_MAX)
     expect(clampBlockScale(0.72)).toBe(0.7)
@@ -13,7 +20,7 @@ describe('taille d\'affichage des blocs', () => {
     expect(clampBlockScale(Number.NaN)).toBe(1)
   })
 
-  it('n\'enregistre rien pour la taille normale', () => {
+  it("n'enregistre rien pour la taille normale", () => {
     expect(storedBlockScale(1)).toBeUndefined()
     expect(storedBlockScale(1.01)).toBeUndefined()
     expect(storedBlockScale(0.6)).toBe(0.6)
@@ -21,7 +28,7 @@ describe('taille d\'affichage des blocs', () => {
     expect(blockScale({ scale: 0.6 })).toBe(0.6)
   })
 
-  it('déduit l\'échelle du coin tiré, en gardant les proportions du bloc', () => {
+  it("déduit l'échelle du coin tiré, en gardant les proportions du bloc", () => {
     const size = { w: 200, h: 100 }
     // Coin ramené de 50 unités vers la gauche : un quart de la largeur en moins
     expect(scaleFromDrag(1, size, { x: -50, y: 0 })).toBe(0.75)
@@ -51,9 +58,10 @@ describe('taille d\'affichage des blocs', () => {
     expect(scaleEquipment(back, [], 0.5)).toBe(back)
   })
 
-  it('refuse à l\'ouverture une échelle hors bornes ou qui n\'est pas un nombre', () => {
+  it("refuse à l'ouverture une échelle hors bornes ou qui n'est pas un nombre", () => {
     const { project, id } = addEquipment(createProject('Test'), LIBRARY_BY_ID.get('gen-console')!, { x: 0, y: 0 })
-    const withScale = (scale: unknown) => JSON.parse(JSON.stringify({ ...project, equipment: { [id]: { ...project.equipment[id], scale } } }))
+    const withScale = (scale: unknown) =>
+      JSON.parse(JSON.stringify({ ...project, equipment: { [id]: { ...project.equipment[id], scale } } }))
     expect(isProject(withScale(0.5))).toBe(true)
     expect(isProject(withScale(2))).toBe(true)
     expect(isProject(withScale(0.1))).toBe(false)
@@ -61,8 +69,14 @@ describe('taille d\'affichage des blocs', () => {
     expect(isProject(withScale('grand'))).toBe(false)
   })
 
-  it('tient compte de l\'échelle dans l\'encombrement estimé', () => {
-    const ports = Array.from({ length: 8 }, (_, i) => ({ id: `p${i}`, name: `P${i}`, direction: i < 4 ? 'in' as const : 'out' as const, signal: 'audioAnalog' as const, connector: 'xlr3' }))
+  it("tient compte de l'échelle dans l'encombrement estimé", () => {
+    const ports = Array.from({ length: 8 }, (_, i) => ({
+      id: `p${i}`,
+      name: `P${i}`,
+      direction: i < 4 ? ('in' as const) : ('out' as const),
+      signal: 'audioAnalog' as const,
+      connector: 'xlr3',
+    }))
     const full = estimateBlock({ ports })
     expect(estimateBlock({ ports, scale: 0.5 })).toEqual({ w: full.w / 2, h: full.h / 2 })
   })

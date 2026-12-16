@@ -8,8 +8,10 @@ export const compact = (s: string): string => fold(s).replace(/[^a-z0-9]/g, '')
 
 /** Identifiant sûr (nom de fichier, préfixe de fiche) : lettres et chiffres ASCII séparés par des tirets. */
 export const slug = (s: string, fallback = 'projet'): string =>
-  fold(s).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || fallback
+  fold(s)
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '') || fallback
 
 /** Échappement XML (SVG, draw.io, Visio) des cinq caractères réservés. */
 export const xmlEscape = (s: string): string =>
-  s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[c]!)
+  s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[c]!)

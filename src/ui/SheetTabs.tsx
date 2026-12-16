@@ -14,7 +14,9 @@ export function SheetTabs() {
   const { t } = useTranslation()
   const project = useProject((s) => s.project)
   const sheets = sheetTree(project)
-  const { currentSheetId, setSheet, presenting } = useUi(useShallow((s) => ({ currentSheetId: s.currentSheetId, setSheet: s.setSheet, presenting: s.presenting })))
+  const { currentSheetId, setSheet, presenting } = useUi(
+    useShallow((s) => ({ currentSheetId: s.currentSheetId, setSheet: s.setSheet, presenting: s.presenting })),
+  )
   const current = sheets.find((s) => s.id === currentSheetId)
   const [renaming, setRenaming] = useState<string | null>(null)
   const rf = useReactFlow()
@@ -32,9 +34,14 @@ export function SheetTabs() {
     const size = kind === 'frame' ? { w: 480, h: 320 } : { w: 220, h: 90 }
     const position = { x: snapToGrid(c.x - size.w / 2), y: snapToGrid(c.y - size.h / 2) }
     // Le cadre posé depuis la barre est une zone : les blocs posés dedans en prennent le code
-    const id = kind === 'frame'
-      ? useProject.getState().addZoneFrame({ sheetId: currentSheetId, position, size, color: 'var(--sig-audio-analog)' })
-      : useProject.getState().addAnnotation({ kind, sheetId: currentSheetId, position, size, text: t('annotations.noteText') })
+    const id =
+      kind === 'frame'
+        ? useProject
+            .getState()
+            .addZoneFrame({ sheetId: currentSheetId, position, size, color: 'var(--sig-audio-analog)' })
+        : useProject
+            .getState()
+            .addAnnotation({ kind, sheetId: currentSheetId, position, size, text: t('annotations.noteText') })
     useUi.getState().select([id], [])
   }
 
@@ -42,7 +49,12 @@ export function SheetTabs() {
     <div className="sheetbar">
       <div className="sheet-tabs" role="tablist" aria-label={t('sheets.label')}>
         {current?.parentId && (
-          <button className="icon-btn small" onClick={() => setSheet(current.parentId!)} title={t('groups.parent')} aria-label={t('groups.parent')}>
+          <button
+            className="icon-btn small"
+            onClick={() => setSheet(current.parentId!)}
+            title={t('groups.parent')}
+            aria-label={t('groups.parent')}
+          >
             <Icon name="undo" size={13} />
           </button>
         )}
@@ -53,8 +65,15 @@ export function SheetTabs() {
                 autoFocus
                 defaultValue={s.name}
                 aria-label={t('sheets.rename')}
-                onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== s.name) useProject.getState().renameSheet(s.id, v); setRenaming(null) }}
-                onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') setRenaming(null) }}
+                onBlur={(e) => {
+                  const v = e.target.value.trim()
+                  if (v && v !== s.name) useProject.getState().renameSheet(s.id, v)
+                  setRenaming(null)
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
+                  if (e.key === 'Escape') setRenaming(null)
+                }}
               />
             ) : (
               <button
@@ -64,7 +83,11 @@ export function SheetTabs() {
                 onDoubleClick={() => !presenting && setRenaming(s.id)}
                 title={presenting ? undefined : t('sheets.renameHint')}
               >
-                {depthOf(project, s.id) > 0 && <span className="sheet-depth" aria-hidden="true">{'›'.repeat(depthOf(project, s.id))} </span>}
+                {depthOf(project, s.id) > 0 && (
+                  <span className="sheet-depth" aria-hidden="true">
+                    {'›'.repeat(depthOf(project, s.id))}{' '}
+                  </span>
+                )}
                 {s.name}
               </button>
             )}
@@ -92,8 +115,14 @@ export function SheetTabs() {
       </div>
       {!presenting && (
         <div className="annotation-tools">
-          <button className="btn btn-ghost" onClick={() => addAnnotation('note')}><Icon name="note" size={14} />{t('annotations.note')}</button>
-          <button className="btn btn-ghost" onClick={() => addAnnotation('frame')}><Icon name="frame" size={14} />{t('annotations.zoneTool')}</button>
+          <button className="btn btn-ghost" onClick={() => addAnnotation('note')}>
+            <Icon name="note" size={14} />
+            {t('annotations.note')}
+          </button>
+          <button className="btn btn-ghost" onClick={() => addAnnotation('frame')}>
+            <Icon name="frame" size={14} />
+            {t('annotations.zoneTool')}
+          </button>
         </div>
       )}
     </div>

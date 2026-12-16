@@ -14,18 +14,27 @@ vi.mock('../library', async () => {
 })
 it('signale le dépassement du parc, la disponibilité non vérifiée et le matériel hors parc', async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
-  const own = { ...GENERIC_LIBRARY.find(t => t.id === 'gen-mic-dyn')!, id: 'user-mic', status: 'user' as const, companyQuantity: 1 }
+  const own = {
+    ...GENERIC_LIBRARY.find((t) => t.id === 'gen-mic-dyn')!,
+    id: 'user-mic',
+    status: 'user' as const,
+    companyQuantity: 1,
+  }
   useLibrary.setState({ userTemplates: [own] })
   let manual = createProject('Fictif')
-  for (const template of [own, own, GENERIC_LIBRARY.find(t => t.id === 'gen-mic-dyn')!]) {
+  for (const template of [own, own, GENERIC_LIBRARY.find((t) => t.id === 'gen-mic-dyn')!]) {
     manual = addEquipment(manual, template, { x: 0, y: 0 }).project
   }
-  const element = document.createElement('div'), root = createRoot(element)
+  const element = document.createElement('div'),
+    root = createRoot(element)
   try {
     await act(async () => root.render(<CompanyAlerts project={manual} />))
     const text = element.textContent
     expect(text).toContain('2 exemplaire(s) utilisé(s), pour 1')
     expect(text).toContain('Disponibilité non vérifiée')
     expect(text).toContain('bibliothèque générale')
-  } finally { act(() => root.unmount()); useLibrary.setState({ userTemplates: [] }) }
+  } finally {
+    act(() => root.unmount())
+    useLibrary.setState({ userTemplates: [] })
+  }
 })

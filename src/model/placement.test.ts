@@ -6,7 +6,10 @@ describe('placement des blocs ajoutés par double-clic', () => {
     expect(freeSpot({ x: 0, y: 0 }, { w: 200, h: 100 }, [])).toEqual({ x: 0, y: 0 })
   })
   it('se range à droite des blocs déjà posés, côte à côte', () => {
-    const rects = [{ x: 0, y: 0, w: 200, h: 100 }, { x: 240, y: 0, w: 200, h: 100 }]
+    const rects = [
+      { x: 0, y: 0, w: 200, h: 100 },
+      { x: 240, y: 0, w: 200, h: 100 },
+    ]
     expect(freeSpot({ x: 0, y: 0 }, { w: 200, h: 100 }, rects)).toEqual({ x: 480, y: 0 })
   })
   it('ignore les blocs placés sur une autre ligne', () => {
@@ -20,7 +23,7 @@ describe('alignement et répartition', () => {
     { id: 'b', x: 300, y: 110, w: 200, h: 80 },
     { id: 'c', x: 120, y: 400, w: 100, h: 50 },
   ]
-  it('aligne les bords et les centres sur ceux de l\'ensemble', async () => {
+  it("aligne les bords et les centres sur ceux de l'ensemble", async () => {
     const { arrange } = await import('./arrange')
     expect([...arrange(boxes, 'left').values()].map((p) => p.x)).toEqual([0, 0, 0])
     expect(arrange(boxes, 'right').get('a')!.x).toBe(400)

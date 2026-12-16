@@ -31,23 +31,28 @@ describe('cartes et slots', () => {
     expect(installModule(p, id, 'slot1', { ...audio, moduleType: 'another-type' }).error).toBe('incompatible')
     expect(installModule(p, id, 'slot1', { ...audio, weightKg: NaN }).error).toBe('invalidTemplate')
     const second = installModule(r.project, id, 'slot2', audio).project.equipment[id]
-    expect(new Set(second.ports.map(p => p.id)).size).toBe(second.ports.length)
+    expect(new Set(second.ports.map((p) => p.id)).size).toBe(second.ports.length)
   })
   it('retirer une carte câblée exige une confirmation et ne supprime que ses liaisons', () => {
     const { p, id } = setup()
     const a = installModule(p, id, 'slot1', audio).project
     const b = installModule(a, id, 'slot2', audio).project
-    const m1 = b.equipment[id].modules![0], m2 = b.equipment[id].modules![1]
-    const output1 = b.equipment[id].ports.find(p => m1.portIds.includes(p.id) && p.direction === 'out')!
-    const input2 = b.equipment[id].ports.find(p => m2.portIds.includes(p.id) && p.direction === 'in')!
+    const m1 = b.equipment[id].modules![0],
+      m2 = b.equipment[id].modules![1]
+    const output1 = b.equipment[id].ports.find((p) => m1.portIds.includes(p.id) && p.direction === 'out')!
+    const input2 = b.equipment[id].ports.find((p) => m2.portIds.includes(p.id) && p.direction === 'in')!
     const connected = ops.connect(b, { equipmentId: id, portId: output1.id }, { equipmentId: id, portId: input2.id })
-    const unrelated = ops.connect(connected.project, { equipmentId: id, portId: m2.portIds[2] }, { equipmentId: id, portId: m2.portIds[1] })
+    const unrelated = ops.connect(
+      connected.project,
+      { equipmentId: id, portId: m2.portIds[2] },
+      { equipmentId: id, portId: m2.portIds[1] },
+    )
     expect(moduleLinks(unrelated.project, id, m1.id)).toEqual([connected.id])
     expect(removeModule(unrelated.project, id, m1.id).project).toBe(unrelated.project)
     expect(removeModule(unrelated.project, id, m1.id).error).toBe('connected')
     expect(ops.removePort(unrelated.project, id, output1.id)).toBe(unrelated.project)
     const removed = removeModule(unrelated.project, id, m1.id, true).project
-    expect(removed.equipment[id].ports.map(p => p.id)).toEqual(m2.portIds)
+    expect(removed.equipment[id].ports.map((p) => p.id)).toEqual(m2.portIds)
     expect(Object.keys(removed.links)).toEqual([unrelated.id])
     expect(ops.isProject(JSON.parse(JSON.stringify(removed)))).toBe(true)
   })
@@ -76,12 +81,18 @@ describe('cartes et slots', () => {
     const installed = installModule(p, id, 'slot1', audio).project
     const rack = addRack(installed)
     const mounted = mountEquipment(rack.project, id, rack.id, 1).project
-    expect(rackUsage(mounted, rack.id)).toMatchObject({ powerW: 30, weightKg: 5.5, usedU: 2, missingPower: 0, missingWeight: 0 })
+    expect(rackUsage(mounted, rack.id)).toMatchObject({
+      powerW: 30,
+      weightKg: 5.5,
+      usedU: 2,
+      missingPower: 0,
+      missingWeight: 0,
+    })
     expect(computeTotals(mounted)).toMatchObject({ equipmentCount: 2, powerW: 30, weightKg: 5.5, rackU: 2 })
-    expect(buildBom(mounted).find(line => line.model === audio.model)?.quantity).toBe(1)
+    expect(buildBom(mounted).find((line) => line.model === audio.model)?.quantity).toBe(1)
     const copied = ops.duplicateEquipment(mounted, [id])
     expect(copied.project.equipment[copied.ids[0]].mount).toBeUndefined()
-    expect(buildBom(copied.project).find(line => line.model === audio.model)?.quantity).toBe(2)
+    expect(buildBom(copied.project).find((line) => line.model === audio.model)?.quantity).toBe(2)
     expect(ops.templateFromEquipment(mounted.equipment[id])).toMatchObject({ slots: chassis.slots, ports: [] })
     expect(validateTemplate(ops.templateFromEquipment(mounted.equipment[id]))).toEqual([])
   })
@@ -94,11 +105,14 @@ describe('cartes et slots', () => {
     try {
       expect(useProject.getState().installModule(id, 'slot1', audio)).toBe('denied')
       expect(useProject.getState().project).toBe(p)
-    } finally { setProjectGuard(() => true) }
+    } finally {
+      setProjectGuard(() => true)
+    }
   })
   it('conserve deux cartes insérées simultanément dans des slots différents et annule seulement sa carte', () => {
     const { p, id } = setup()
-    const a = new Y.Doc(), b = new Y.Doc()
+    const a = new Y.Doc(),
+      b = new Y.Doc()
     writeProject(a, null, p)
     Y.applyUpdate(b, Y.encodeStateAsUpdate(a))
     const undo = createUndoManager(a, 'local')
@@ -110,20 +124,36 @@ describe('cartes et slots', () => {
     expect(readProject(b).equipment[id].modules).toHaveLength(2)
     undo.undo()
     const after = readProject(a)
-    expect(after.equipment[id].modules!.map(m => m.slotId)).toEqual(['slot2'])
+    expect(after.equipment[id].modules!.map((m) => m.slotId)).toEqual(['slot2'])
     expect(after.equipment[id].ports).toHaveLength(audio.ports.length)
     expect(ops.isProject(after)).toBe(true)
-    undo.destroy(); a.destroy(); b.destroy()
+    undo.destroy()
+    a.destroy()
+    b.destroy()
   })
 })
 
 describe('options validées par le constructeur', () => {
-  it("refuse une option du même type que le constructeur ne valide pas sur cet emplacement", async () => {
+  it('refuse une option du même type que le constructeur ne valide pas sur cet emplacement', async () => {
     const { moduleFits } = await import('./modules')
-    const slot = { id: 'capsule', name: 'Tête de micro', type: 'sennheiser-capsule-standard', accepts: ['sennheiser-mmd-835-bk'] }
-    expect(moduleFits(slot, { id: 'sennheiser-mmd-835-bk', family: 'module', moduleType: 'sennheiser-capsule-standard' })).toBe(true)
-    expect(moduleFits(slot, { id: 'neumann-kk204', family: 'module', moduleType: 'sennheiser-capsule-standard' })).toBe(false)
-    expect(moduleFits({ ...slot, accepts: undefined }, { id: 'neumann-kk204', family: 'module', moduleType: 'sennheiser-capsule-standard' })).toBe(true)
+    const slot = {
+      id: 'capsule',
+      name: 'Tête de micro',
+      type: 'sennheiser-capsule-standard',
+      accepts: ['sennheiser-mmd-835-bk'],
+    }
+    expect(
+      moduleFits(slot, { id: 'sennheiser-mmd-835-bk', family: 'module', moduleType: 'sennheiser-capsule-standard' }),
+    ).toBe(true)
+    expect(moduleFits(slot, { id: 'neumann-kk204', family: 'module', moduleType: 'sennheiser-capsule-standard' })).toBe(
+      false,
+    )
+    expect(
+      moduleFits(
+        { ...slot, accepts: undefined },
+        { id: 'neumann-kk204', family: 'module', moduleType: 'sennheiser-capsule-standard' },
+      ),
+    ).toBe(true)
   })
 })
 
@@ -132,10 +162,10 @@ describe('compatibilités constructeur de la bibliothèque', () => {
     const { LIBRARY_INDEX } = await import('../library')
     const { moduleFits } = await import('./modules')
     const body = LIBRARY_INDEX.get('sennheiser-skm-100-g4')!
-    const slot = body.slots!.find(s => s.type === 'sennheiser-capsule-standard')!
+    const slot = body.slots!.find((s) => s.type === 'sennheiser-capsule-standard')!
     expect(slot.accepts?.length).toBeGreaterThan(0)
     expect(moduleFits(slot, LIBRARY_INDEX.get('sennheiser-mmd-835-bk')!)).toBe(true)
-    const me9002 = [...LIBRARY_INDEX.values()].find(t => t.family === 'module' && /ME 9002/.test(t.model))
+    const me9002 = [...LIBRARY_INDEX.values()].find((t) => t.family === 'module' && /ME 9002/.test(t.model))
     if (me9002) expect(moduleFits(slot, me9002)).toBe(false)
   })
 })

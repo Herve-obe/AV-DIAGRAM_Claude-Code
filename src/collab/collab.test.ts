@@ -3,7 +3,16 @@ import * as Y from 'yjs'
 import { buildSampleProject } from '../library/sample'
 import * as ops from '../model/project'
 import { addRack, mountEquipment } from '../model/racks'
-import { collection, createUndoManager, hasProject, meta, observeChanges, readProject, writeProject, type ChangeSet } from './ydoc'
+import {
+  collection,
+  createUndoManager,
+  hasProject,
+  meta,
+  observeChanges,
+  readProject,
+  writeProject,
+  type ChangeSet,
+} from './ydoc'
 
 /** Deux documents reliés comme par le réseau : chaque mise à jour de l'un est appliquée à l'autre. */
 function pair() {
@@ -16,7 +25,9 @@ function pair() {
 
 describe('collaboration : document partagé', () => {
   it('partage le dépliage mémorisé et le retour au mode automatique sans modifier le câblage', () => {
-    const { a, b } = pair(), p = buildSampleProject(), id = Object.keys(p.equipment)[0]
+    const { a, b } = pair(),
+      p = buildSampleProject(),
+      id = Object.keys(p.equipment)[0]
     try {
       writeProject(a, null, p)
       const expanded = ops.updateEquipment(p, id, { portsExpanded: true })
@@ -28,14 +39,19 @@ describe('collaboration : document partagé', () => {
       expect(readProject(b).equipment[id].portsExpanded).toBeUndefined()
       expect(readProject(b).links).toEqual(p.links)
       expect(readProject(b).equipment[id].ports).toEqual(p.equipment[id].ports)
-    } finally { a.destroy(); b.destroy() }
+    } finally {
+      a.destroy()
+      b.destroy()
+    }
   })
   it('relit puis migre les anciennes listes de ports sans changer leur ordre ni le format du projet', () => {
-    const p = buildSampleProject(), doc = new Y.Doc()
+    const p = buildSampleProject(),
+      doc = new Y.Doc()
     writeProject(doc, null, p)
     meta(doc).set('updatedAt', p.updatedAt)
     doc.getMap('clock').delete('updatedAt')
-    for (const [id, equipment] of Object.entries(p.equipment)) collection(doc, 'equipment').get(id)!.set('ports', equipment.ports)
+    for (const [id, equipment] of Object.entries(p.equipment))
+      collection(doc, 'equipment').get(id)!.set('ports', equipment.ports)
     const legacy = readProject(doc)
     expect(legacy.equipment).toEqual(p.equipment)
     writeProject(doc, null, legacy, 'migration')
@@ -49,7 +65,7 @@ describe('collaboration : document partagé', () => {
     doc.destroy()
   })
 
-  it('écrit puis relit le projet à l\'identique', () => {
+  it("écrit puis relit le projet à l'identique", () => {
     const p = buildSampleProject()
     const doc = new Y.Doc()
     expect(hasProject(doc)).toBe(false)
@@ -95,7 +111,9 @@ describe('collaboration : document partagé', () => {
     writeProject(a, null, p)
     const prevB = readProject(b)
     let changes: ChangeSet | null = null
-    const stop = observeChanges(b, (c) => { changes = c })
+    const stop = observeChanges(b, (c) => {
+      changes = c
+    })
     const [id1, id2] = Object.keys(p.equipment)
     writeProject(a, p, ops.updateEquipment(p, id1, { name: 'X' }), 'local')
     stop()
@@ -106,7 +124,7 @@ describe('collaboration : document partagé', () => {
     expect(next.links).toBe(prevB.links)
   })
 
-  it('n\'annule que ses propres modifications', () => {
+  it("n'annule que ses propres modifications", () => {
     const p = buildSampleProject()
     const { a, b } = pair()
     writeProject(a, null, p)
@@ -122,7 +140,7 @@ describe('collaboration : document partagé', () => {
     expect(res.equipment[id2].name).toBe('B')
   })
 
-  it('supprime un élément chez l\'autre participant', () => {
+  it("supprime un élément chez l'autre participant", () => {
     const p = buildSampleProject()
     const { a, b } = pair()
     writeProject(a, null, p)

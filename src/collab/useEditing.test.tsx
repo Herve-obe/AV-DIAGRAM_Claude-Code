@@ -41,10 +41,16 @@ describe('droits affichés pendant une session', () => {
     const eq = added.project.equipment[added.id]
     expect(last!.equipment(eq)).toBe(false)
     const count = renders
-    act(() => { useCollab.setState({ unread: 3, chatOpen: true }) })
-    act(() => { useProject.setState({ project: { ...useProject.getState().project, name: 'Autre' } }) })
+    act(() => {
+      useCollab.setState({ unread: 3, chatOpen: true })
+    })
+    act(() => {
+      useProject.setState({ project: { ...useProject.getState().project, name: 'Autre' } })
+    })
     expect(renders).toBe(count)
-    act(() => { useCollab.setState({ claims: { sound: { userId: 'moi', name: 'Moi', color: 'x' } } }) })
+    act(() => {
+      useCollab.setState({ claims: { sound: { userId: 'moi', name: 'Moi', color: 'x' } } })
+    })
     expect(renders).toBe(count + 1)
     expect(last!.equipment(eq)).toBe(true)
   })
@@ -52,10 +58,14 @@ describe('droits affichés pendant une session', () => {
   it('compare un changement au projet courant, lu au moment de l’appel', () => {
     const before = last!
     const renamed = { ...added.project, name: 'Renommé' }
-    act(() => { useProject.setState({ project: renamed }) })
+    act(() => {
+      useProject.setState({ project: renamed })
+    })
     expect(last).toBe(before)
     // Aucun changement par rapport au projet courant : rien à refuser
-    act(() => { useCollab.setState({ claims: { full: { userId: 'autre', name: 'Autre', color: 'x' } } }) })
+    act(() => {
+      useCollab.setState({ claims: { full: { userId: 'autre', name: 'Autre', color: 'x' } } })
+    })
     expect(last!.changeReason(renamed)).toBeNull()
     expect(last!.changeReason({ ...renamed, name: 'Encore' })).toEqual({ code: 'common' })
   })

@@ -12,11 +12,13 @@ it('retrouve le zoom et la position sans les partager avec un autre projet ou fe
 it('ignore les préférences invalides et supporte un stockage indisponible', () => {
   localStorage.setItem('avd.canvasViewports', 'null')
   expect(canvasViewport('p', 's')).toBeUndefined()
-  rememberCanvasViewport('p','s',{x:0,y:0,zoom:10})
+  rememberCanvasViewport('p', 's', { x: 0, y: 0, zoom: 10 })
   expect(canvasViewport('p', 's')).toBeUndefined()
-  localStorage.setItem('avd.canvasViewports', JSON.stringify({ '["p","s"]': {x:0,y:0,zoom:0} }))
+  localStorage.setItem('avd.canvasViewports', JSON.stringify({ '["p","s"]': { x: 0, y: 0, zoom: 0 } }))
   expect(canvasViewport('p', 's')).toBeUndefined()
-  const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw Error('quota') })
-  expect(() => rememberCanvasViewport('p','s',{x:0,y:0,zoom:1})).not.toThrow()
+  const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    throw Error('quota')
+  })
+  expect(() => rememberCanvasViewport('p', 's', { x: 0, y: 0, zoom: 1 })).not.toThrow()
   spy.mockRestore()
 })

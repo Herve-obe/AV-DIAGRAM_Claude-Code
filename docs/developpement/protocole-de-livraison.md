@@ -57,8 +57,11 @@ Puis :
 Dans cet ordre, et tous au vert :
 
 ```bash
-npm run lint && npm run typecheck && npm test && npm run build
+npm run format && npm run lint && npm run typecheck && npm test && npm run build
 ```
+
+- `npm run format` remet en forme le TypeScript (Prettier, version figée dans `package.json`). La CI refuse un fichier mal formé (`npm run format:check`).
+- Si le Rust de `src-tauri/` a changé : `cargo fmt --manifest-path src-tauri/Cargo.toml` avant le commit.
 
 - Si le Rust de `src-tauri/` a changé et que la chaîne Rust est disponible : `cargo test --locked --manifest-path src-tauri/Cargo.toml --lib`.
 - Ce qui ne se vérifie que par la CI (à dire tel quel dans le compte-rendu, sans le présenter comme vérifié) : construction de l'installeur Windows, disposition de la fenêtre native, installation silencieuse, image macOS.

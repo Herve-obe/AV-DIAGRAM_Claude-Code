@@ -11,5 +11,5 @@ export interface Claim {
 // Un ancien instantané peut encore contenir une réservation unique.
 export type Claims = Partial<Record<Layer | 'full', Claim[] | Claim>>
 export function claimMembers(value: Claims[Layer]): Claim[] {
-  return value ? Array.isArray(value) ? value : [value] : []
+  return value ? (Array.isArray(value) ? value : [value]) : []
 }

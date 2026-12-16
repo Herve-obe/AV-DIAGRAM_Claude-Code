@@ -52,7 +52,14 @@ function sizeCanvas(width: number, height: number): () => void {
   const el = document.querySelector<HTMLElement>('.react-flow')
   if (!el) return () => {}
   const saved = el.getAttribute('style')
-  Object.assign(el.style, { position: 'fixed', left: '0', top: '0', width: `${Math.round(width)}px`, height: `${Math.round(height)}px`, zIndex: '-1' })
+  Object.assign(el.style, {
+    position: 'fixed',
+    left: '0',
+    top: '0',
+    width: `${Math.round(width)}px`,
+    height: `${Math.round(height)}px`,
+    zIndex: '-1',
+  })
   return () => {
     if (saved === null) el.removeAttribute('style')
     else el.setAttribute('style', saved)
@@ -66,15 +73,37 @@ const captureWidth = (areaW: number) => Math.min(4000, Math.max(1600, areaW * 4)
  * Exporte la planche PDF. info : champs du cartouche saisis dans la fenêtre d'export ;
  * passwords : mots de passe de protection (jamais enregistrés).
  */
-export async function exportPdfWithLabels(rf: ReactFlowInstance, t: TFunction, info: ProjectInfo, passwords?: ExportPasswords, options?: ExportSettings): Promise<number> {
+export async function exportPdfWithLabels(
+  rf: ReactFlowInstance,
+  t: TFunction,
+  info: ProjectInfo,
+  passwords?: ExportPasswords,
+  options?: ExportSettings,
+): Promise<number> {
   const project = useProject.getState().project
   const opts = options ?? exportSettingsOf(project)
   if (useUi.getState().view !== 'diagram') {
     try {
       const view = useUi.getState().view
-      const shots = view === 'plan' ? planSheets(project, opts, info, t) : view === 'racks' ? rackSheets(project, opts, info, t) : deploymentSheets(project, view, opts, info, t)
+      const shots =
+        view === 'plan'
+          ? planSheets(project, opts, info, t)
+          : view === 'racks'
+            ? rackSheets(project, opts, info, t)
+            : deploymentSheets(project, view, opts, info, t)
       if (!shots.length) return 0
-      return await exportPdf({ project, info, opts, template: useTitleBlock.getState().template, labels: pdfLabels(t), date: new Date(), passwords }, shots)
+      return await exportPdf(
+        {
+          project,
+          info,
+          opts,
+          template: useTitleBlock.getState().template,
+          labels: pdfLabels(t),
+          date: new Date(),
+          passwords,
+        },
+        shots,
+      )
     } catch (e) {
       await notifyError(`${t('pdf.error')} (${String(e)})`)
       return 0
@@ -95,10 +124,15 @@ export async function exportPdfWithLabels(rf: ReactFlowInstance, t: TFunction, i
       const bounds = drawingBounds(rf.getNodes(), rf.getEdges())
       if (opts.scaleMode !== 'tile') {
         // Inclure aussi les détours et étiquettes ; ne pas agrandir les petits schémas.
-        const capH = capW * area.h / area.w
-        const zoom = bounds ? Math.min(MM_PER_UNIT * capW / area.w, capW / (bounds.w + 80), capH / (bounds.h + 80)) : 1
-        await rf.setViewport({ x: bounds ? (capW - bounds.w * zoom) / 2 - bounds.x * zoom : 0,
-          y: bounds ? (capH - bounds.h * zoom) / 2 - bounds.y * zoom : 0, zoom })
+        const capH = (capW * area.h) / area.w
+        const zoom = bounds
+          ? Math.min((MM_PER_UNIT * capW) / area.w, capW / (bounds.w + 80), capH / (bounds.h + 80))
+          : 1
+        await rf.setViewport({
+          x: bounds ? (capW - bounds.w * zoom) / 2 - bounds.x * zoom : 0,
+          y: bounds ? (capH - bounds.h * zoom) / 2 - bounds.y * zoom : 0,
+          zoom,
+        })
         await pause(250)
         const shot = await captureCanvasLight()
         if (shot) shots.push({ ...shot, name })
@@ -119,7 +153,9 @@ export async function exportPdfWithLabels(rf: ReactFlowInstance, t: TFunction, i
     const template = useTitleBlock.getState().template
     return await exportPdf({ project, info, template, opts, labels: pdfLabels(t), date: new Date(), passwords }, shots)
   } catch (e) {
-    notifyError(t('pdf.error') + (e instanceof Error && e.message ? ` (${e.message})` : typeof e === 'string' ? ` (${e})` : ''))
+    notifyError(
+      t('pdf.error') + (e instanceof Error && e.message ? ` (${e.message})` : typeof e === 'string' ? ` (${e})` : ''),
+    )
     return 0
   } finally {
     restore()

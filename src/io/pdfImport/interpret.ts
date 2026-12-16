@@ -120,7 +120,8 @@ const CONNECTOR_RULES: [RegExp, string][] = [
 ]
 
 export function signalOf(text: string): { signal: SignalFamily; connector: string } | null {
-  for (const [re, signal, connector] of SIGNAL_RULES) if (re.test(text)) return { signal, connector: connectorOf(text) ?? connector }
+  for (const [re, signal, connector] of SIGNAL_RULES)
+    if (re.test(text)) return { signal, connector: connectorOf(text) ?? connector }
   return null
 }
 
@@ -129,14 +130,18 @@ const connectorOf = (text: string) => CONNECTOR_RULES.find(([re]) => re.test(tex
 function directionOf(name: string): PortDirection | null {
   if (/\b(OUT(PUT)?S?|SORTIES?|PGM|TX|SEND|DEPART|DÉPART|AUX ?OUT)\b/i.test(name)) return 'out'
   if (/\b(IN(PUT)?S?|ENTR[ÉE]ES?|RX|RETURN|RETOUR)\b/i.test(name)) return 'in'
-  if (/\b(DANTE|AES67|ETH(ERNET)?|LAN|NET(WORK)?|RJ-?45|ETHERCON|R[ÉE]SEAU|PRI|SEC|INTERCOM)\b/i.test(name)) return 'bidir'
+  if (/\b(DANTE|AES67|ETH(ERNET)?|LAN|NET(WORK)?|RJ-?45|ETHERCON|R[ÉE]SEAU|PRI|SEC|INTERCOM)\b/i.test(name))
+    return 'bidir'
   return null
 }
 
 /** Famille d'un équipement d'après les mots de son cadre (sans fiche reconnue). */
 const FAMILY_RULES: [RegExp, EquipmentFamily][] = [
   [/\b(console (lumi[eè]re|light)|pupitre|grand ?ma|ma ?[23]|chamsys|avolites|eos|hog)\b/i, 'lightingControl'],
-  [/\b(lyre|wash|spot|beam|d[ée]coupe|fresnel|par ?\d*|led ?bar|projecteur (asservi|lumi[eè]re)|strobe)\b/i, 'luminaire'],
+  [
+    /\b(lyre|wash|spot|beam|d[ée]coupe|fresnel|par ?\d*|led ?bar|projecteur (asservi|lumi[eè]re)|strobe)\b/i,
+    'luminaire',
+  ],
   [/\b(splitter dmx|booster dmx|node|art-?net|dmx)\b/i, 'dmxDistribution'],
   [/\b(stage ?box|rio|boitier de sc[eè]ne|boîtier de scène)\b/i, 'stagebox'],
   [/\b(console|mixer|mixage|table|foh|mon(itor)? console)\b/i, 'console'],
@@ -158,17 +163,37 @@ const FAMILY_RULES: [RegExp, EquipmentFamily][] = [
 
 /** Pictogramme par défaut d'une famille */
 export const PICTOGRAM_OF: Record<EquipmentFamily, PictogramId> = {
-  capture: 'mic', console: 'console', stagebox: 'stagebox', processing: 'processor', amplification: 'amp',
-  speaker: 'speaker', wireless: 'wireless', recording: 'recorder', camera: 'camera', videoSwitcher: 'switcher',
-  videoRouting: 'router', display: 'display', intercom: 'intercom', network: 'switch', sync: 'clock',
-  control: 'control', power: 'power', passive: 'patch', luminaire: 'light', lightingControl: 'console',
-  dmxDistribution: 'switch', module: 'processor',
+  capture: 'mic',
+  console: 'console',
+  stagebox: 'stagebox',
+  processing: 'processor',
+  amplification: 'amp',
+  speaker: 'speaker',
+  wireless: 'wireless',
+  recording: 'recorder',
+  camera: 'camera',
+  videoSwitcher: 'switcher',
+  videoRouting: 'router',
+  display: 'display',
+  intercom: 'intercom',
+  network: 'switch',
+  sync: 'clock',
+  control: 'control',
+  power: 'power',
+  passive: 'patch',
+  luminaire: 'light',
+  lightingControl: 'console',
+  dmxDistribution: 'switch',
+  module: 'processor',
 }
 
 const DOMAIN_SIGNAL: Record<string, SignalFamily> = {
-  sound: 'audioAnalog', image: 'video', light: 'dmx', network: 'network', distribution: 'power',
+  sound: 'audioAnalog',
+  image: 'video',
+  light: 'dmx',
+  network: 'network',
+  distribution: 'power',
 }
-
 
 /** Fiche de la bibliothèque dont le fabricant et le modèle figurent dans le cadre. */
 export function matchTemplate(text: string, library: EquipmentTemplate[]): EquipmentTemplate | null {
@@ -192,8 +217,10 @@ export function matchTemplate(text: string, library: EquipmentTemplate[]): Equip
 
 // ---------- Géométrie ----------
 
-const inside = (b: Box, x: number, y: number, m = 0) => x >= b.x - m && x <= b.x + b.w + m && y >= b.y - m && y <= b.y + b.h + m
-const contains = (a: Box, b: Box) => b.x >= a.x - TOL && b.y >= a.y - TOL && b.x + b.w <= a.x + a.w + TOL && b.y + b.h <= a.y + a.h + TOL
+const inside = (b: Box, x: number, y: number, m = 0) =>
+  x >= b.x - m && x <= b.x + b.w + m && y >= b.y - m && y <= b.y + b.h + m
+const contains = (a: Box, b: Box) =>
+  b.x >= a.x - TOL && b.y >= a.y - TOL && b.x + b.w <= a.x + a.w + TOL && b.y + b.h <= a.y + a.h + TOL
 const center = (t: PdfText): [number, number] => [t.x + t.w / 2, t.y + t.h / 2]
 
 /** Distance d'un point au bord d'un cadre (0 sur le bord), et côté le plus proche. */
@@ -227,7 +254,15 @@ function textSegDist(t: PdfText, s: PdfSegment) {
 function dedupeRects(rects: PdfRect[]): Box[] {
   const out: Box[] = []
   for (const r of rects) {
-    if (!out.some((o) => Math.abs(o.x - r.x) < TOL && Math.abs(o.y - r.y) < TOL && Math.abs(o.w - r.w) < TOL && Math.abs(o.h - r.h) < TOL)) {
+    if (
+      !out.some(
+        (o) =>
+          Math.abs(o.x - r.x) < TOL &&
+          Math.abs(o.y - r.y) < TOL &&
+          Math.abs(o.w - r.w) < TOL &&
+          Math.abs(o.h - r.h) < TOL,
+      )
+    ) {
       out.push({ x: r.x, y: r.y, w: r.w, h: r.h })
     }
   }
@@ -236,13 +271,23 @@ function dedupeRects(rects: PdfRect[]): Box[] {
 
 export function interpretPage(page: PdfPage, library: EquipmentTemplate[]): PageInterpretation {
   const base: PageInterpretation = {
-    page: page.index, width: page.width, height: page.height, kind: 'vector', equipment: [], links: [], looseText: [], unresolved: 0,
+    page: page.index,
+    width: page.width,
+    height: page.height,
+    kind: 'vector',
+    equipment: [],
+    links: [],
+    looseText: [],
+    unresolved: 0,
   }
-  if (!page.texts.length && !page.segments.length && !page.rects.length) return { ...base, kind: page.images ? 'raster' : 'empty' }
+  if (!page.texts.length && !page.segments.length && !page.rects.length)
+    return { ...base, kind: page.images ? 'raster' : 'empty' }
 
   // 1. Cadres candidats : ni minuscules, ni cadre de page ; ceux qui en contiennent d'autres sont des
   //    zones ou des cartouches, ceux qui sont dans un autre sont des détails (connecteurs dessinés)
-  const all = dedupeRects(page.rects).filter((b) => b.w >= 24 && b.h >= 14 && b.w < page.width * 0.85 && b.h < page.height * 0.85)
+  const all = dedupeRects(page.rects).filter(
+    (b) => b.w >= 24 && b.h >= 14 && b.w < page.width * 0.85 && b.h < page.height * 0.85,
+  )
   const containers = new Set(all.filter((a) => all.filter((b) => b !== a && contains(a, b)).length >= 2))
   let boxes = all.filter((b) => !containers.has(b) && !all.some((a) => a !== b && !containers.has(a) && contains(a, b)))
 
@@ -262,18 +307,24 @@ export function interpretPage(page: PdfPage, library: EquipmentTemplate[]): Page
   // 3. Tracés : segments hors cadres, regroupés en tracés continus
   const nearBorder = (x: number, y: number) => boxes.find((b) => inside(b, x, y, 6) && edgeOf(b, x, y).d <= 6)
   // Bords et séparations internes d'un cadre : ignorés
-  const segments = page.segments.filter((s) => !boxes.some((b) => inside(b, s.x1, s.y1, TOL) && inside(b, s.x2, s.y2, TOL)))
+  const segments = page.segments.filter(
+    (s) => !boxes.some((b) => inside(b, s.x1, s.y1, TOL) && inside(b, s.x2, s.y2, TOL)),
+  )
   const parent = segments.map((_, i) => i)
   const find = (i: number): number => (parent[i] === i ? i : (parent[i] = find(parent[i])))
   const key = (x: number, y: number) => `${Math.round(x / TOL)}:${Math.round(y / TOL)}`
   const at = new Map<string, number[]>()
   segments.forEach((s, i) => {
-    for (const [x, y] of [[s.x1, s.y1], [s.x2, s.y2]]) {
+    for (const [x, y] of [
+      [s.x1, s.y1],
+      [s.x2, s.y2],
+    ]) {
       // Extrémités voisines : on regarde aussi les cases adjacentes de la grille
-      for (const dx of [-1, 0, 1]) for (const dy of [-1, 0, 1]) {
-        const k = `${Math.round(x / TOL) + dx}:${Math.round(y / TOL) + dy}`
-        for (const j of at.get(k) ?? []) parent[find(j)] = find(i)
-      }
+      for (const dx of [-1, 0, 1])
+        for (const dy of [-1, 0, 1]) {
+          const k = `${Math.round(x / TOL) + dx}:${Math.round(y / TOL) + dy}`
+          for (const j of at.get(k) ?? []) parent[find(j)] = find(i)
+        }
       const k = key(x, y)
       at.set(k, [...(at.get(k) ?? []), i])
     }
@@ -283,8 +334,18 @@ export function interpretPage(page: PdfPage, library: EquipmentTemplate[]): Page
 
   // 4. Équipements (les ports sont créés en reliant les tracés)
   const eqs: (ImportedEquipment & { texts: PdfText[]; used: Set<PdfText> })[] = boxes.map((box, i) => ({
-    key: `eq${i + 1}`, name: '', model: '', notes: [], box, ports: [], family: 'passive', familyFrom: 'default',
-    pictogram: 'patch', links: 0, texts: textsOf.get(box) ?? [], used: new Set(),
+    key: `eq${i + 1}`,
+    name: '',
+    model: '',
+    notes: [],
+    box,
+    ports: [],
+    family: 'passive',
+    familyFrom: 'default',
+    pictogram: 'patch',
+    links: 0,
+    texts: textsOf.get(box) ?? [],
+    used: new Set(),
   }))
   const eqOfBox = new Map(eqs.map((e) => [e.box, e]))
 
@@ -295,10 +356,19 @@ export function interpretPage(page: PdfPage, library: EquipmentTemplate[]): Page
     const label = e.texts
       .filter((t) => {
         const [cx, cy] = center(t)
-        if (horizontal) return Math.abs(cy - y) <= Math.max(9, t.h * 1.3) && (side === 'left' ? cx < e.box.x + e.box.w / 2 : cx > e.box.x + e.box.w / 2)
-        return Math.abs(cx - x) <= Math.max(24, t.w / 2 + 4) && (side === 'top' ? cy < e.box.y + e.box.h / 2 : cy > e.box.y + e.box.h / 2)
+        if (horizontal)
+          return (
+            Math.abs(cy - y) <= Math.max(9, t.h * 1.3) &&
+            (side === 'left' ? cx < e.box.x + e.box.w / 2 : cx > e.box.x + e.box.w / 2)
+          )
+        return (
+          Math.abs(cx - x) <= Math.max(24, t.w / 2 + 4) &&
+          (side === 'top' ? cy < e.box.y + e.box.h / 2 : cy > e.box.y + e.box.h / 2)
+        )
       })
-      .sort((a, b) => Math.hypot(center(a)[0] - x, center(a)[1] - y) - Math.hypot(center(b)[0] - x, center(b)[1] - y))[0]
+      .sort(
+        (a, b) => Math.hypot(center(a)[0] - x, center(a)[1] - y) - Math.hypot(center(b)[0] - x, center(b)[1] - y),
+      )[0]
     const existing = label ? e.ports.find((p) => p.name === label.str && p.side === side) : undefined
     if (existing) return existing
     if (label) e.used.add(label)
@@ -320,12 +390,19 @@ export function interpretPage(page: PdfPage, library: EquipmentTemplate[]): Page
     return port
   }
 
-  const rawLinks: { a: { e: (typeof eqs)[number]; p: ImportedPort }; b: { e: (typeof eqs)[number]; p: ImportedPort }; segs: PdfSegment[] }[] = []
+  const rawLinks: {
+    a: { e: (typeof eqs)[number]; p: ImportedPort }
+    b: { e: (typeof eqs)[number]; p: ImportedPort }
+    segs: PdfSegment[]
+  }[] = []
   for (const segs of groups.values()) {
     // Points du tracé posés sur le bord d'un cadre : un par cadre (le plus proche du bord)
     const hits = new Map<Box, { x: number; y: number; d: number }>()
     for (const s of segs) {
-      for (const [x, y] of [[s.x1, s.y1], [s.x2, s.y2]]) {
+      for (const [x, y] of [
+        [s.x1, s.y1],
+        [s.x2, s.y2],
+      ]) {
         const b = nearBorder(x, y)
         if (!b) continue
         const d = edgeOf(b, x, y).d
@@ -366,9 +443,16 @@ export function interpretPage(page: PdfPage, library: EquipmentTemplate[]): Page
         const side: Side = nearRight && !nearLeft ? 'right' : 'left'
         const dir = directionOf(t.str)
         e.ports.push({
-          key: `${e.key}p${e.ports.length + 1}`, name: t.str, unnamed: false,
-          direction: dir ?? (side === 'left' ? 'in' : 'out'), directionFrom: dir ? 'keyword' : 'side',
-          signal: 'audioAnalog', signalFrom: 'default', connector: connectorOf(t.str) ?? 'unspecified', side, along: cy,
+          key: `${e.key}p${e.ports.length + 1}`,
+          name: t.str,
+          unnamed: false,
+          direction: dir ?? (side === 'left' ? 'in' : 'out'),
+          directionFrom: dir ? 'keyword' : 'side',
+          signal: 'audioAnalog',
+          signalFrom: 'default',
+          connector: connectorOf(t.str) ?? 'unspecified',
+          side,
+          along: cy,
         })
       } else e.notes.push(t.str)
     }
@@ -416,14 +500,24 @@ export function interpretPage(page: PdfPage, library: EquipmentTemplate[]): Page
     const tokens = words.split(/\s+/).filter(Boolean)
     const ref = tokens.find((w) => /^[A-Z]{0,5}[-_.]?\d{1,4}[A-Z]?$/i.test(w) && !/^\d+([.,]\d+)?m$/i.test(w))
     const len = /(\d+(?:[.,]\d+)?)\s?m\b/i.exec(words)
-    const note = tokens.filter((w) => w !== ref).join(' ').replace(/(\d+(?:[.,]\d+)?)\s?m\b/i, '').trim()
+    const note = tokens
+      .filter((w) => w !== ref)
+      .join(' ')
+      .replace(/(\d+(?:[.,]\d+)?)\s?m\b/i, '')
+      .trim()
     // Câble réseau (Cat6...) entre deux ports Dante : le signal est celui des ports
     const onCable = signalOf(words)
     const onPorts = signalOf(`${src.p.name} ${dst.p.name}`)
-    const found = onCable && onPorts && onCable.signal === 'network' ? onPorts : onCable ?? onPorts
+    const found = onCable && onPorts && onCable.signal === 'network' ? onPorts : (onCable ?? onPorts)
     src.e.links++
     dst.e.links++
-    const pts: [number, number][] = l.segs.flatMap((s) => [[s.x1, s.y1], [s.x2, s.y2]] as [number, number][])
+    const pts: [number, number][] = l.segs.flatMap(
+      (s) =>
+        [
+          [s.x1, s.y1],
+          [s.x2, s.y2],
+        ] as [number, number][],
+    )
     return {
       key: `lk${i + 1}`,
       from: { eq: src.e.key, port: src.p.key },
@@ -466,7 +560,9 @@ export function interpretPage(page: PdfPage, library: EquipmentTemplate[]): Page
   // Ports : signal de leur liaison, sinon d'après leur nom, sinon d'après l'équipement
   for (const e of eqs) {
     for (const p of e.ports) {
-      const l = links.find((x) => (x.from.eq === e.key && x.from.port === p.key) || (x.to.eq === e.key && x.to.port === p.key))
+      const l = links.find(
+        (x) => (x.from.eq === e.key && x.from.port === p.key) || (x.to.eq === e.key && x.to.port === p.key),
+      )
       const own = signalOf(p.name)
       if (l) {
         p.signal = l.signal
@@ -484,8 +580,17 @@ export function interpretPage(page: PdfPage, library: EquipmentTemplate[]): Page
   }
 
   const equipment = eqs.map((e): ImportedEquipment => ({
-    key: e.key, name: e.name, model: e.model, notes: e.notes, box: e.box, ports: e.ports, family: e.family,
-    familyFrom: e.familyFrom, pictogram: e.pictogram, links: e.links, ...(e.match ? { match: e.match } : {}),
+    key: e.key,
+    name: e.name,
+    model: e.model,
+    notes: e.notes,
+    box: e.box,
+    ports: e.ports,
+    family: e.family,
+    familyFrom: e.familyFrom,
+    pictogram: e.pictogram,
+    links: e.links,
+    ...(e.match ? { match: e.match } : {}),
   }))
   return { ...base, equipment, links }
 }

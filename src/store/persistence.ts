@@ -10,19 +10,36 @@ const KEY = 'avd.currentProject'
 const RECENT_KEY = 'avd.recent'
 const projectKey = (id: string) => 'avd.project.' + id
 const RECENT_MAX = 8
-export interface RecentProject { id: string; name: string; updatedAt: string; equipment: number }
-const entryOf = (p: Project): RecentProject => ({ id: p.id, name: p.name, updatedAt: p.updatedAt, equipment: Object.keys(p.equipment).length })
+export interface RecentProject {
+  id: string
+  name: string
+  updatedAt: string
+  equipment: number
+}
+const entryOf = (p: Project): RecentProject => ({
+  id: p.id,
+  name: p.name,
+  updatedAt: p.updatedAt,
+  equipment: Object.keys(p.equipment).length,
+})
 let restored: RecentProject | null = null
 export const restoredProject = () => restored
 // L’écran d’accueil utilise un projet vide transitoire, qui ne doit pas devenir un récent.
 let idleProjectId: string | null = null
-export const setRecoveryIdleProject = (id: string) => { idleProjectId = id }
+export const setRecoveryIdleProject = (id: string) => {
+  idleProjectId = id
+}
 
 export async function listRecent(): Promise<RecentProject[]> {
-  try { const v = await get(RECENT_KEY); return Array.isArray(v) ? v : [] } catch { return [] }
+  try {
+    const v = await get(RECENT_KEY)
+    return Array.isArray(v) ? v : []
+  } catch {
+    return []
+  }
 }
 async function remember(p: Project) {
-  const list = [entryOf(p), ...(await listRecent()).filter(r => r.id !== p.id)]
+  const list = [entryOf(p), ...(await listRecent()).filter((r) => r.id !== p.id)]
   await set(projectKey(p.id), p)
   await set(RECENT_KEY, list.slice(0, RECENT_MAX))
   // Projet sorti des récents : son instantané local est libéré seulement si un fichier .avd le conserve.
@@ -34,11 +51,19 @@ export async function loadRecent(id: string): Promise<Project | null> {
     const path = useSaveFolder.getState().projectFiles[id]
     const p = path ? await readProjectFile(path) : await get(projectKey(id))
     return isProject(p) ? p : null
-  } catch { return null }
+  } catch {
+    return null
+  }
 }
 export async function forgetRecent(id: string): Promise<void> {
-  try { await set(RECENT_KEY, (await listRecent()).filter(r => r.id !== id)) }
-  catch { /* Stockage indisponible : le raccourci reste affiché. */ }
+  try {
+    await set(
+      RECENT_KEY,
+      (await listRecent()).filter((r) => r.id !== id),
+    )
+  } catch {
+    /* Stockage indisponible : le raccourci reste affiché. */
+  }
 }
 export async function restoreProject(): Promise<void> {
   try {
@@ -47,8 +72,9 @@ export async function restoreProject(): Promise<void> {
     if (!isProject(p)) return
     const path = useSaveFolder.getState().projectFiles[p.id]
     if (stored?.saved === true && path) {
-      try { useProject.getState().load(await readProjectFile(path)) }
-      catch {
+      try {
+        useProject.getState().load(await readProjectFile(path))
+      } catch {
         // Disque retiré ou fichier déplacé : la copie interne reste récupérable.
         useProject.getState().load(p)
         useProject.getState().markUnsaved()
@@ -59,8 +85,10 @@ export async function restoreProject(): Promise<void> {
     }
     // Une récupération après plantage n'est jamais présentée comme un fichier principal enregistré.
     restored = entryOf(p)
-    if (!(await listRecent()).some(r => r.id === p.id)) await remember(p)
-  } catch { /* Premier lancement ou stockage indisponible. */ }
+    if (!(await listRecent()).some((r) => r.id === p.id)) await remember(p)
+  } catch {
+    /* Premier lancement ou stockage indisponible. */
+  }
 }
 
 let timer: ReturnType<typeof setTimeout> | undefined
@@ -78,13 +106,15 @@ export function flushRecovery(): Promise<void> {
     waiting.delete(p.id)
     waiting.set(p.id, { project: p, saved })
   }
-  writes = writes.catch(() => {}).then(async () => {
-    for (const [id, snapshot] of waiting) {
-      await remember(snapshot.project)
-      await set(KEY, snapshot)
-      if (waiting.get(id) === snapshot) waiting.delete(id)
-    }
-  })
+  writes = writes
+    .catch(() => {})
+    .then(async () => {
+      for (const [id, snapshot] of waiting) {
+        await remember(snapshot.project)
+        await set(KEY, snapshot)
+        if (waiting.get(id) === snapshot) waiting.delete(id)
+      }
+    })
   return writes
 }
 export async function discardRecovery(): Promise<void> {
@@ -102,7 +132,12 @@ export function startAutosave(): () => void {
     if (s.project.id !== prev.project.id && pending) void flushRecovery().catch(() => {})
     pending = s.project
     clearTimeout(timer)
-    timer = setTimeout(() => { void flushRecovery().catch(() => {}) }, 600)
+    timer = setTimeout(() => {
+      void flushRecovery().catch(() => {})
+    }, 600)
   })
-  return () => { unsubscribe(); void flushRecovery().catch(() => {}) }
+  return () => {
+    unsubscribe()
+    void flushRecovery().catch(() => {})
+  }
 }

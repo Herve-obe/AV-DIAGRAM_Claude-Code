@@ -20,13 +20,18 @@ export function backupName(base: string, date: Date): string {
 
 /** Sauvegardes à supprimer pour n'en garder que `keep` (les plus anciennes d'abord). */
 export function backupsToDelete(names: string[], base: string, keep: number): string[] {
-  const re = new RegExp(`^${base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}_\\d{4}-\\d{2}-\\d{2}_\\d{2}-\\d{2}-\\d{2}\\.avd$`)
+  const re = new RegExp(
+    `^${base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}_\\d{4}-\\d{2}-\\d{2}_\\d{2}-\\d{2}-\\d{2}\\.avd$`,
+  )
   const mine = names.filter((n) => re.test(n)).sort()
   return mine.slice(0, Math.max(0, mine.length - keep))
 }
 
 /** Premier dossier qu'on peut créer (le dossier du fichier peut ne pas être autorisé en écriture). */
-async function firstWritable(candidates: Promise<string>[], mkdir: (p: string, o: { recursive: boolean }) => Promise<void>): Promise<string> {
+async function firstWritable(
+  candidates: Promise<string>[],
+  mkdir: (p: string, o: { recursive: boolean }) => Promise<void>,
+): Promise<string> {
   let last: unknown
   for (const c of candidates) {
     const path = await c
@@ -49,10 +54,14 @@ export async function writeBackup(project: Project): Promise<boolean> {
     const { dirname, join } = await import('@tauri-apps/api/path')
     const { mkdir, readDir, remove, writeTextFile } = await import('@tauri-apps/plugin-fs')
     // Encodage injectif, y compris sur les disques insensibles à la casse.
-    const base = 'project-' + Array.from(new TextEncoder().encode(project.id), b => b.toString(16).padStart(2, '0')).join('')
+    const base =
+      'project-' + Array.from(new TextEncoder().encode(project.id), (b) => b.toString(16).padStart(2, '0')).join('')
     // À côté du fichier du projet (comme Pro Tools), sinon dans le dossier des projets
     const roots = [...new Set([own ? await dirname(own) : null, st.dir].filter((r): r is string => !!r))]
-    const folder = await firstWritable(roots.map((r) => join(r, BACKUP_DIR, base)), mkdir)
+    const folder = await firstWritable(
+      roots.map((r) => join(r, BACKUP_DIR, base)),
+      mkdir,
+    )
     const path = await join(folder, backupName(base, new Date()))
     await writeTextFile(path, JSON.stringify(project, null, 2))
     const names = (await readDir(folder)).filter((e) => e.isFile).map((e) => e.name)

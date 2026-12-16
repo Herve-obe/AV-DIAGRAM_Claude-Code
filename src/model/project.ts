@@ -7,7 +7,19 @@ import { PAPER_SIZES } from './types'
 import { BLOCK_SCALE_MAX, BLOCK_SCALE_MIN, storedBlockScale } from './blockScale'
 import { isFloorPlan, isPlanPlacement } from './floorPlan'
 import { copiedPort, isEquipmentDeployment, isPortDeployment, isPowerCircuits, templatePort } from './deployment'
-import type { Annotation, Equipment, EquipmentTemplate, Link, Multicore, PortDef, Project, ProjectInfo, ProjectSettings, Rotation, Zone } from './types'
+import type {
+  Annotation,
+  Equipment,
+  EquipmentTemplate,
+  Link,
+  Multicore,
+  PortDef,
+  Project,
+  ProjectInfo,
+  ProjectSettings,
+  Rotation,
+  Zone,
+} from './types'
 
 export function uid(prefix: string): string {
   return `${prefix}_${Math.random().toString(36).slice(2, 10)}`
@@ -50,9 +62,19 @@ export function normalizeProject(project: Project): Project {
   const sheets = project.sheets?.length ? project.sheets : [{ id: DEFAULT_SHEET_ID, name: 'Synoptique' }]
   const ids = new Set(sheets.map((s) => s.id))
   const equipment = Object.fromEntries(
-    Object.entries(project.equipment).map(([k, e]) => [k, e.sheetId && ids.has(e.sheetId) ? e : { ...e, sheetId: sheets[0].id }]),
+    Object.entries(project.equipment).map(([k, e]) => [
+      k,
+      e.sheetId && ids.has(e.sheetId) ? e : { ...e, sheetId: sheets[0].id },
+    ]),
   )
-  return { ...project, sheets, equipment, annotations: project.annotations ?? {}, multicores: project.multicores ?? {}, racks: project.racks ?? {} }
+  return {
+    ...project,
+    sheets,
+    equipment,
+    annotations: project.annotations ?? {},
+    multicores: project.multicores ?? {},
+    racks: project.racks ?? {},
+  }
 }
 
 function touch(p: Project): Project {
@@ -90,7 +112,7 @@ export function addEquipment(
     rackU: template.rackU,
     depthMm: template.depthMm,
     poeBudgetW: template.poeBudgetW,
-    slots: template.slots?.map(s => ({ ...s })),
+    slots: template.slots?.map((s) => ({ ...s })),
     moduleType: template.moduleType,
     zoneId: extra.zoneId,
     sheetId: extra.sheetId ?? project.sheets?.[0]?.id ?? DEFAULT_SHEET_ID,
@@ -117,7 +139,7 @@ export function rotateEquipment(project: Project, ids: string[], step: 1 | -1): 
   for (const id of ids) {
     const eq = equipment[id]
     if (!eq) continue
-    const rotation = ((((eq.rotation ?? 0) + step * 90) % 360) + 360) % 360 as Rotation
+    const rotation = (((((eq.rotation ?? 0) + step * 90) % 360) + 360) % 360) as Rotation
     equipment[id] = { ...eq, rotation }
     changed = true
   }
@@ -190,8 +212,10 @@ export function connect(project: Project, a: PortRef, b: PortRef): { project: Pr
 
   const duplicate = Object.values(project.links).some(
     (l) =>
-      l.source.equipmentId === source.equipmentId && l.source.portId === source.portId &&
-      l.target.equipmentId === target.equipmentId && l.target.portId === target.portId,
+      l.source.equipmentId === source.equipmentId &&
+      l.source.portId === source.portId &&
+      l.target.equipmentId === target.equipmentId &&
+      l.target.portId === target.portId,
   )
   if (duplicate) return { project, id: null }
 
@@ -217,12 +241,17 @@ export function connect(project: Project, a: PortRef, b: PortRef): { project: Pr
   return { project: touch({ ...project, links: { ...project.links, [id]: link } }), id }
 }
 
-export function updateLink(project: Project, id: string, patch: Partial<Omit<Link, 'id' | 'source' | 'target'>>): Project {
+export function updateLink(
+  project: Project,
+  id: string,
+  patch: Partial<Omit<Link, 'id' | 'source' | 'target'>>,
+): Project {
   const l = project.links[id]
   if (!l) return project
   const merged = { ...l, ...patch }
-  if (merged.bitrateMbps !== undefined && (!Number.isFinite(merged.bitrateMbps) || merged.bitrateMbps < 0)) return project
-  if ([merged.bendX, merged.bendY].some(v => v !== undefined && !Number.isFinite(v))) return project
+  if (merged.bitrateMbps !== undefined && (!Number.isFinite(merged.bitrateMbps) || merged.bitrateMbps < 0))
+    return project
+  if ([merged.bendX, merged.bendY].some((v) => v !== undefined && !Number.isFinite(v))) return project
   if ('num' in patch) merged.label = labelOf(project, merged)
   return touch({ ...project, links: { ...project.links, [id]: merged } })
 }
@@ -275,10 +304,12 @@ export function renumberLinks(project: Project): Project {
   }
   const links: Record<string, Link> = {}
   for (const list of groups.values()) {
-    list.sort((a, b) => a.num - b.num).forEach((l, i) => {
-      const next = { ...l, num: i + 1 }
-      links[l.id] = { ...next, label: labelOf(project, next) }
-    })
+    list
+      .sort((a, b) => a.num - b.num)
+      .forEach((l, i) => {
+        const next = { ...l, num: i + 1 }
+        links[l.id] = { ...next, label: labelOf(project, next) }
+      })
   }
   return touch({ ...project, links })
 }
@@ -288,10 +319,18 @@ export function assignFreshNum(project: Project, linkId: string): Project {
   const l = project.links[linkId]
   if (!l) return project
   const series = seriesOf(project, l)
-  const num = 1 + Math.max(0, ...Object.values(project.links)
-    .filter((x) => x.id !== linkId)
-    .filter((x) => { const s = seriesOf(project, x); return s.zone === series.zone && s.signal === series.signal })
-    .map((x) => x.num))
+  const num =
+    1 +
+    Math.max(
+      0,
+      ...Object.values(project.links)
+        .filter((x) => x.id !== linkId)
+        .filter((x) => {
+          const s = seriesOf(project, x)
+          return s.zone === series.zone && s.signal === series.signal
+        })
+        .map((x) => x.num),
+    )
   const next = { ...l, num }
   return { ...project, links: { ...project.links, [linkId]: { ...next, label: labelOf(project, next) } } }
 }
@@ -301,67 +340,197 @@ const RESERVED_IDS = new Set(['__proto__', 'constructor', 'prototype'])
 
 export function isProject(value: unknown): value is Project {
   const object = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x)
-  const strings = (x: unknown, required: string[], optional: string[] = []) => object(x)
-    && required.every((k) => typeof x[k] === 'string')
-    && optional.every((k) => x[k] === undefined || typeof x[k] === 'string')
-  const numbers = (x: unknown, required: string[], optional: string[] = []) => object(x)
-    && required.every((k) => typeof x[k] === 'number' && Number.isFinite(x[k]))
-    && optional.every((k) => x[k] === undefined || (typeof x[k] === 'number' && Number.isFinite(x[k])))
+  const strings = (x: unknown, required: string[], optional: string[] = []) =>
+    object(x) &&
+    required.every((k) => typeof x[k] === 'string') &&
+    optional.every((k) => x[k] === undefined || typeof x[k] === 'string')
+  const numbers = (x: unknown, required: string[], optional: string[] = []) =>
+    object(x) &&
+    required.every((k) => typeof x[k] === 'number' && Number.isFinite(x[k])) &&
+    optional.every((k) => x[k] === undefined || (typeof x[k] === 'number' && Number.isFinite(x[k])))
   const stringList = (x: unknown) => x === undefined || (Array.isArray(x) && x.every((s) => typeof s === 'string'))
   const point = (x: unknown) => numbers(x, ['x', 'y'])
   // Identifiants réservés refusés : un fichier piégé ne peut pas viser le prototype lors d'une fusion
-  const entries = (x: unknown, check: (item: Record<string, unknown>) => boolean) => object(x)
-    && Object.entries(x).every(([id, item]) => object(item) && item.id === id && id.length > 0 && !RESERVED_IDS.has(id) && check(item))
+  const entries = (x: unknown, check: (item: Record<string, unknown>) => boolean) =>
+    object(x) &&
+    Object.entries(x).every(
+      ([id, item]) => object(item) && item.id === id && id.length > 0 && !RESERVED_IDS.has(id) && check(item),
+    )
 
   if (!object(value)) return false
   const v = value as unknown as Project
   if (v.format !== 1 || !strings(v, ['id', 'name', 'createdAt', 'updatedAt']) || !v.id) return false
   if (!Array.isArray(v.zones) || !v.zones.every((z) => strings(z, ['id', 'name', 'code']))) return false
-  if (!strings(v.settings, ['cableFormat', 'defaultZoneCode']) || !numbers(v.settings, ['mainsVoltage']) || v.settings.mainsVoltage <= 0) return false
+  if (
+    !strings(v.settings, ['cableFormat', 'defaultZoneCode']) ||
+    !numbers(v.settings, ['mainsVoltage']) ||
+    v.settings.mainsVoltage <= 0
+  )
+    return false
   if (!stringList(v.settings.mutedRules)) return false
   if (v.settings.powerCircuits !== undefined && !isPowerCircuits(v.settings.powerCircuits)) return false
-  if (v.settings.typeCodes !== undefined && (!object(v.settings.typeCodes) || !Object.values(v.settings.typeCodes).every((s) => typeof s === 'string'))) return false
+  if (
+    v.settings.typeCodes !== undefined &&
+    (!object(v.settings.typeCodes) || !Object.values(v.settings.typeCodes).every((s) => typeof s === 'string'))
+  )
+    return false
 
-  if (!entries(v.equipment, (e) => strings(e, ['id', 'templateId', 'name', 'model', 'family', 'pictogram'], ['manufacturer', 'domain', 'zoneId', 'sheetId', 'notes'])
-    && isEquipmentDeployment(e as unknown as Equipment)
-    && point(e.position) && (e.plan === undefined || isPlanPlacement(e.plan)) && numbers(e, [], ['powerW', 'weightKg', 'rackU', 'depthMm'])
-    && ['powerW', 'weightKg', 'rackU', 'depthMm'].every(k => e[k] === undefined || (e[k] as number) >= 0)
-    && (e.moduleType === undefined || typeof e.moduleType === 'string')
-    && (e.slots === undefined || (Array.isArray(e.slots) && e.slots.every(s => strings(s, ['id', 'name', 'type']) && s.id && s.type && (s.accepts === undefined || (Array.isArray(s.accepts) && s.accepts.every((a: unknown) => typeof a === 'string')))) && new Set(e.slots.map(s => s.id)).size === e.slots.length))
-    && (e.modules === undefined || (Array.isArray(e.modules) && e.modules.every(m => strings(m, ['id', 'slotId', 'templateId', 'model', 'type'], ['manufacturer']) && m.id && numbers(m, [], ['powerW', 'weightKg'])
-      && Array.isArray(e.slots) && e.slots.some(s => object(s) && s.id === m.slotId)
-      && ['powerW', 'weightKg'].every(k => m[k] === undefined || (m[k] as number) >= 0)
-      && Array.isArray(m.portIds) && m.portIds.every((id: unknown) => typeof id === 'string' && Array.isArray(e.ports) && e.ports.some(p => object(p) && p.id === id)))
-      && new Set(e.modules.map(m => m.id)).size === e.modules.length && new Set(e.modules.map(m => m.slotId)).size === e.modules.length
-      && new Set(e.modules.flatMap(m => m.portIds as string[])).size === e.modules.flatMap(m => m.portIds as string[]).length))
-    && (e.rotation === undefined || [0, 90, 180, 270].includes(e.rotation as number))
-    && (e.portsExpanded === undefined || typeof e.portsExpanded === 'boolean')
-    && stringList(e.shownPorts)
-    && (e.scale === undefined || (typeof e.scale === 'number' && e.scale >= BLOCK_SCALE_MIN && e.scale <= BLOCK_SCALE_MAX))
-    && stringList(e.dismissedHints)
-    && (e.mount === undefined || (strings(e.mount, ['rackId', 'face']) && numbers(e.mount, ['u']) && ['front', 'rear'].includes((e.mount as Record<string, unknown>).face as string)))
-    && Array.isArray(e.ports) && e.ports.every((p) => strings(p, ['id', 'name', 'direction', 'signal', 'connector'], ['level', 'format', 'phantom'])
-      && ['in', 'out', 'bidir'].includes(p.direction)
-      && (SIGNAL_FAMILIES as readonly string[]).includes(p.signal)
-      && isPortDeployment(p) && numbers(p, [], ['channels'])))) return false
-  if (!entries(v.links, (l) => strings(l, ['id', 'label'], ['cableTypeId', 'cableRef', 'multicoreId', 'notes'])
-    && numbers(l, ['num'], ['lengthM', 'channels', 'pair', 'bendX', 'bendY', 'bitrateMbps'])
-    && (l.bitrateMbps === undefined || (l.bitrateMbps as number) >= 0)
-    && strings(l.source, ['equipmentId', 'portId']) && strings(l.target, ['equipmentId', 'portId'])
-    && (l.customCable === undefined || isCustomCable(l.customCable))
-    && stringList(l.ignoredRules))) return false
+  if (
+    !entries(
+      v.equipment,
+      (e) =>
+        strings(
+          e,
+          ['id', 'templateId', 'name', 'model', 'family', 'pictogram'],
+          ['manufacturer', 'domain', 'zoneId', 'sheetId', 'notes'],
+        ) &&
+        isEquipmentDeployment(e as unknown as Equipment) &&
+        point(e.position) &&
+        (e.plan === undefined || isPlanPlacement(e.plan)) &&
+        numbers(e, [], ['powerW', 'weightKg', 'rackU', 'depthMm']) &&
+        ['powerW', 'weightKg', 'rackU', 'depthMm'].every((k) => e[k] === undefined || (e[k] as number) >= 0) &&
+        (e.moduleType === undefined || typeof e.moduleType === 'string') &&
+        (e.slots === undefined ||
+          (Array.isArray(e.slots) &&
+            e.slots.every(
+              (s) =>
+                strings(s, ['id', 'name', 'type']) &&
+                s.id &&
+                s.type &&
+                (s.accepts === undefined ||
+                  (Array.isArray(s.accepts) && s.accepts.every((a: unknown) => typeof a === 'string'))),
+            ) &&
+            new Set(e.slots.map((s) => s.id)).size === e.slots.length)) &&
+        (e.modules === undefined ||
+          (Array.isArray(e.modules) &&
+            e.modules.every(
+              (m) =>
+                strings(m, ['id', 'slotId', 'templateId', 'model', 'type'], ['manufacturer']) &&
+                m.id &&
+                numbers(m, [], ['powerW', 'weightKg']) &&
+                Array.isArray(e.slots) &&
+                e.slots.some((s) => object(s) && s.id === m.slotId) &&
+                ['powerW', 'weightKg'].every((k) => m[k] === undefined || (m[k] as number) >= 0) &&
+                Array.isArray(m.portIds) &&
+                m.portIds.every(
+                  (id: unknown) =>
+                    typeof id === 'string' && Array.isArray(e.ports) && e.ports.some((p) => object(p) && p.id === id),
+                ),
+            ) &&
+            new Set(e.modules.map((m) => m.id)).size === e.modules.length &&
+            new Set(e.modules.map((m) => m.slotId)).size === e.modules.length &&
+            new Set(e.modules.flatMap((m) => m.portIds as string[])).size ===
+              e.modules.flatMap((m) => m.portIds as string[]).length)) &&
+        (e.rotation === undefined || [0, 90, 180, 270].includes(e.rotation as number)) &&
+        (e.portsExpanded === undefined || typeof e.portsExpanded === 'boolean') &&
+        stringList(e.shownPorts) &&
+        (e.scale === undefined ||
+          (typeof e.scale === 'number' && e.scale >= BLOCK_SCALE_MIN && e.scale <= BLOCK_SCALE_MAX)) &&
+        stringList(e.dismissedHints) &&
+        (e.mount === undefined ||
+          (strings(e.mount, ['rackId', 'face']) &&
+            numbers(e.mount, ['u']) &&
+            ['front', 'rear'].includes((e.mount as Record<string, unknown>).face as string))) &&
+        Array.isArray(e.ports) &&
+        e.ports.every(
+          (p) =>
+            strings(p, ['id', 'name', 'direction', 'signal', 'connector'], ['level', 'format', 'phantom']) &&
+            ['in', 'out', 'bidir'].includes(p.direction) &&
+            (SIGNAL_FAMILIES as readonly string[]).includes(p.signal) &&
+            isPortDeployment(p) &&
+            numbers(p, [], ['channels']),
+        ),
+    )
+  )
+    return false
+  if (
+    !entries(
+      v.links,
+      (l) =>
+        strings(l, ['id', 'label'], ['cableTypeId', 'cableRef', 'multicoreId', 'notes']) &&
+        numbers(l, ['num'], ['lengthM', 'channels', 'pair', 'bendX', 'bendY', 'bitrateMbps']) &&
+        (l.bitrateMbps === undefined || (l.bitrateMbps as number) >= 0) &&
+        strings(l.source, ['equipmentId', 'portId']) &&
+        strings(l.target, ['equipmentId', 'portId']) &&
+        (l.customCable === undefined || isCustomCable(l.customCable)) &&
+        stringList(l.ignoredRules),
+    )
+  )
+    return false
 
   // Ces collections n'existaient pas dans les premiers fichiers ; normalizeProject les complète.
-  if (v.sheets !== undefined && (!Array.isArray(v.sheets) || !v.sheets.every((s) => strings(s, ['id', 'name'], ['parentId'])
-    && (s.groupPosition === undefined || point(s.groupPosition)) && (s.plan === undefined || isFloorPlan(s.plan))))) return false
-  if (v.annotations !== undefined && !entries(v.annotations, (a) => strings(a, ['id', 'kind', 'sheetId', 'text'], ['color', 'zoneId'])
-    && ['note', 'frame'].includes(a.kind as string) && point(a.position) && numbers(a.size, ['w', 'h']))) return false
-  if (v.multicores !== undefined && !entries(v.multicores, (m) => strings(m, ['id', 'label'], ['cableTypeId', 'connectors', 'notes']) && numbers(m, ['pairs'], ['lengthM']))) return false
-  if (v.racks !== undefined && !entries(v.racks, (r) => strings(r, ['id', 'name'], ['zoneId', 'notes']) && numbers(r, ['heightU'], ['depthMm', 'maxWeightKg'])
-    && Number.isInteger(r.heightU) && (r.heightU as number) > 0 && (r.heightU as number) <= 100
-    && ['depthMm', 'maxWeightKg'].every(k => r[k] === undefined || (r[k] as number) > 0))) return false
-  if (v.info !== undefined && (!strings(v.info, [], ['client', 'venue', 'author', 'revision', 'owner', 'docNumber', 'subtitle', 'docType', 'status', 'approver', 'techRef', 'classification', 'language', 'eventDate'])
-    || (v.info.revisions !== undefined && (!Array.isArray(v.info.revisions) || !v.info.revisions.every((r) => strings(r, ['index', 'date', 'description'], ['author'])))))) return false
+  if (
+    v.sheets !== undefined &&
+    (!Array.isArray(v.sheets) ||
+      !v.sheets.every(
+        (s) =>
+          strings(s, ['id', 'name'], ['parentId']) &&
+          (s.groupPosition === undefined || point(s.groupPosition)) &&
+          (s.plan === undefined || isFloorPlan(s.plan)),
+      ))
+  )
+    return false
+  if (
+    v.annotations !== undefined &&
+    !entries(
+      v.annotations,
+      (a) =>
+        strings(a, ['id', 'kind', 'sheetId', 'text'], ['color', 'zoneId']) &&
+        ['note', 'frame'].includes(a.kind as string) &&
+        point(a.position) &&
+        numbers(a.size, ['w', 'h']),
+    )
+  )
+    return false
+  if (
+    v.multicores !== undefined &&
+    !entries(
+      v.multicores,
+      (m) => strings(m, ['id', 'label'], ['cableTypeId', 'connectors', 'notes']) && numbers(m, ['pairs'], ['lengthM']),
+    )
+  )
+    return false
+  if (
+    v.racks !== undefined &&
+    !entries(
+      v.racks,
+      (r) =>
+        strings(r, ['id', 'name'], ['zoneId', 'notes']) &&
+        numbers(r, ['heightU'], ['depthMm', 'maxWeightKg']) &&
+        Number.isInteger(r.heightU) &&
+        (r.heightU as number) > 0 &&
+        (r.heightU as number) <= 100 &&
+        ['depthMm', 'maxWeightKg'].every((k) => r[k] === undefined || (r[k] as number) > 0),
+    )
+  )
+    return false
+  if (
+    v.info !== undefined &&
+    (!strings(
+      v.info,
+      [],
+      [
+        'client',
+        'venue',
+        'author',
+        'revision',
+        'owner',
+        'docNumber',
+        'subtitle',
+        'docType',
+        'status',
+        'approver',
+        'techRef',
+        'classification',
+        'language',
+        'eventDate',
+      ],
+    ) ||
+      (v.info.revisions !== undefined &&
+        (!Array.isArray(v.info.revisions) ||
+          !v.info.revisions.every((r) => strings(r, ['index', 'date', 'description'], ['author'])))))
+  )
+    return false
 
   // Les réglages d'export anciens peuvent être partiels ; exportSettingsOf fournit les valeurs absentes.
   const ex = v.settings.export
@@ -376,19 +545,30 @@ export function isProject(value: unknown): value is Project {
       if (!strings(w, [], ['text', 'color']) || !numbers(w, [], ['opacity']) || !stringList(w.recipients)) return false
       if (w.enabled !== undefined && typeof w.enabled !== 'boolean') return false
       if (w.images !== undefined && typeof w.images !== 'boolean') return false
-      if (w.placement !== undefined && !['tiled', 'diagonal', 'top', 'bottom', 'corner'].includes(w.placement)) return false
+      if (w.placement !== undefined && !['tiled', 'diagonal', 'top', 'bottom', 'corner'].includes(w.placement))
+        return false
       if (w.zone !== undefined && !['diagram', 'sheet'].includes(w.zone)) return false
       if (w.size !== undefined && !['small', 'medium', 'large'].includes(w.size)) return false
     }
-    if (ex.protection !== undefined && (!object(ex.protection)
-      || !(['enabled', 'allowPrint', 'allowCopy', 'allowModify'] as const).every((k) => ex.protection[k] === undefined || typeof ex.protection[k] === 'boolean'))) return false
+    if (
+      ex.protection !== undefined &&
+      (!object(ex.protection) ||
+        !(['enabled', 'allowPrint', 'allowCopy', 'allowModify'] as const).every(
+          (k) => ex.protection[k] === undefined || typeof ex.protection[k] === 'boolean',
+        ))
+    )
+      return false
   }
   return true
 }
 
 /* ---------- Ports (éditeur de blocs) ---------- */
 
-export function addPort(project: Project, equipmentId: string, port: Omit<PortDef, 'id'>): { project: Project; id: string | null } {
+export function addPort(
+  project: Project,
+  equipmentId: string,
+  port: Omit<PortDef, 'id'>,
+): { project: Project; id: string | null } {
   const eq = project.equipment[equipmentId]
   if (!eq) return { project, id: null }
   // Deux postes peuvent ajouter un port au même appareil avant de recevoir l'ajout de l'autre.
@@ -396,7 +576,12 @@ export function addPort(project: Project, equipmentId: string, port: Omit<PortDe
   return { project: updateEquipment(project, equipmentId, { ports: [...eq.ports, { ...port, id }] }), id }
 }
 
-export function updatePort(project: Project, equipmentId: string, portId: string, patch: Partial<Omit<PortDef, 'id'>>): Project {
+export function updatePort(
+  project: Project,
+  equipmentId: string,
+  portId: string,
+  patch: Partial<Omit<PortDef, 'id'>>,
+): Project {
   const eq = project.equipment[equipmentId]
   if (!eq) return project
   const ports = eq.ports.map((p) => (p.id === portId ? { ...p, ...patch } : p))
@@ -409,9 +594,11 @@ export function updatePort(project: Project, equipmentId: string, portId: string
 export function removePort(project: Project, equipmentId: string, portId: string): Project {
   const eq = project.equipment[equipmentId]
   if (!eq) return project
-  if (eq.modules?.some(m => m.portIds.includes(portId))) return project
+  if (eq.modules?.some((m) => m.portIds.includes(portId))) return project
   const uses = (r: { equipmentId: string; portId: string }) => r.equipmentId === equipmentId && r.portId === portId
-  const linkIds = Object.values(project.links).filter((l) => uses(l.source) || uses(l.target)).map((l) => l.id)
+  const linkIds = Object.values(project.links)
+    .filter((l) => uses(l.source) || uses(l.target))
+    .map((l) => l.id)
   const p = removeElements(project, [], linkIds)
   return updateEquipment(p, equipmentId, { ports: eq.ports.filter((x) => x.id !== portId) })
 }
@@ -424,13 +611,13 @@ export function templateFromEquipment(eq: Equipment): EquipmentTemplate {
     manufacturer: eq.manufacturer,
     model: eq.name,
     pictogram: eq.pictogram,
-    ports: eq.ports.filter(p => !eq.modules?.some(m => m.portIds.includes(p.id))).map(templatePort),
+    ports: eq.ports.filter((p) => !eq.modules?.some((m) => m.portIds.includes(p.id))).map(templatePort),
     powerW: eq.powerW,
     weightKg: eq.weightKg,
     rackU: eq.rackU,
     depthMm: eq.depthMm,
     poeBudgetW: eq.poeBudgetW,
-    slots: eq.slots?.map(s => ({ ...s })),
+    slots: eq.slots?.map((s) => ({ ...s })),
     moduleType: eq.moduleType,
     status: 'user',
   }
@@ -440,7 +627,10 @@ export function templateFromEquipment(eq: Equipment): EquipmentTemplate {
 
 /** Code de zone : majuscules et chiffres, 2 à 6 caractères. */
 export function normalizeZoneCode(code: string): string {
-  return code.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6)
+  return code
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, '')
+    .slice(0, 6)
 }
 
 export function addZone(project: Project, name: string, code: string): { project: Project; id: string } {
@@ -451,7 +641,9 @@ export function addZone(project: Project, name: string, code: string): { project
 
 export function updateZone(project: Project, id: string, patch: Partial<Omit<Zone, 'id'>>): Project {
   const zones = project.zones.map((z) =>
-    z.id === id ? { ...z, ...patch, code: patch.code !== undefined ? normalizeZoneCode(patch.code) || z.code : z.code } : z,
+    z.id === id
+      ? { ...z, ...patch, code: patch.code !== undefined ? normalizeZoneCode(patch.code) || z.code : z.code }
+      : z,
   )
   return relabelAll(touch({ ...project, zones }))
 }
@@ -462,9 +654,11 @@ export function removeZone(project: Project, id: string): Project {
     Object.entries(project.equipment).map(([k, e]) => [k, e.zoneId === id ? { ...e, zoneId: undefined } : e]),
   )
   // Les cadres qui la délimitaient redeviennent de simples cadres
-  const annotations = project.annotations && Object.fromEntries(
-    Object.entries(project.annotations).map(([k, a]) => [k, a.zoneId === id ? { ...a, zoneId: undefined } : a]),
-  )
+  const annotations =
+    project.annotations &&
+    Object.fromEntries(
+      Object.entries(project.annotations).map(([k, a]) => [k, a.zoneId === id ? { ...a, zoneId: undefined } : a]),
+    )
   return relabelAll(touch({ ...project, zones: project.zones.filter((z) => z.id !== id), equipment, annotations }))
 }
 
@@ -493,12 +687,16 @@ export function renameSheet(project: Project, id: string, name: string): Project
 export function removeSheet(project: Project, id: string): Project {
   const sheets = project.sheets ?? []
   if (sheets.length <= 1) return project
-  const eqIds = Object.values(project.equipment).filter((e) => e.sheetId === id).map((e) => e.id)
+  const eqIds = Object.values(project.equipment)
+    .filter((e) => e.sheetId === id)
+    .map((e) => e.id)
   const p = removeElements(project, eqIds, [])
   const annotations = Object.fromEntries(Object.entries(p.annotations ?? {}).filter(([, a]) => a.sheetId !== id))
   // Les sous-schémas de la feuille supprimée remontent d'un niveau
   const removed = sheets.find((s) => s.id === id)
-  const rest = sheets.filter((s) => s.id !== id).map((s) => (s.parentId === id ? { ...s, parentId: removed?.parentId } : s))
+  const rest = sheets
+    .filter((s) => s.id !== id)
+    .map((s) => (s.parentId === id ? { ...s, parentId: removed?.parentId } : s))
   return touch({ ...p, sheets: rest, annotations })
 }
 
@@ -517,20 +715,29 @@ export function addAnnotation(project: Project, a: Omit<Annotation, 'id'>): { pr
 export function updateAnnotation(project: Project, id: string, patch: Partial<Omit<Annotation, 'id'>>): Project {
   const a = project.annotations?.[id]
   if (!a) return project
-  return { ...project, annotations: { ...project.annotations, [id]: { ...a, ...patch } }, updatedAt: new Date().toISOString() }
+  return {
+    ...project,
+    annotations: { ...project.annotations, [id]: { ...a, ...patch } },
+    updatedAt: new Date().toISOString(),
+  }
 }
 
 export function removeAnnotations(project: Project, ids: string[]): Project {
   if (!ids.length) return project
   const set = new Set(ids)
-  return touch({ ...project, annotations: Object.fromEntries(Object.entries(project.annotations ?? {}).filter(([k]) => !set.has(k))) })
+  return touch({
+    ...project,
+    annotations: Object.fromEntries(Object.entries(project.annotations ?? {}).filter(([k]) => !set.has(k))),
+  })
 }
-
 
 // ---------- Multipaires ----------
 
 /** Crée un multipaire ; l'étiquette par défaut suit la série MP-01, MP-02... */
-export function addMulticore(project: Project, init: Partial<Omit<Multicore, 'id'>> = {}): { project: Project; id: string } {
+export function addMulticore(
+  project: Project,
+  init: Partial<Omit<Multicore, 'id'>> = {},
+): { project: Project; id: string } {
   const id = uid('mc')
   const existing = new Set(Object.values(project.multicores ?? {}).map((m) => m.label))
   let n = 1
@@ -586,8 +793,15 @@ const MULTICORE_SIZES = [4, 8, 12, 16, 24, 32, 48]
  * Fait passer des liaisons dans un multipaire (nouveau si mcId est null), sur les premières paires
  * libres, dans l'ordre de leurs numéros. Un multipaire trop petit est agrandi d'autant.
  */
-export function assignToMulticore(project: Project, linkIds: string[], mcId: string | null): { project: Project; id: string | null } {
-  const links = linkIds.map((id) => project.links[id]).filter(Boolean).sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }))
+export function assignToMulticore(
+  project: Project,
+  linkIds: string[],
+  mcId: string | null,
+): { project: Project; id: string | null } {
+  const links = linkIds
+    .map((id) => project.links[id])
+    .filter(Boolean)
+    .sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }))
   if (!links.length) return { project, id: null }
   let p = project
   let id = mcId

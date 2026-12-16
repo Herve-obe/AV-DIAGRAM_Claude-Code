@@ -2,11 +2,20 @@ import { describe, expect, it } from 'vitest'
 import * as ops from './project'
 
 describe('liaisons en série', () => {
-  it('relie dix micros dans l\'ordre du schéma aux entrées libres, à partir d\'une entrée choisie, dans un multipaire', async () => {
+  it("relie dix micros dans l'ordre du schéma aux entrées libres, à partir d'une entrée choisie, dans un multipaire", async () => {
     const s = await import('./series')
     const { LIBRARY } = await import('../library')
-    const mic = LIBRARY.find((t) => t.family === 'capture' && t.ports.filter((p) => p.direction === 'out').length === 1 && t.ports[0].signal === 'audioAnalog')!
-    const desk = LIBRARY.find((t) => t.family === 'console' && t.ports.filter((p) => p.direction === 'in' && p.signal === 'audioAnalog').length >= 16)!
+    const mic = LIBRARY.find(
+      (t) =>
+        t.family === 'capture' &&
+        t.ports.filter((p) => p.direction === 'out').length === 1 &&
+        t.ports[0].signal === 'audioAnalog',
+    )!
+    const desk = LIBRARY.find(
+      (t) =>
+        t.family === 'console' &&
+        t.ports.filter((p) => p.direction === 'in' && p.signal === 'audioAnalog').length >= 16,
+    )!
     let p = ops.createProject('t')
     const d = ops.addEquipment(p, desk, { x: 800, y: 0 })
     p = d.project

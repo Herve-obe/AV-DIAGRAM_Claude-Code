@@ -10,7 +10,14 @@ import { toJpeg } from 'html-to-image'
 import { SIGNAL_FAMILIES, SIGNAL_STYLE } from '../model/signals'
 import type { ExportSettings, Project, ProjectInfo, WatermarkSettings } from '../model/types'
 import type { TitleBlockTemplate } from '../store/titleBlockStore'
-import { MAX_REVISIONS, recipientsOf, sheetLayout, watermarkLayout, watermarkText, type SheetLayout } from '../model/exportOptions'
+import {
+  MAX_REVISIONS,
+  recipientsOf,
+  sheetLayout,
+  watermarkLayout,
+  watermarkText,
+  type SheetLayout,
+} from '../model/exportOptions'
 import { saveContent, saveMany, slug } from './files'
 import { PRINT_COLORS } from '../model/printColors'
 
@@ -18,7 +25,9 @@ import { PRINT_COLORS } from '../model/printColors'
 const MAX_PIXELS = 15_000_000
 
 /** Capture le canevas en forçant temporairement le thème clair. */
-export async function captureCanvasLight(pixelRatio = 2.5): Promise<{ dataUrl: string; width: number; height: number } | null> {
+export async function captureCanvasLight(
+  pixelRatio = 2.5,
+): Promise<{ dataUrl: string; width: number; height: number } | null> {
   const el = document.querySelector<HTMLElement>('.react-flow')
   if (!el) return null
   const root = document.documentElement
@@ -27,7 +36,15 @@ export async function captureCanvasLight(pixelRatio = 2.5): Promise<{ dataUrl: s
   await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
   try {
     const filter = (node: HTMLElement) =>
-      !['react-flow__minimap', 'react-flow__controls', 'react-flow__attribution', 'react-flow__background', 'page-grid', 'eq-port-tools', 'eq-resize'].some((c) => node.classList?.contains(c))
+      ![
+        'react-flow__minimap',
+        'react-flow__controls',
+        'react-flow__attribution',
+        'react-flow__background',
+        'page-grid',
+        'eq-port-tools',
+        'eq-resize',
+      ].some((c) => node.classList?.contains(c))
     const ratio = Math.min(pixelRatio, Math.sqrt(MAX_PIXELS / Math.max(1, el.clientWidth * el.clientHeight)))
     // JPEG haute qualité : fichier léger, traits nets sur fond blanc
     const dataUrl = await toJpeg(el, { backgroundColor: PRINT_COLORS.paper, filter, pixelRatio: ratio, quality: 0.92 })
@@ -51,7 +68,9 @@ function cssColor(varExpr: string): [number, number, number] {
 
 const hexRgb = (hex: string): [number, number, number] => {
   const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex)
-  return m ? [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)] : [PRINT_COLORS.gray.line, PRINT_COLORS.gray.line, PRINT_COLORS.gray.line]
+  return m
+    ? [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)]
+    : [PRINT_COLORS.gray.line, PRINT_COLORS.gray.line, PRINT_COLORS.gray.line]
 }
 
 /** Libellés traduits du cartouche et de la légende */
@@ -136,7 +155,12 @@ function drawWatermarkCanvas(ctx: CanvasRenderingContext2D, w: number, h: number
 }
 
 /** Incruste le filigrane dans une image : il fait partie des pixels, impossible à retirer sans retouche. */
-export async function burnWatermark(dataUrl: string, text: string, ws: WatermarkSettings, mime: 'image/jpeg' | 'image/png' = 'image/jpeg'): Promise<string> {
+export async function burnWatermark(
+  dataUrl: string,
+  text: string,
+  ws: WatermarkSettings,
+  mime: 'image/jpeg' | 'image/png' = 'image/jpeg',
+): Promise<string> {
   if (!text) return dataUrl
   const img = await loadImage(dataUrl)
   const c = document.createElement('canvas')
@@ -152,7 +176,15 @@ export async function burnWatermark(dataUrl: string, text: string, ws: Watermark
 const PT_PER_MM = 72 / 25.4
 
 /** Filigrane vectoriel sur la planche entière (cartouche compris). */
-function drawWatermarkPdf(doc: jsPDF, text: string, ws: WatermarkSettings, w: number, h: number, offsetX = 0, offsetY = 0) {
+function drawWatermarkPdf(
+  doc: jsPDF,
+  text: string,
+  ws: WatermarkSettings,
+  w: number,
+  h: number,
+  offsetX = 0,
+  offsetY = 0,
+) {
   doc.setFont('helvetica', 'bold')
   doc.setGState(new GState({ opacity: ws.opacity }))
   doc.setTextColor(...hexRgb(ws.color))
@@ -170,10 +202,19 @@ function drawWatermarkPdf(doc: jsPDF, text: string, ws: WatermarkSettings, w: nu
 // ---------- Planche ----------
 
 /** Construit le PDF (un destinataire au plus) et renvoie son contenu et son nom de fichier. */
-export async function buildPdf(ctx: ExportContext, shots: SheetShot[], recipient?: string): Promise<{ name: string; bytes: Uint8Array }> {
+export async function buildPdf(
+  ctx: ExportContext,
+  shots: SheetShot[],
+  recipient?: string,
+): Promise<{ name: string; bytes: Uint8Array }> {
   const { project, opts } = ctx
   const revisions = ctx.info.revisions ?? []
-  const layout = sheetLayout(opts.paper, opts.orientation, shots.some(s => s.draw) ? 0 : SIGNAL_FAMILIES.length, revisions.length)
+  const layout = sheetLayout(
+    opts.paper,
+    opts.orientation,
+    shots.some((s) => s.draw) ? 0 : SIGNAL_FAMILIES.length,
+    revisions.length,
+  )
   const format = opts.paper.toLowerCase()
   const ws = opts.watermark
   const mark = ws.enabled ? watermarkText(ws.text, { ...project, info: ctx.info }, ctx.date, recipient) : ''
@@ -187,7 +228,10 @@ export async function buildPdf(ctx: ExportContext, shots: SheetShot[], recipient
   })
   for (let i = 0; i < shots.length; i++) {
     if (i > 0) doc.addPage(format, opts.orientation)
-    const shot = mark && ws.zone === 'diagram' && !shots[i].draw ? { ...shots[i], dataUrl: await burnWatermark(shots[i].dataUrl, mark, ws) } : shots[i]
+    const shot =
+      mark && ws.zone === 'diagram' && !shots[i].draw
+        ? { ...shots[i], dataUrl: await burnWatermark(shots[i].dataUrl, mark, ws) }
+        : shots[i]
     drawSheet(doc, ctx, shot, i + 1, shots.length, layout)
     if (shot.draw && mark && ws.zone === 'diagram') {
       const a = layout.area
@@ -224,7 +268,11 @@ export async function exportPdf(ctx: ExportContext, shots: SheetShot[]): Promise
 }
 
 /** Chiffrement AES-256 par l'application de bureau ; le PDF ne quitte pas le poste. */
-async function protectPdf(bytes: Uint8Array, p: ExportSettings['protection'], pw?: ExportPasswords): Promise<Uint8Array<ArrayBuffer>> {
+async function protectPdf(
+  bytes: Uint8Array,
+  p: ExportSettings['protection'],
+  pw?: ExportPasswords,
+): Promise<Uint8Array<ArrayBuffer>> {
   const out = await invoke<ArrayBuffer>('pdf_protect', bytes, {
     headers: {
       'x-user-password': encodeURIComponent(pw?.open ?? ''),
@@ -331,7 +379,8 @@ function drawTitleBlock(doc: jsPDF, ctx: ExportContext, layout: SheetLayout, sho
   doc.setFont('helvetica', 'normal')
   doc.setFontSize(5.5)
   doc.setTextColor(PRINT_COLORS.gray.detail)
-  if (template.ownerDetail) doc.text(doc.splitTextToSize(template.ownerDetail, L - 2.4).slice(0, 2), x + 1.2, y + logoH + 10.5)
+  if (template.ownerDetail)
+    doc.text(doc.splitTextToSize(template.ownerDetail, L - 2.4).slice(0, 2), x + 1.2, y + logoH + 10.5)
 
   // Titre et titre complémentaire
   const rowT = 14
@@ -359,7 +408,7 @@ function drawTitleBlock(doc: jsPDF, ctx: ExportContext, layout: SheetLayout, sho
   cell(doc, labels.author, info.author ?? '', rx, y3, 35, row)
   cell(doc, labels.approver, info.approver ?? '', rx + 35, y3, 35, row)
   cell(doc, labels.docType, info.docType ?? '', rx + 70, y3, 35, row)
-  cell(doc, labels.status, info.status ? labels.statuses[info.status] ?? '' : '', rx + 105, y3, R - 105, row)
+  cell(doc, labels.status, info.status ? (labels.statuses[info.status] ?? '') : '', rx + 105, y3, R - 105, row)
 
   const y4 = y3 + row
   cell(doc, labels.docNumber, info.docNumber ?? '', rx, y4, 45, row)

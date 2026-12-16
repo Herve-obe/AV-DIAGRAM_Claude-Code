@@ -1,6 +1,19 @@
 # État d’avancement (mise à jour du 2026-12-16)
 
-## Situation actuelle — 0.5.41
+## Situation actuelle — 0.5.42
+
+Mise en forme automatique du code, décidée par Hervé le 16 décembre 2026 après le nettoyage de la 0.5.41. Aucun changement de comportement.
+
+- **TypeScript** : Prettier 3.10.2 (version figée), réglages dans `.prettierrc.json` choisis d'après le style déjà dominant (pas de point-virgule, guillemets simples, 120 colonnes). 202 fichiers de `src/` remis en forme. Commandes `npm run format` et `npm run format:check` ; la CI refuse un fichier mal formé.
+- **Rust** : `cargo fmt` (rustfmt 1.9.0, réglages par défaut) sur les 9 fichiers de `src-tauri/`.
+- **Preuve d'équivalence côté interface** : l'application construite avant et après la mise en forme est identique octet pour octet, hors noms de fichiers, à cinq textes d'interface près, scindés à un espace par le formateur (le texte affiché est le même).
+- **Liens de source** : décision confirmée, toute adresse `https://` s'ouvre dans le navigateur sur clic.
+
+Contrôles locaux : format, lint, types, 464 tests, construction. Le Rust reformaté n'est validé que par la CI. Non remis en forme : les feuilles de style (une règle par ligne, choix conservé), les scripts Python, les fiches JSON de la bibliothèque.
+
+Reste à décider : découper les trois plus gros composants (`Inspector.tsx`, `Canvas.tsx`, `Dock.tsx`).
+
+## Version 0.5.41
 
 Décision d'Hervé du 16 décembre 2026 : retirer l'assistant IA pour se concentrer sur le cœur du logiciel, et nettoyer l'ensemble du code. L'IA sera reprise en dernier, sur une base neuve (section 12 du cahier des charges).
 
@@ -16,7 +29,7 @@ Contrôles locaux : lint, types, 464 tests, construction de l'interface. Le Rust
 
 Ce qui reste sur un poste où l'IA avait été installée (rien n'est supprimé automatiquement) : le dossier des modèles téléchargés (2,5 à 9 Go, par défaut `%LOCALAPPDATA%\io.github.herveobe.avdiagram\local-ai`), une éventuelle clé d'API dans le gestionnaire d'identifiants du système (service `io.github.herveobe.avdiagram`), et le moteur dans le dossier d'installation si la mise à jour est faite sans désinstaller l'ancienne version.
 
-Non traité dans cette passe, à décider : plusieurs fichiers écrits en lignes très longues (`DeploymentViews.tsx`, `FloorPlanView.tsx`, `diagramExchange.ts`, `CadImportDialog.tsx`) gagneraient à être reformatés, ce qui demande un formateur automatique appliqué dans un commit à part ; les trois plus gros composants (`Inspector.tsx`, `Canvas.tsx`, `Dock.tsx`) n'ont pas été découpés.
+Non traité dans cette passe : la mise en forme des fichiers écrits en lignes très longues (faite en 0.5.42) et le découpage des trois plus gros composants.
 
 ## Version 0.5.40
 

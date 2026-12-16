@@ -46,7 +46,7 @@ export function exportSettingsOf(project: Project): ExportSettings {
     ...DEFAULT_EXPORT,
     ...rest,
     // L'ancien mode « page ajustée » devient un choix d'export sur une page.
-    scaleMode: rest.scaleMode === 'page' ? 'fit' : rest.scaleMode ?? DEFAULT_EXPORT.scaleMode,
+    scaleMode: rest.scaleMode === 'page' ? 'fit' : (rest.scaleMode ?? DEFAULT_EXPORT.scaleMode),
     watermark: { ...DEFAULT_EXPORT.watermark, ...e.watermark },
     // Ancien réglage « protect » (case unique)
     protection: { ...DEFAULT_EXPORT.protection, ...(protect ? { enabled: true } : {}), ...e.protection },
@@ -107,7 +107,12 @@ export interface SheetLayout {
  * Disposition d'une planche : cartouche en bas à droite, historique des indices au-dessus ; légende à
  * gauche si la place suffit, sinon au-dessus ; le synoptique occupe le reste.
  */
-export function sheetLayout(paper: PaperSize, orientation: ExportSettings['orientation'], legendItems: number, revisions = 0): SheetLayout {
+export function sheetLayout(
+  paper: PaperSize,
+  orientation: ExportSettings['orientation'],
+  legendItems: number,
+  revisions = 0,
+): SheetLayout {
   const { w, h } = pageSize(paper, orientation)
   const margin = paper === 'A4' ? 8 : 10
   const tbW = Math.min(TITLE_BLOCK.w, w - 2 * margin)
@@ -124,7 +129,11 @@ export function sheetLayout(paper: PaperSize, orientation: ExportSettings['orien
     const legendH = 10 + rows * rowH
     const bandTop = Math.min(blockTop, h - margin - legendH)
     return {
-      w, h, margin, titleBlock, revisions: revisionsBox,
+      w,
+      h,
+      margin,
+      titleBlock,
+      revisions: revisionsBox,
       legend: { x: margin, y: h - margin - legendH, cols: beside, colW, rowH },
       area: { x: margin, y: margin, w: w - 2 * margin, h: bandTop - margin - 4 },
     }
@@ -134,7 +143,11 @@ export function sheetLayout(paper: PaperSize, orientation: ExportSettings['orien
   const legendH = 10 + rows * rowH
   const legendY = blockTop - 4 - legendH
   return {
-    w, h, margin, titleBlock, revisions: revisionsBox,
+    w,
+    h,
+    margin,
+    titleBlock,
+    revisions: revisionsBox,
     legend: { x: margin, y: legendY, cols, colW, rowH },
     area: { x: margin, y: margin, w: w - 2 * margin, h: legendY - margin - 4 },
   }
@@ -145,7 +158,12 @@ export function sheetLayout(paper: PaperSize, orientation: ExportSettings['orien
 export type Bounds = Rect
 
 /** Encombrement estimé d'une feuille, groupes repliés compris ; null si elle est vide. */
-export function sheetBounds(project: Project, sheetId: string, defaultSheetId: string, measured?: Map<string, { w: number; h: number }>): Bounds | null {
+export function sheetBounds(
+  project: Project,
+  sheetId: string,
+  defaultSheetId: string,
+  measured?: Map<string, { w: number; h: number }>,
+): Bounds | null {
   const boxes: Bounds[] = []
   for (const eq of Object.values(project.equipment)) {
     if ((eq.sheetId ?? defaultSheetId) !== sheetId) continue
@@ -159,7 +177,7 @@ export function sheetBounds(project: Project, sheetId: string, defaultSheetId: s
   for (const s of project.sheets ?? []) {
     if (s.parentId !== sheetId) continue
     const ports = groupInterface(project, s.id)
-    const ins = ports.filter(p => p.direction === 'in').length
+    const ins = ports.filter((p) => p.direction === 'in').length
     const size = measured?.get(groupNodeId(s.id)) ?? { w: 240, h: 64 + Math.max(ins, ports.length - ins) * 20 }
     const p = s.groupPosition ?? { x: 0, y: 0 }
     boxes.push({ x: p.x, y: p.y, ...size })
@@ -176,19 +194,30 @@ export function tilesFor(bounds: Bounds | null, area: { w: number; h: number }, 
   const row = Math.floor((bounds?.y ?? 0) / tileH + 1e-6)
   const right = bounds ? bounds.x + bounds.w : 0
   const bottom = bounds ? bounds.y + bounds.h : 0
-  return { x: col * tileW, y: row * tileH, cols: Math.max(1, Math.ceil(right / tileW - 1e-6) - col),
-    rows: Math.max(1, Math.ceil(bottom / tileH - 1e-6) - row), tileW, tileH }
+  return {
+    x: col * tileW,
+    y: row * tileH,
+    cols: Math.max(1, Math.ceil(right / tileW - 1e-6) - col),
+    rows: Math.max(1, Math.ceil(bottom / tileH - 1e-6) - row),
+    tileW,
+    tileH,
+  }
 }
 
 /** Mesures du canevas affiché : les éléments masqués ne consomment aucune page. */
-export function renderedBounds(nodes: { hidden?: boolean; position: { x: number; y: number }; measured?: { width?: number; height?: number } }[]): Bounds | null {
-  return boundsOf(nodes.filter(n => !n.hidden && n.measured?.width && n.measured.height)
-    .map(n => ({ x: n.position.x, y: n.position.y, w: n.measured!.width!, h: n.measured!.height! })))
+export function renderedBounds(
+  nodes: { hidden?: boolean; position: { x: number; y: number }; measured?: { width?: number; height?: number } }[],
+): Bounds | null {
+  return boundsOf(
+    nodes
+      .filter((n) => !n.hidden && n.measured?.width && n.measured.height)
+      .map((n) => ({ x: n.position.x, y: n.position.y, w: n.measured!.width!, h: n.measured!.height! })),
+  )
 }
 
 export function sheetsToExport(project: Project, current: string) {
   const all = project.sheets?.length ? project.sheets : [{ id: current, name: '' }]
-  const used = all.filter(s => sheetBounds(project, s.id, DEFAULT_SHEET_ID) !== null)
+  const used = all.filter((s) => sheetBounds(project, s.id, DEFAULT_SHEET_ID) !== null)
   return used.length ? used : all.slice(0, 1)
 }
 
@@ -208,7 +237,7 @@ export function boundsOf(boxes: Bounds[]): Bounds | null {
 /** Repère d'une page dans l'assemblage : colonne en lettre, rangée en chiffre (A1, B1, A2...). */
 export function tileRef(col: number, row: number): string {
   let label = ''
-  for (let n = col + 1; n > 0; n = Math.floor((n - 1) / 26)) label = String.fromCharCode(65 + (n - 1) % 26) + label
+  for (let n = col + 1; n > 0; n = Math.floor((n - 1) / 26)) label = String.fromCharCode(65 + ((n - 1) % 26)) + label
   return `${label}${row + 1}`
 }
 
@@ -232,7 +261,13 @@ export const approxWidth = (text: string, size: number) => text.length * size * 
  * Position des textes du filigrane dans un rectangle w x h (unités quelconques, y vers le bas).
  * Les points sont le milieu (align center) ou l'extrémité (right) de la ligne de base.
  */
-export function watermarkLayout(w: number, h: number, text: string, placement: WatermarkSettings['placement'], size: WatermarkSettings['size']): WatermarkItem[] {
+export function watermarkLayout(
+  w: number,
+  h: number,
+  text: string,
+  placement: WatermarkSettings['placement'],
+  size: WatermarkSettings['size'],
+): WatermarkItem[] {
   const k = SIZE_FACTOR[size]
   const short = Math.min(w, h)
   switch (placement) {

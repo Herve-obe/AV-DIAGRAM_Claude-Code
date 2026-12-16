@@ -40,11 +40,19 @@ export function LibraryPanel() {
   const [quantityError, setQuantityError] = useState(false)
   const [genericOpen, setGenericOpen] = useState(false)
   const [tab, setTab] = useState<'company' | 'general'>(() => {
-    try { return localStorage.getItem('avd.libraryTab') === 'company' ? 'company' : 'general' } catch { return 'general' }
+    try {
+      return localStorage.getItem('avd.libraryTab') === 'company' ? 'company' : 'general'
+    } catch {
+      return 'general'
+    }
   })
   const chooseTab = (next: 'company' | 'general') => {
     setTab(next)
-    try { localStorage.setItem('avd.libraryTab', next) } catch { /* préférence gardée pour cette session */ }
+    try {
+      localStorage.setItem('avd.libraryTab', next)
+    } catch {
+      /* préférence gardée pour cette session */
+    }
   }
   const mode = useUi((s) => s.mode)
   const userTemplates = useLibrary((s) => s.userTemplates)
@@ -82,7 +90,12 @@ export function LibraryPanel() {
     const matching = LIBRARY.filter(match)
     // Les modèles de « Mon entreprise » restent tous visibles : ce sont des blocs choisis à la main
     const found = filtered ? matching.filter((tpl) => equipmentInView(tpl, layer)) : matching
-    return { mine: userTemplates.filter(match), domains: groupByDomain(found), total: found.length, hidden: matching.length - found.length }
+    return {
+      mine: userTemplates.filter(match),
+      domains: groupByDomain(found),
+      total: found.length,
+      hidden: matching.length - found.length,
+    }
   }, [q, t, userTemplates, filtered, layer])
   // Pendant une recherche, tout ce qui correspond est déplié
   const isOpen = (key: string) => !!q || open.includes(key)
@@ -93,18 +106,27 @@ export function LibraryPanel() {
   }
 
   const addAtCenter = (tpl: EquipmentTemplate) => {
-    const ui = useUi.getState(), store = useProject.getState()
+    const ui = useUi.getState(),
+      store = useProject.getState()
     if (ui.view === 'plan') {
       const plan = planOf(store.project, ui.currentSheetId)
-      const eqs = Object.values(store.project.equipment).filter(e => e.sheetId === ui.currentSheetId)
-      const id = store.addEquipment(tpl, { x: eqs.length ? Math.max(...eqs.map(e => e.position.x)) + 320 : 0, y: 0 }, ui.currentSheetId, { x: plan.width / 2, y: plan.height / 2, angle: 0 })
-      ui.select([id], []); return
+      const eqs = Object.values(store.project.equipment).filter((e) => e.sheetId === ui.currentSheetId)
+      const id = store.addEquipment(
+        tpl,
+        { x: eqs.length ? Math.max(...eqs.map((e) => e.position.x)) + 320 : 0, y: 0 },
+        ui.currentSheetId,
+        { x: plan.width / 2, y: plan.height / 2, angle: 0 },
+      )
+      ui.select([id], [])
+      return
     }
     const el = document.querySelector('.react-flow')?.getBoundingClientRect()
     const c = el ? rf.screenToFlowPosition({ x: el.left + el.width / 2, y: el.top + el.height / 2 }) : { x: 0, y: 0 }
     // Blocs déjà dessinés sur la feuille : le nouveau se range à leur droite au lieu de les recouvrir.
     // Les cadres et notes ne comptent pas : on pose volontiers un bloc dans un cadre de zone
-    const rects = rf.getNodes().filter((n) => n.type !== 'annotation' && !n.hidden && n.measured?.width && n.measured.height)
+    const rects = rf
+      .getNodes()
+      .filter((n) => n.type !== 'annotation' && !n.hidden && n.measured?.width && n.measured.height)
       .map((n) => ({ x: n.position.x, y: n.position.y, w: n.measured!.width!, h: n.measured!.height! }))
     const pos = freeSpot({ x: c.x - NEW_BLOCK_SIZE.w / 2, y: c.y - NEW_BLOCK_SIZE.h / 2 }, NEW_BLOCK_SIZE, rects)
     const id = useProject.getState().addEquipment(tpl, pos, useUi.getState().currentSheetId)
@@ -122,36 +144,61 @@ export function LibraryPanel() {
     const outs = tpl.ports.length - ins
     return (
       <div key={tpl.id}>
-      <div
-        className="lib-item"
-        draggable
-        onDragStart={(e) => onDragStart(e, tpl)}
-        onDoubleClick={() => addAtCenter(tpl)}
-        onKeyDown={(e) => e.key === 'Enter' && addAtCenter(tpl)}
-        tabIndex={0}
-        role="button"
-        title={t('library.hint')}
-      >
-        <span className="lib-pict"><Pictogram id={tpl.pictogram} /></span>
-        <span className="lib-text">
-          <span className="lib-name">{tpl.manufacturer ? `${tpl.manufacturer} ${tpl.model}` : tpl.model}</span>
-          <span className="lib-meta">{tpl.portStatus ? t(`library.ports.${tpl.portStatus}`) : `${ins} in · ${outs} out`}</span>
-        </span>
-        {tpl.status === 'user' ? (
-          <button
-            className="icon-btn small"
-            onClick={(e) => { e.stopPropagation(); useLibrary.getState().removeUserTemplate(tpl.id) }}
-            title={t('library.removeMine')}
-            aria-label={t('library.removeMine')}
-          >
-            <Icon name="trash" size={13} />
-          </button>
-        ) : (
-          mode === 'expert' && <span className={`tag tag-${tpl.status}`}>{t(`library.status.${tpl.status}`)}</span>
+        <div
+          className="lib-item"
+          draggable
+          onDragStart={(e) => onDragStart(e, tpl)}
+          onDoubleClick={() => addAtCenter(tpl)}
+          onKeyDown={(e) => e.key === 'Enter' && addAtCenter(tpl)}
+          tabIndex={0}
+          role="button"
+          title={t('library.hint')}
+        >
+          <span className="lib-pict">
+            <Pictogram id={tpl.pictogram} />
+          </span>
+          <span className="lib-text">
+            <span className="lib-name">{tpl.manufacturer ? `${tpl.manufacturer} ${tpl.model}` : tpl.model}</span>
+            <span className="lib-meta">
+              {tpl.portStatus ? t(`library.ports.${tpl.portStatus}`) : `${ins} in · ${outs} out`}
+            </span>
+          </span>
+          {tpl.status === 'user' ? (
+            <button
+              className="icon-btn small"
+              onClick={(e) => {
+                e.stopPropagation()
+                useLibrary.getState().removeUserTemplate(tpl.id)
+              }}
+              title={t('library.removeMine')}
+              aria-label={t('library.removeMine')}
+            >
+              <Icon name="trash" size={13} />
+            </button>
+          ) : (
+            mode === 'expert' && <span className={`tag tag-${tpl.status}`}>{t(`library.status.${tpl.status}`)}</span>
+          )}
+        </div>
+        {tpl.status === 'user' && (
+          <label className="lib-quantity">
+            {t('catalogue.quantity')}
+            <input
+              type="number"
+              min={0}
+              max={1000000}
+              step={1}
+              value={tpl.companyQuantity ?? ''}
+              placeholder={t('company.unspecified')}
+              aria-label={t('company.quantityFor', { name: tpl.model })}
+              onChange={(e) => {
+                void useLibrary
+                  .getState()
+                  .setCompanyQuantity(tpl.id, e.target.value === '' ? undefined : Number(e.target.value))
+                  .then((ok) => setQuantityError(!ok))
+              }}
+            />
+          </label>
         )}
-      </div>
-      {tpl.status === 'user' && <label className="lib-quantity">{t('catalogue.quantity')}<input type="number" min={0} max={1000000} step={1} value={tpl.companyQuantity ?? ''} placeholder={t('company.unspecified')} aria-label={t('company.quantityFor', { name: tpl.model })}
-        onChange={e => { void useLibrary.getState().setCompanyQuantity(tpl.id, e.target.value === '' ? undefined : Number(e.target.value)).then(ok => setQuantityError(!ok)) }} /></label>}
       </div>
     )
   }
@@ -163,12 +210,29 @@ export function LibraryPanel() {
         <span className="count-chip">{LIBRARY.length + userTemplates.length}</span>
       </div>
       <div className="lib-tabs" role="tablist" aria-label={t('library.title')}>
-        {(['company', 'general'] as const).map(id => <button id={`library-tab-${id}`} aria-controls="library-panel" tabIndex={tab === id ? 0 : -1} className="seg-btn" role="tab" aria-selected={tab === id} key={id} onClick={() => chooseTab(id)} onKeyDown={e => {
-          if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return
-          e.preventDefault()
-          const next = e.key === 'Home' ? 'company' : e.key === 'End' ? 'general' : id === 'company' ? 'general' : 'company'
-          chooseTab(next); document.getElementById(`library-tab-${next}`)?.focus()
-        }}>{t(`company.${id}`)}<span className="count-chip">{id === 'company' ? userTemplates.length : LIBRARY.length}</span></button>)}
+        {(['company', 'general'] as const).map((id) => (
+          <button
+            id={`library-tab-${id}`}
+            aria-controls="library-panel"
+            tabIndex={tab === id ? 0 : -1}
+            className="seg-btn"
+            role="tab"
+            aria-selected={tab === id}
+            key={id}
+            onClick={() => chooseTab(id)}
+            onKeyDown={(e) => {
+              if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return
+              e.preventDefault()
+              const next =
+                e.key === 'Home' ? 'company' : e.key === 'End' ? 'general' : id === 'company' ? 'general' : 'company'
+              chooseTab(next)
+              document.getElementById(`library-tab-${next}`)?.focus()
+            }}
+          >
+            {t(`company.${id}`)}
+            <span className="count-chip">{id === 'company' ? userTemplates.length : LIBRARY.length}</span>
+          </button>
+        ))}
       </div>
       <label className="search">
         <Icon name="search" size={14} />
@@ -176,7 +240,12 @@ export function LibraryPanel() {
           id="library-search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          onKeyDown={(e) => { if (e.key === 'Escape' && query) { e.stopPropagation(); setQuery('') } }}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape' && query) {
+              e.stopPropagation()
+              setQuery('')
+            }
+          }}
           placeholder={t('library.search')}
           aria-label={t('library.search')}
         />
@@ -184,7 +253,10 @@ export function LibraryPanel() {
           <button
             type="button"
             className="search-clear"
-            onClick={() => { setQuery(''); document.getElementById('library-search')?.focus() }}
+            onClick={() => {
+              setQuery('')
+              document.getElementById('library-search')?.focus()
+            }}
             title={t('library.clearSearch')}
             aria-label={t('library.clearSearch')}
           >
@@ -193,67 +265,87 @@ export function LibraryPanel() {
         )}
       </label>
       {mode === 'beginner' && <p className="hint">{t('library.hint')}</p>}
-      {quantityError && <p className="hint" role="alert">{t('company.quantitySaveError')}</p>}
+      {quantityError && (
+        <p className="hint" role="alert">
+          {t('company.quantitySaveError')}
+        </p>
+      )}
       {tab === 'general' && layer !== 'all' && (
         <div className="lib-layer-filter" role="status">
           {filtered ? (
             <>
               <span>{t('library.layerFilter', { layer: t(`library.domain.${layer}`), count: hidden })}</span>
-              {hidden > 0 && <button className="link-btn" onClick={() => setUnfilteredOn(layer)}>{t('library.layerShowAll')}</button>}
+              {hidden > 0 && (
+                <button className="link-btn" onClick={() => setUnfilteredOn(layer)}>
+                  {t('library.layerShowAll')}
+                </button>
+              )}
             </>
           ) : (
             <>
               <span>{t('library.layerUnfiltered', { layer: t(`library.domain.${layer}`) })}</span>
-              <button className="link-btn" onClick={() => setUnfilteredOn(null)}>{t('library.layerFilterAgain', { layer: t(`library.domain.${layer}`) })}</button>
+              <button className="link-btn" onClick={() => setUnfilteredOn(null)}>
+                {t('library.layerFilterAgain', { layer: t(`library.domain.${layer}`) })}
+              </button>
             </>
           )}
         </div>
       )}
       <div id="library-panel" className="library-list" role="tabpanel" aria-labelledby={`library-tab-${tab}`}>
-        {(tab === 'company' ? mine.length : total) === 0 && <p className="empty">{t(tab === 'company' && !q ? 'company.empty' : 'library.empty')}</p>}
+        {(tab === 'company' ? mine.length : total) === 0 && (
+          <p className="empty">{t(tab === 'company' && !q ? 'company.empty' : 'library.empty')}</p>
+        )}
         {tab === 'company' && mine.length > 0 && (
           <section>
             <h3 className="group-title">{t('library.mine')}</h3>
             {mine.map(renderItem)}
           </section>
         )}
-        {tab === 'general' && domains.map(({ domain, families }) => {
-          const count = families.reduce((n, f) => n + f.items.length, 0)
-          if ((q || filtered) && count === 0) return null
-          return (
-            <section key={domain} className="lib-domain">
-              <button className="lib-domain-head" aria-expanded={isOpen(domain)} onClick={() => toggle(domain)}>
-                <Icon name={isOpen(domain) ? 'chevronDown' : 'chevronRight'} size={14} />
-                <span>{t(`library.domain.${domain}`)}</span>
-                <span className="count-chip">{count}</span>
-              </button>
-              {isOpen(domain) && (
-                <div className="lib-domain-body">
-                  {families.length === 0 && <p className="empty">{t('library.domainEmpty')}</p>}
-                  {families.map(({ family, items }) => {
-                    const key = `${domain}:${family}`
-                    return (
-                      <div key={key} className="lib-family">
-                        <button className="lib-family-head" aria-expanded={isOpen(key)} onClick={() => toggle(key)}>
-                          <Icon name={isOpen(key) ? 'chevronDown' : 'chevronRight'} size={12} />
-                          <span>{t(`family.${family}`)}</span>
-                          <span className="dim">{items.length}</span>
-                        </button>
-                        {isOpen(key) && items.map(renderItem)}
-                      </div>
-                    )
-                  })}
-                </div>
-              )}
-            </section>
-          )
-        })}
+        {tab === 'general' &&
+          domains.map(({ domain, families }) => {
+            const count = families.reduce((n, f) => n + f.items.length, 0)
+            if ((q || filtered) && count === 0) return null
+            return (
+              <section key={domain} className="lib-domain">
+                <button className="lib-domain-head" aria-expanded={isOpen(domain)} onClick={() => toggle(domain)}>
+                  <Icon name={isOpen(domain) ? 'chevronDown' : 'chevronRight'} size={14} />
+                  <span>{t(`library.domain.${domain}`)}</span>
+                  <span className="count-chip">{count}</span>
+                </button>
+                {isOpen(domain) && (
+                  <div className="lib-domain-body">
+                    {families.length === 0 && <p className="empty">{t('library.domainEmpty')}</p>}
+                    {families.map(({ family, items }) => {
+                      const key = `${domain}:${family}`
+                      return (
+                        <div key={key} className="lib-family">
+                          <button className="lib-family-head" aria-expanded={isOpen(key)} onClick={() => toggle(key)}>
+                            <Icon name={isOpen(key) ? 'chevronDown' : 'chevronRight'} size={12} />
+                            <span>{t(`family.${family}`)}</span>
+                            <span className="dim">{items.length}</span>
+                          </button>
+                          {isOpen(key) && items.map(renderItem)}
+                        </div>
+                      )
+                    })}
+                  </div>
+                )}
+              </section>
+            )
+          })}
       </div>
       <div className="library-foot">
-        <button className="btn" onClick={() => void startCatalogueImport(t)}>{t('catalogue.title')}</button>
-        <button className="btn" onClick={() => setGenericOpen(true)}><Icon name="plus" size={14} />{t('library.newBlock')}</button>
+        <button className="btn" onClick={() => void startCatalogueImport(t)}>
+          {t('catalogue.title')}
+        </button>
+        <button className="btn" onClick={() => setGenericOpen(true)}>
+          <Icon name="plus" size={14} />
+          {t('library.newBlock')}
+        </button>
       </div>
-      {genericOpen && <GenericEquipmentDialog onClose={() => setGenericOpen(false)} onCreate={addAtCenter} onBlank={newBlock} />}
+      {genericOpen && (
+        <GenericEquipmentDialog onClose={() => setGenericOpen(false)} onCreate={addAtCenter} onBlank={newBlock} />
+      )}
     </aside>
   )
 }

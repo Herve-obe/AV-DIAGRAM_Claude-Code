@@ -13,18 +13,35 @@ import { useUi } from './uiStore'
 import { contains, rememberWindowPlace, restoreWindowPlace, shouldRestorePanels } from './windowLayout'
 
 export type WindowRole = 'main' | 'panels'
-export const WINDOW_ROLE: WindowRole = new URLSearchParams(window.location.search).get('window') === 'panels' ? 'panels' : 'main'
+export const WINDOW_ROLE: WindowRole =
+  new URLSearchParams(window.location.search).get('window') === 'panels' ? 'panels' : 'main'
 const PANELS_LABEL = 'panels'
 
 const CHANNEL = 'avd-window-sync'
 const me = Math.random().toString(36).slice(2)
 
 /** État d'interface partagé entre les fenêtres */
-const UI_KEYS = ['selectedEquipment', 'selectedLinks', 'currentSheetId', 'focusRequest', 'mode', 'layer', 'hiddenSignals', 'linkView', 'view'] as const
+const UI_KEYS = [
+  'selectedEquipment',
+  'selectedLinks',
+  'currentSheetId',
+  'focusRequest',
+  'mode',
+  'layer',
+  'hiddenSignals',
+  'linkView',
+  'view',
+] as const
 type SharedUi = Partial<Pick<ReturnType<typeof useUi.getState>, (typeof UI_KEYS)[number]>>
 
 export type SyncMessage =
-  | { kind: 'access'; access: Pick<ReturnType<typeof useCollab.getState>, 'status' | 'role' | 'claims' | 'participants' | 'userId' | 'started'> }
+  | {
+      kind: 'access'
+      access: Pick<
+        ReturnType<typeof useCollab.getState>,
+        'status' | 'role' | 'claims' | 'participants' | 'userId' | 'started'
+      >
+    }
   | { kind: 'saved'; project: Project; saved: boolean }
   | { kind: 'hello' }
   | { kind: 'state'; project: Project; ui: SharedUi }
@@ -55,7 +72,9 @@ const pickUi = (): SharedUi => {
 async function transport(onMessage: (m: Envelope) => void): Promise<(m: Envelope) => void> {
   if (isTauri()) {
     await listen<Envelope>(CHANNEL, (e) => onMessage(e.payload))
-    return (m) => { void emit(CHANNEL, m) }
+    return (m) => {
+      void emit(CHANNEL, m)
+    }
   }
   const bc = new BroadcastChannel(CHANNEL)
   bc.onmessage = (e) => onMessage(e.data as Envelope)
@@ -67,9 +86,16 @@ export async function startWindowSync() {
   let remote = false
   const apply = (fn: () => void) => {
     remote = true
-    try { fn() } finally { remote = false }
+    try {
+      fn()
+    } finally {
+      remote = false
+    }
   }
-  const sendAccess = () => { const { status, role, claims, participants, userId, started } = useCollab.getState(); send({ kind: 'access', access: { status, role, claims, participants, userId, started } }) }
+  const sendAccess = () => {
+    const { status, role, claims, participants, userId, started } = useCollab.getState()
+    send({ kind: 'access', access: { status, role, claims, participants, userId, started } })
+  }
   let pending: Project | null = null
   let base: Project | null = null
   const post = await transport((m) => {
@@ -87,22 +113,29 @@ export async function startWindowSync() {
         if (WINDOW_ROLE === 'panels') useCollab.setState(m.access)
         break
       case 'saved':
-        if (WINDOW_ROLE === 'panels' && JSON.stringify(m.project) === JSON.stringify(useProject.getState().project)) useProject.setState({ saved: m.saved })
+        if (WINDOW_ROLE === 'panels' && JSON.stringify(m.project) === JSON.stringify(useProject.getState().project))
+          useProject.setState({ saved: m.saved })
         break
       case 'state':
         if (WINDOW_ROLE !== 'panels') break
-        pending = null; base = null
+        pending = null
+        base = null
         apply(() => {
           useProject.setState({ project: m.project, past: [], future: [], saved: false })
           useUi.setState(m.ui)
         })
         break
       case 'project':
-        if (WINDOW_ROLE === 'main' && (JSON.stringify(m.base) !== JSON.stringify(useProject.getState().project) || !projectChangeAllowed(useProject.getState().project, m.project))) {
+        if (
+          WINDOW_ROLE === 'main' &&
+          (JSON.stringify(m.base) !== JSON.stringify(useProject.getState().project) ||
+            !projectChangeAllowed(useProject.getState().project, m.project))
+        ) {
           send({ kind: 'state', project: useProject.getState().project, ui: pickUi() })
           break
         }
-        pending = null; base = null
+        pending = null
+        base = null
         // Modification faite dans l'autre fenêtre : annulable ici aussi
         apply(() => useProject.getState().applyExternal(m.project))
         break
@@ -122,13 +155,17 @@ export async function startWindowSync() {
   // Envoi des modifications locales, regroupées par image (un glisser change la position à chaque image)
   flushPending = () => {
     if (pending && base) send({ kind: 'project', project: pending, base })
-    pending = null; base = null
+    pending = null
+    base = null
   }
   window.addEventListener('blur', flushPending)
   useProject.subscribe((s, prev) => {
     if (WINDOW_ROLE === 'main' && s.saved !== prev.saved) send({ kind: 'saved', project: s.project, saved: s.saved })
     if (remote || s.project === prev.project) return
-    if (!pending) { base = prev.project; requestAnimationFrame(flushPending) }
+    if (!pending) {
+      base = prev.project
+      requestAnimationFrame(flushPending)
+    }
     pending = s.project
   })
   useUi.subscribe((s, prev) => {
@@ -143,7 +180,7 @@ export async function startWindowSync() {
     send({ kind: 'hello' })
     window.addEventListener('beforeunload', () => send({ kind: 'bye' }))
   }
-  if (WINDOW_ROLE === 'main' && await shouldRestorePanels()) await openPanelsWindow()
+  if (WINDOW_ROLE === 'main' && (await shouldRestorePanels())) await openPanelsWindow()
 }
 
 /**
@@ -159,7 +196,10 @@ export async function openPanelsWindow() {
   }
   const { WebviewWindow } = await import('@tauri-apps/api/webviewWindow')
   const existing = await WebviewWindow.getByLabel(PANELS_LABEL)
-  if (existing) { await existing.setFocus(); return }
+  if (existing) {
+    await existing.setFocus()
+    return
+  }
   const monitors = await availableMonitors()
   // Écran de la fenêtre principale : celui qui contient son centre
   const main = getCurrentWindow()
@@ -168,7 +208,9 @@ export async function openPanelsWindow() {
   const cx = pos.x + size.width / 2
   const cy = pos.y + size.height / 2
   const home = monitors.find((m) => contains(m, cx, cy))
-  const other = monitors.find((m) => m !== home && !(home && m.position.x === home.position.x && m.position.y === home.position.y))
+  const other = monitors.find(
+    (m) => m !== home && !(home && m.position.x === home.position.x && m.position.y === home.position.y),
+  )
   const target = other ?? home ?? monitors[0]
 
   const w = new WebviewWindow(PANELS_LABEL, {

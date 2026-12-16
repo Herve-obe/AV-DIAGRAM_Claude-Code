@@ -30,7 +30,9 @@ pub fn run() {
             if let Some(window) = app.get_webview_window("main") {
                 std::thread::spawn(move || {
                     std::thread::sleep(std::time::Duration::from_secs(STARTUP_SHOW_DELAY_SECS));
-                    if !window.is_visible().unwrap_or(false) { let _ = window.show(); }
+                    if !window.is_visible().unwrap_or(false) {
+                        let _ = window.show();
+                    }
                 });
             }
             Ok(())

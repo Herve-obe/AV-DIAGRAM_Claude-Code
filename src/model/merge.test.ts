@@ -14,13 +14,33 @@ describe('fusion de deux versions', () => {
     let theirs = ops.moveEquipment(base, moved.id, { x: moved.position.x + 100, y: moved.position.y })
     const added = ops.addEquipment(theirs, tpl('gen-mic-dyn'), { x: 0, y: 900 }, { zoneId: moved.zoneId })
     theirs = added.project
-    const console_ = eqs.find((e) => e.ports.some((p) => p.direction === 'in' && p.signal === 'audioAnalog' && !Object.values(base.links).some((l) => l.target.equipmentId === e.id && l.target.portId === p.id)))!
-    const freeIn = console_.ports.find((p) => p.direction === 'in' && p.signal === 'audioAnalog' && !Object.values(base.links).some((l) => l.target.equipmentId === console_.id && l.target.portId === p.id))!
-    const c1 = ops.connect(theirs, { equipmentId: added.id, portId: 'p1' }, { equipmentId: console_.id, portId: freeIn.id })
+    const console_ = eqs.find((e) =>
+      e.ports.some(
+        (p) =>
+          p.direction === 'in' &&
+          p.signal === 'audioAnalog' &&
+          !Object.values(base.links).some((l) => l.target.equipmentId === e.id && l.target.portId === p.id),
+      ),
+    )!
+    const freeIn = console_.ports.find(
+      (p) =>
+        p.direction === 'in' &&
+        p.signal === 'audioAnalog' &&
+        !Object.values(base.links).some((l) => l.target.equipmentId === console_.id && l.target.portId === p.id),
+    )!
+    const c1 = ops.connect(
+      theirs,
+      { equipmentId: added.id, portId: 'p1' },
+      { equipmentId: console_.id, portId: freeIn.id },
+    )
     theirs = ops.addSheet(c1.project, 'Plateau').project
     // Notre version ajoute aussi une liaison dans la même série : même numéro de câble
     const ourMic = ops.addEquipment(base, tpl('gen-mic-dyn'), { x: 0, y: 1200 }, { zoneId: moved.zoneId })
-    const c2 = ops.connect(ourMic.project, { equipmentId: ourMic.id, portId: 'p1' }, { equipmentId: console_.id, portId: freeIn.id })
+    const c2 = ops.connect(
+      ourMic.project,
+      { equipmentId: ourMic.id, portId: 'p1' },
+      { equipmentId: console_.id, portId: freeIn.id },
+    )
     const ours = c2.project
     expect(ours.links[c2.id!].label).toBe(theirs.links[c1.id!].label)
 

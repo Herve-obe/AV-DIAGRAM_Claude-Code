@@ -44,12 +44,19 @@ pub fn protect(pdf: &[u8], p: &Protection) -> Result<Vec<u8>, String> {
         perms |= Permissions::COPYABLE;
     }
     if p.allow_modify {
-        perms |= Permissions::MODIFIABLE | Permissions::ANNOTABLE | Permissions::FILLABLE | Permissions::ASSEMBLABLE;
+        perms |= Permissions::MODIFIABLE
+            | Permissions::ANNOTABLE
+            | Permissions::FILLABLE
+            | Permissions::ASSEMBLABLE;
     }
     // Lecture d'écran toujours permise (accessibilité)
     perms |= Permissions::COPYABLE_FOR_ACCESSIBILITY;
 
-    let owner = if p.owner_password.is_empty() { random_password() } else { p.owner_password.to_string() };
+    let owner = if p.owner_password.is_empty() {
+        random_password()
+    } else {
+        p.owner_password.to_string()
+    };
     let mut key = [0u8; 32];
     rand::rng().fill(&mut key);
     let filter: Arc<dyn CryptFilter> = Arc::new(Aes256CryptFilter);
@@ -64,12 +71,14 @@ pub fn protect(pdf: &[u8], p: &Protection) -> Result<Vec<u8>, String> {
         permissions: perms,
     };
     let state = EncryptionState::try_from(version).map_err(|e| format!("chiffrement : {e}"))?;
-    doc.encrypt(&state).map_err(|e| format!("chiffrement : {e}"))?;
+    doc.encrypt(&state)
+        .map_err(|e| format!("chiffrement : {e}"))?;
     harden_for_readers(&mut doc);
     // AES-256 (R6) est défini par PDF 2.0 ; les lecteurs actuels l'acceptent dans un fichier 1.7
     doc.version = "1.7".into();
     let mut out = Vec::new();
-    doc.save_to(&mut out).map_err(|e| format!("écriture : {e}"))?;
+    doc.save_to(&mut out)
+        .map_err(|e| format!("écriture : {e}"))?;
     Ok(out)
 }
 
@@ -102,13 +111,24 @@ pub fn pdf_protect(request: tauri::ipc::Request) -> Result<tauri::ipc::Response,
         return Err("PDF attendu".into());
     };
     let h = request.headers();
-    let get = |k: &str| h.get(k).and_then(|v| v.to_str().ok()).map(percent_decode).unwrap_or_default();
+    let get = |k: &str| {
+        h.get(k)
+            .and_then(|v| v.to_str().ok())
+            .map(percent_decode)
+            .unwrap_or_default()
+    };
     let flag = |k: &str| get(k) == "1";
     let user = get("x-user-password");
     let owner = get("x-owner-password");
     let out = protect(
         pdf,
-        &Protection { user_password: &user, owner_password: &owner, allow_print: flag("x-allow-print"), allow_copy: flag("x-allow-copy"), allow_modify: flag("x-allow-modify") },
+        &Protection {
+            user_password: &user,
+            owner_password: &owner,
+            allow_print: flag("x-allow-print"),
+            allow_copy: flag("x-allow-copy"),
+            allow_modify: flag("x-allow-modify"),
+        },
     )?;
     Ok(tauri::ipc::Response::new(out))
 }
@@ -141,15 +161,25 @@ mod tests {
     fn sample() -> Vec<u8> {
         let mut doc = Document::with_version("1.4");
         let pages_id = doc.new_object_id();
-        let content = Stream::new(dictionary! {}, b"BT /F1 12 Tf 72 712 Td (Synoptique confidentiel) Tj ET".to_vec());
+        let content = Stream::new(
+            dictionary! {},
+            b"BT /F1 12 Tf 72 712 Td (Synoptique confidentiel) Tj ET".to_vec(),
+        );
         let content_id = doc.add_object(content);
-        let font_id = doc.add_object(dictionary! { "Type" => "Font", "Subtype" => "Type1", "BaseFont" => "Helvetica" });
+        let font_id = doc.add_object(
+            dictionary! { "Type" => "Font", "Subtype" => "Type1", "BaseFont" => "Helvetica" },
+        );
         let page_id = doc.add_object(dictionary! {
             "Type" => "Page", "Parent" => pages_id, "Contents" => content_id,
             "Resources" => dictionary! { "Font" => dictionary! { "F1" => font_id } },
             "MediaBox" => vec![0.into(), 0.into(), 595.into(), 842.into()],
         });
-        doc.objects.insert(pages_id, Object::Dictionary(dictionary! { "Type" => "Pages", "Kids" => vec![page_id.into()], "Count" => 1 }));
+        doc.objects.insert(
+            pages_id,
+            Object::Dictionary(
+                dictionary! { "Type" => "Pages", "Kids" => vec![page_id.into()], "Count" => 1 },
+            ),
+        );
         let catalog = doc.add_object(dictionary! { "Type" => "Catalog", "Pages" => pages_id });
         doc.trailer.set("Root", catalog);
         let mut out = Vec::new();
@@ -159,7 +189,17 @@ mod tests {
 
     #[test]
     fn aes256_avec_mot_de_passe_d_ouverture() {
-        let out = protect(&sample(), &Protection { user_password: "Régie-2026", owner_password: "", allow_print: true, allow_copy: false, allow_modify: false }).unwrap();
+        let out = protect(
+            &sample(),
+            &Protection {
+                user_password: "Régie-2026",
+                owner_password: "",
+                allow_print: true,
+                allow_copy: false,
+                allow_modify: false,
+            },
+        )
+        .unwrap();
         // Texte en clair absent du fichier
         assert!(!out.windows(11).any(|w| w == b"Synoptique "));
         let mut doc = Document::load_mem(&out).unwrap();
@@ -173,14 +213,29 @@ mod tests {
 
     #[test]
     fn droits_seuls_sans_mot_de_passe() {
-        let out = protect(&sample(), &Protection { user_password: "", owner_password: "", allow_print: true, allow_copy: false, allow_modify: false }).unwrap();
+        let out = protect(
+            &sample(),
+            &Protection {
+                user_password: "",
+                owner_password: "",
+                allow_print: true,
+                allow_copy: false,
+                allow_modify: false,
+            },
+        )
+        .unwrap();
         // Le lecteur ouvre le fichier sans mot de passe (déchiffrement automatique avec le mot de passe vide)
         let doc = Document::load_mem(&out).unwrap();
         assert!(doc.get_object((1, 0)).is_ok());
         // Droits lus dans le dictionnaire /Encrypt du fichier : /P
         let text = String::from_utf8_lossy(&out);
         let at = text.find("/P ").expect("droits /P");
-        let p: i64 = text[at + 3..].split(|c: char| !(c == '-' || c.is_ascii_digit())).next().unwrap().parse().unwrap();
+        let p: i64 = text[at + 3..]
+            .split(|c: char| !(c == '-' || c.is_ascii_digit()))
+            .next()
+            .unwrap()
+            .parse()
+            .unwrap();
         let p = p as u32;
         assert!(p & (1 << 2) != 0, "impression permise");
         assert!(p & (1 << 4) == 0, "copie interdite");

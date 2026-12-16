@@ -38,7 +38,12 @@ export interface RoutingOptions {
 const DEFAULT_ROUTING: RoutingOptions = { margin: 14, stub: 22, bendCost: 60, spacing: 7 }
 
 /** Vecteur de sortie d'un port selon le bord du bloc où il se trouve. */
-const OUT: Record<Side, Point> = { right: { x: 1, y: 0 }, left: { x: -1, y: 0 }, bottom: { x: 0, y: 1 }, top: { x: 0, y: -1 } }
+const OUT: Record<Side, Point> = {
+  right: { x: 1, y: 0 },
+  left: { x: -1, y: 0 },
+  bottom: { x: 0, y: 1 },
+  top: { x: 0, y: -1 },
+}
 /** Direction de déplacement dans la grille (0 droite, 1 gauche, 2 bas, 3 haut) en quittant un port. */
 const LEAVE: Record<Side, number> = { right: 0, left: 1, bottom: 2, top: 3 }
 /** Direction d'arrivée dans un port : vers le bloc, donc opposée à la sortie. */
@@ -337,12 +342,19 @@ export function nudge(routes: Point[][], spacing: number, maxShift: number): Poi
 }
 
 /** Calcule le tracé de toutes les liaisons. */
-export function routeAll(obstacles: Rect[], requests: RouteRequest[], opts: RoutingOptions = DEFAULT_ROUTING): Map<string, Point[]> {
+export function routeAll(
+  obstacles: Rect[],
+  requests: RouteRequest[],
+  opts: RoutingOptions = DEFAULT_ROUTING,
+): Map<string, Point[]> {
   const result = new Map<string, Point[]>()
   if (!requests.length) return result
   const m = opts.margin
   const inflated = obstacles.map((r) => ({ x: r.x - m, y: r.y - m, w: r.w + 2 * m, h: r.h + 2 * m }))
-  const stubEnd = (e: RouteEnd) => ({ x: Math.round(e.x + OUT[e.side].x * opts.stub), y: Math.round(e.y + OUT[e.side].y * opts.stub) })
+  const stubEnd = (e: RouteEnd) => ({
+    x: Math.round(e.x + OUT[e.side].x * opts.stub),
+    y: Math.round(e.y + OUT[e.side].y * opts.stub),
+  })
   const stubs = requests.map((r) => ({ s: stubEnd(r.source), t: stubEnd(r.target) }))
   const xsSet = new Set<number>()
   const ysSet = new Set<number>()
@@ -360,14 +372,27 @@ export function routeAll(obstacles: Rect[], requests: RouteRequest[], opts: Rout
   }
   // Points de passage pour les coudes manuels, y compris lorsque les ports se font face
   // mais que la cible est derrière la source. Trois candidats évitent de forcer un point dans un bloc.
-  const extents = { x0: Math.min(...xsSet) - 2 * m, x1: Math.max(...xsSet) + 2 * m, y0: Math.min(...ysSet) - 2 * m, y1: Math.max(...ysSet) + 2 * m }
-  const waypoints = requests.map((r,k) => {
-    const vertical = ['top','bottom'].includes(r.source.side) && ['top','bottom'].includes(r.target.side)
-    const horizontal = ['left','right'].includes(r.source.side) && ['left','right'].includes(r.target.side)
-    const {s,t} = stubs[k]
-    const pts = vertical && r.bendY !== undefined ? [Math.round((s.x + t.x) / 2),extents.x0,extents.x1].map(x => ({x,y:Math.round(r.bendY!)})) : horizontal && r.bendX !== undefined ? [Math.round((s.y + t.y) / 2),extents.y0,extents.y1].map(y => ({x:Math.round(r.bendX!),y})) : []
-    for (const p of pts) { xsSet.add(p.x);ysSet.add(p.y) }
-    return {pts,vertical}
+  const extents = {
+    x0: Math.min(...xsSet) - 2 * m,
+    x1: Math.max(...xsSet) + 2 * m,
+    y0: Math.min(...ysSet) - 2 * m,
+    y1: Math.max(...ysSet) + 2 * m,
+  }
+  const waypoints = requests.map((r, k) => {
+    const vertical = ['top', 'bottom'].includes(r.source.side) && ['top', 'bottom'].includes(r.target.side)
+    const horizontal = ['left', 'right'].includes(r.source.side) && ['left', 'right'].includes(r.target.side)
+    const { s, t } = stubs[k]
+    const pts =
+      vertical && r.bendY !== undefined
+        ? [Math.round((s.x + t.x) / 2), extents.x0, extents.x1].map((x) => ({ x, y: Math.round(r.bendY!) }))
+        : horizontal && r.bendX !== undefined
+          ? [Math.round((s.y + t.y) / 2), extents.y0, extents.y1].map((y) => ({ x: Math.round(r.bendX!), y }))
+          : []
+    for (const p of pts) {
+      xsSet.add(p.x)
+      ysSet.add(p.y)
+    }
+    return { pts, vertical }
   })
   // Couloirs au milieu des espaces entre blocs : tracés plus aérés
   const addMid = (set: Set<number>) => {
@@ -386,24 +411,47 @@ export function routeAll(obstacles: Rect[], requests: RouteRequest[], opts: Rout
     // Arrivée sur l'amorce cible en allant vers le port
     const tDir = ENTER[r.target.side]
     let mid: Point[] | undefined
-    const dir = waypoints[k].vertical ? (t.x >= s.x ? 0 : 1) : (t.y >= s.y ? 2 : 3)
+    const dir = waypoints[k].vertical ? (t.x >= s.x ? 0 : 1) : t.y >= s.y ? 2 : 3
     for (const point of waypoints[k].pts) {
-      const before = grid.path(s,sDir,point,dir,opts.bendCost), after = grid.path(point,dir,t,tDir,opts.bendCost)
-      if (before && after) { mid = [...before,...after.slice(1)]; break }
+      const before = grid.path(s, sDir, point, dir, opts.bendCost),
+        after = grid.path(point, dir, t, tDir, opts.bendCost)
+      if (before && after) {
+        mid = [...before, ...after.slice(1)]
+        break
+      }
     }
     mid ??= grid.path(s, sDir, t, tDir, opts.bendCost) ?? fallback(s, t)
     // Extrémités arrondies comme les amorces : sinon le premier segment serait légèrement en biais
-    return simplify([{ x: Math.round(r.source.x), y: Math.round(r.source.y) }, ...mid, { x: Math.round(r.target.x), y: Math.round(r.target.y) }])
+    return simplify([
+      { x: Math.round(r.source.x), y: Math.round(r.source.y) },
+      ...mid,
+      { x: Math.round(r.target.x), y: Math.round(r.target.y) },
+    ])
   })
   laneCorridors(raw, requests, stubs, inflated, opts)
   // Même algorithme pour les ports haut/bas : transposer évite deux règles d'ordre divergentes.
   const swap = (p: Point): Point => ({ x: p.y, y: p.x })
   const sides: Record<Side, Side> = { top: 'left', bottom: 'right', left: 'top', right: 'bottom' }
-  const vertical = raw.map(route => route.map(swap))
-  laneCorridors(vertical, requests.map(r => ({ ...r, source: { ...swap(r.source), side: sides[r.source.side] }, target: { ...swap(r.target), side: sides[r.target.side] }, bendX: r.bendY })), stubs.map(s => ({ s: swap(s.s), t: swap(s.t) })), inflated.map(r => ({ x: r.y, y: r.x, w: r.h, h: r.w })), opts)
-  vertical.forEach((route, i) => { raw[i] = route.map(swap) })
+  const vertical = raw.map((route) => route.map(swap))
+  laneCorridors(
+    vertical,
+    requests.map((r) => ({
+      ...r,
+      source: { ...swap(r.source), side: sides[r.source.side] },
+      target: { ...swap(r.target), side: sides[r.target.side] },
+      bendX: r.bendY,
+    })),
+    stubs.map((s) => ({ s: swap(s.s), t: swap(s.t) })),
+    inflated.map((r) => ({ x: r.y, y: r.x, w: r.h, h: r.w })),
+    opts,
+  )
+  vertical.forEach((route, i) => {
+    raw[i] = route.map(swap)
+  })
   const nudged = nudge(raw, opts.spacing, m - 2)
-  requests.forEach((r, k) => result.set(r.id, simplify(r.bendX !== undefined || r.bendY !== undefined ? raw[k] : nudged[k])))
+  requests.forEach((r, k) =>
+    result.set(r.id, simplify(r.bendX !== undefined || r.bendY !== undefined ? raw[k] : nudged[k])),
+  )
   return result
 }
 
@@ -428,7 +476,13 @@ function hits(a: Point, b: Point, rects: Rect[]): boolean {
  * Un coude imposé à la main (bendX) est respecté tel quel. Une liaison dont la voie heurterait un bloc
  * garde le tracé du plus court chemin.
  */
-function laneCorridors(routes: Point[][], requests: RouteRequest[], stubs: { s: Point; t: Point }[], obstacles: Rect[], opts: RoutingOptions) {
+function laneCorridors(
+  routes: Point[][],
+  requests: RouteRequest[],
+  stubs: { s: Point; t: Point }[],
+  obstacles: Rect[],
+  opts: RoutingOptions,
+) {
   type Wire = { k: number; dir: 1 | -1; lo: number; hi: number; sy: number; ty: number }
   const wires: Wire[] = []
   requests.forEach((r, k) => {
@@ -438,10 +492,23 @@ function laneCorridors(routes: Point[][], requests: RouteRequest[], stubs: { s: 
     if (!forward && !backward) return
     const sy = Math.round(r.source.y)
     const ty = Math.round(r.target.y)
-    const zig = (x: number) => [{ x: Math.round(r.source.x), y: sy }, { x, y: sy }, { x, y: ty }, { x: Math.round(r.target.x), y: ty }]
+    const zig = (x: number) => [
+      { x: Math.round(r.source.x), y: sy },
+      { x, y: sy },
+      { x, y: ty },
+      { x: Math.round(r.target.x), y: ty },
+    ]
     if (r.bendX !== undefined) {
-      const x = Math.round(r.bendX), pts = zig(x)
-      if (x >= Math.min(s.x,t.x) && x <= Math.max(s.x,t.x) && !hits(s,pts[1],obstacles) && !hits(pts[1],pts[2],obstacles) && !hits(pts[2],t,obstacles)) routes[k] = simplify(pts)
+      const x = Math.round(r.bendX),
+        pts = zig(x)
+      if (
+        x >= Math.min(s.x, t.x) &&
+        x <= Math.max(s.x, t.x) &&
+        !hits(s, pts[1], obstacles) &&
+        !hits(pts[1], pts[2], obstacles) &&
+        !hits(pts[2], t, obstacles)
+      )
+        routes[k] = simplify(pts)
       return
     }
     if (sy === ty) return
@@ -476,7 +543,12 @@ function laneCorridors(routes: Point[][], requests: RouteRequest[], stubs: { s: 
     ordered.forEach((w, i) => {
       const x = Math.round(mid + (i - (n - 1) / 2) * step)
       const r = requests[w.k]
-      const pts = [{ x: Math.round(r.source.x), y: w.sy }, { x, y: w.sy }, { x, y: w.ty }, { x: Math.round(r.target.x), y: w.ty }]
+      const pts = [
+        { x: Math.round(r.source.x), y: w.sy },
+        { x, y: w.sy },
+        { x, y: w.ty },
+        { x: Math.round(r.target.x), y: w.ty },
+      ]
       // Amorces exclues : elles partent du bloc lui-même
       const sStub = stubs[w.k].s
       const tStub = stubs[w.k].t
@@ -522,10 +594,15 @@ export function labelPoint(points: Point[]): Point {
  * le long des segments (horizontaux et longs d'abord) et on garde le premier qui ne touche ni une
  * étiquette déjà placée ni un bloc. À défaut, milieu du plus long segment.
  */
-export function placeLabels(routes: Map<string, Point[]>, sizes: Map<string, { w: number; h: number }>, obstacles: Rect[]): Map<string, Point> {
+export function placeLabels(
+  routes: Map<string, Point[]>,
+  sizes: Map<string, { w: number; h: number }>,
+  obstacles: Rect[],
+): Map<string, Point> {
   const placed: Rect[] = []
   const out = new Map<string, Point>()
-  const hits = (r: Rect, list: Rect[]) => list.some((o) => r.x < o.x + o.w && r.x + r.w > o.x && r.y < o.y + o.h && r.y + r.h > o.y)
+  const hits = (r: Rect, list: Rect[]) =>
+    list.some((o) => r.x < o.x + o.w && r.x + r.w > o.x && r.y < o.y + o.h && r.y + r.h > o.y)
   for (const [id, pts] of routes) {
     const size = sizes.get(id)
     if (!size || pts.length < 2) continue

@@ -15,17 +15,24 @@ const t = (k: string, o?: Record<string, unknown>) => i18n.t(k, o) as string
 function setup() {
   const a = addEquipment(createProject('Test'), LIBRARY_BY_ID.get('gen-console')!, { x: 0, y: 0 })
   const b = addEquipment(a.project, LIBRARY_BY_ID.get('gen-camera')!, { x: 400, y: 0 })
-  const eqA = b.project.equipment[a.id], eqB = b.project.equipment[b.id]
-  const out = eqA.ports.find(p => p.direction === 'out')!
-  const inp = eqB.ports.find(p => p.direction === 'in') ?? eqB.ports[0]
+  const eqA = b.project.equipment[a.id],
+    eqB = b.project.equipment[b.id]
+  const out = eqA.ports.find((p) => p.direction === 'out')!
+  const inp = eqB.ports.find((p) => p.direction === 'in') ?? eqB.ports[0]
   const link = connect(b.project, { equipmentId: a.id, portId: out.id }, { equipmentId: b.id, portId: inp.id })
   useProject.setState({ project: link.project, past: [], future: [] })
   return { a: a.id, b: b.id, link: link.id! }
 }
 
-const Wrapped = () => <ReactFlowProvider><Inspector /></ReactFlowProvider>
+const Wrapped = () => (
+  <ReactFlowProvider>
+    <Inspector />
+  </ReactFlowProvider>
+)
 let view: Mounted
-beforeEach(() => { useUi.setState({ mode: 'expert', selectedEquipment: [], selectedLinks: [] }) })
+beforeEach(() => {
+  useUi.setState({ mode: 'expert', selectedEquipment: [], selectedLinks: [] })
+})
 afterEach(() => view?.unmount())
 
 describe('Inspector', () => {
@@ -46,7 +53,8 @@ describe('Inspector', () => {
     // Tous les connecteurs du catalogue sont proposés à chaque extrémité
     expect(select('lk-cable-end-0').options.length).toBeGreaterThan(100)
     const input = view.element.querySelector<HTMLInputElement>('#lk-cable-custom')!
-    typeInto(input, 'Bretelle atelier'); blur(input)
+    typeInto(input, 'Bretelle atelier')
+    blur(input)
     expect(current().customCable?.label).toBe('Bretelle atelier')
     // Extrémité sans rapport avec la prise : acceptée, mais signalée sous le champ et dans les contrôles
     pick('lk-cable-end-1', 'speakon-nl4')
@@ -77,7 +85,8 @@ describe('Inspector', () => {
     expect(scale()).toBeUndefined()
     // Bornes : le bouton se désactive à 50 %
     useProject.getState().scaleEquipment([a], 0.5)
-    view.unmount(); view = mount(<Wrapped />)
+    view.unmount()
+    view = mount(<Wrapped />)
     expect(buttonByName(group(), t('blockScale.smaller')).hasAttribute('disabled')).toBe(true)
   })
   it('affiche le nom de l’équipement sélectionné et renomme à la sortie du champ, en un pas annulable', () => {

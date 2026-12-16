@@ -34,17 +34,42 @@ export function GuideSteps() {
   const hasOut = equipment.some((e) => e.ports.some((p) => p.direction !== 'in'))
   const hasIn = equipment.filter((e) => e.ports.some((p) => p.direction !== 'out')).length >= 1 && equipment.length >= 2
   const steps: { key: string; done: boolean; actions: { label: string; run: () => void }[] }[] = [
-    { key: 'sources', done: hasOut, actions: [{ label: t('guide.searchMic'), run: () => searchLibrary('micro') }, { label: t('guide.searchDi'), run: () => searchLibrary('DI') }] },
-    { key: 'destination', done: hasIn, actions: [{ label: t('guide.searchConsole'), run: () => searchLibrary('console') }, { label: t('guide.searchStagebox'), run: () => searchLibrary('stagebox') }] },
     {
-      key: 'connect', done: links > 0,
+      key: 'sources',
+      done: hasOut,
+      actions: [
+        { label: t('guide.searchMic'), run: () => searchLibrary('micro') },
+        { label: t('guide.searchDi'), run: () => searchLibrary('DI') },
+      ],
+    },
+    {
+      key: 'destination',
+      done: hasIn,
+      actions: [
+        { label: t('guide.searchConsole'), run: () => searchLibrary('console') },
+        { label: t('guide.searchStagebox'), run: () => searchLibrary('stagebox') },
+      ],
+    },
+    {
+      key: 'connect',
+      done: links > 0,
       actions: [{ label: t('series.menu'), run: () => useUi.getState().setSeriesFrom(equipment.map((e) => e.id)) }],
     },
-    { key: 'check', done: links > 0 && !issues.some((i) => i.severity === 'error'), actions: [{ label: t('guide.showAlerts'), run: () => useUi.getState().setDockTab('issues') }] },
     {
-      key: 'save', done: saved,
+      key: 'check',
+      done: links > 0 && !issues.some((i) => i.severity === 'error'),
+      actions: [{ label: t('guide.showAlerts'), run: () => useUi.getState().setDockTab('issues') }],
+    },
+    {
+      key: 'save',
+      done: saved,
       actions: [
-        { label: t('guide.saveFile'), run: () => { void saveProjectFile(useProject.getState().project) } },
+        {
+          label: t('guide.saveFile'),
+          run: () => {
+            void saveProjectFile(useProject.getState().project)
+          },
+        },
         { label: t('guide.exportPdf'), run: () => useExportPdf.getState().setOpen(true) },
       ],
     },
@@ -56,13 +81,19 @@ export function GuideSteps() {
       <ol className="guide-steps">
         {steps.map((s, i) => (
           <li key={s.key} className={`${s.done ? 'is-done' : ''} ${i === current ? 'is-current' : ''}`}>
-            <span className="guide-mark" aria-hidden="true">{s.done ? <Icon name="check" size={12} /> : i + 1}</span>
+            <span className="guide-mark" aria-hidden="true">
+              {s.done ? <Icon name="check" size={12} /> : i + 1}
+            </span>
             <div>
               <strong>{t(`guide.${s.key}.title`)}</strong>
               {(i === current || !s.done) && <p>{t(`guide.${s.key}.text`)}</p>}
               {i === current && (
                 <div className="guide-actions">
-                  {s.actions.map((a) => <button key={a.label} className="btn" onClick={a.run}>{a.label}</button>)}
+                  {s.actions.map((a) => (
+                    <button key={a.label} className="btn" onClick={a.run}>
+                      {a.label}
+                    </button>
+                  ))}
                 </div>
               )}
             </div>
@@ -71,7 +102,9 @@ export function GuideSteps() {
       </ol>
       <h3 className="group-title">{t('guide.tipsTitle')}</h3>
       <ul className="guide-tips">
-        {(['drag', 'connect', 'box', 'right', 'zone'] as const).map((k) => <li key={k}>{t(`guide.tips.${k}`)}</li>)}
+        {(['drag', 'connect', 'box', 'right', 'zone'] as const).map((k) => (
+          <li key={k}>{t(`guide.tips.${k}`)}</li>
+        ))}
       </ul>
     </section>
   )
@@ -83,7 +116,12 @@ export function NextSteps({ eq }: { eq: Equipment }) {
   const rf = useReactFlow()
   const project = useProject((s) => s.project)
   const [count, setCount] = useState(3)
-  const used = new Set(Object.values(project.links).flatMap((l) => [`${l.source.equipmentId}/${l.source.portId}`, `${l.target.equipmentId}/${l.target.portId}`]))
+  const used = new Set(
+    Object.values(project.links).flatMap((l) => [
+      `${l.source.equipmentId}/${l.source.portId}`,
+      `${l.target.equipmentId}/${l.target.portId}`,
+    ]),
+  )
   const freeOut = eq.ports.filter((p) => p.direction !== 'in' && !used.has(`${eq.id}/${p.id}`)).length
   const freeIn = eq.ports.filter((p) => p.direction !== 'out' && !used.has(`${eq.id}/${p.id}`)).length
   const addCopies = () => {
@@ -97,13 +135,24 @@ export function NextSteps({ eq }: { eq: Equipment }) {
       <p className="dim small">{t('guide.freePorts', { outs: freeOut, ins: freeIn })}</p>
       {freeOut > 0 && (
         <button className="btn" onClick={() => useUi.getState().setSeriesFrom([eq.id])}>
-          <Icon name="synoptic" size={14} />{t('guide.connectOutputs', { count: freeOut })}
+          <Icon name="synoptic" size={14} />
+          {t('guide.connectOutputs', { count: freeOut })}
         </button>
       )}
       <div className="guide-copies">
         <span>{t('guide.addCopies')}</span>
-        <input type="number" min={1} max={48} value={count} aria-label={t('guide.copies')} onChange={(e) => setCount(Math.max(1, Math.min(48, Number(e.target.value) || 1)))} />
-        <button className="btn" onClick={addCopies}><Icon name="plus" size={14} />{t('guide.add')}</button>
+        <input
+          type="number"
+          min={1}
+          max={48}
+          value={count}
+          aria-label={t('guide.copies')}
+          onChange={(e) => setCount(Math.max(1, Math.min(48, Number(e.target.value) || 1)))}
+        />
+        <button className="btn" onClick={addCopies}>
+          <Icon name="plus" size={14} />
+          {t('guide.add')}
+        </button>
       </div>
       <p className="source-note">{t('guide.nextHint')}</p>
     </section>
@@ -125,7 +174,9 @@ export function EmptyCanvasHint() {
         <li>{t('guide.empty2')}</li>
         <li>{t('guide.empty3')}</li>
       </ol>
-      <button className="btn btn-primary" onClick={() => searchLibrary('micro')}>{t('guide.searchMic')}</button>
+      <button className="btn btn-primary" onClick={() => searchLibrary('micro')}>
+        {t('guide.searchMic')}
+      </button>
     </div>
   )
 }

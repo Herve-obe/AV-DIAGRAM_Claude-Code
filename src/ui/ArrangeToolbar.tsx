@@ -27,9 +27,20 @@ export function ArrangeToolbar({ onDone }: { onDone?: () => void }) {
       className="icon-btn small arrange-btn"
       title={t(`arrange.${a}`)}
       aria-label={t(`arrange.${a}`)}
-      onClick={() => { arrangeSelection(rf, a); onDone?.() }}
+      onClick={() => {
+        arrangeSelection(rf, a)
+        onDone?.()
+      }}
     >
-      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true">
+      <svg
+        width="16"
+        height="16"
+        viewBox="0 0 16 16"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.3"
+        aria-hidden="true"
+      >
         <path d={GLYPHS[a]} />
       </svg>
     </button>

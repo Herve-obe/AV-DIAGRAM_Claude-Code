@@ -48,10 +48,13 @@ function SeriesForm({ from }: { from: string[] }) {
 
   const dialogRef = useDialog(true, close)
 
-  const portName = (eqId: string, portId: string) => project.equipment[eqId]?.ports.find((p) => p.id === portId)?.name ?? portId
+  const portName = (eqId: string, portId: string) =>
+    project.equipment[eqId]?.ports.find((p) => p.id === portId)?.name ?? portId
   const count = plan?.pairs.length ?? 0
   const withMc = useMc && count >= 2
-  const candidate = plan ? applySeries(project, plan, withMc ? (mc === '__new' ? null : mc) : undefined).project : project
+  const candidate = plan
+    ? applySeries(project, plan, withMc ? (mc === '__new' ? null : mc) : undefined).project
+    : project
   const denial = editing.changeReason(candidate)
   const create = () => {
     if (!plan || !count || denial) return
@@ -63,44 +66,93 @@ function SeriesForm({ from }: { from: string[] }) {
 
   return (
     <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && close()}>
-      <div className="dialog series-dialog" ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="series-title">
+      <div
+        className="dialog series-dialog"
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="series-title"
+      >
         <header className="dialog-head">
           <h2 id="series-title">{t('series.title')}</h2>
-          <button className="icon-btn" onClick={close} aria-label={t('settings.close')}><Icon name="close" /></button>
+          <button className="icon-btn" onClick={close} aria-label={t('settings.close')}>
+            <Icon name="close" />
+          </button>
         </header>
         <div className="dialog-body">
           <p className="dialog-hint">{t('series.hint')}</p>
           <div className="field-grid series-fields">
             <div className="field">
               <label htmlFor="series-dest">{t('series.dest')}</label>
-              <select id="series-dest" value={dest} onChange={(e) => { setDest(e.target.value); setStart('') }}>
+              <select
+                id="series-dest"
+                value={dest}
+                onChange={(e) => {
+                  setDest(e.target.value)
+                  setStart('')
+                }}
+              >
                 <option value="">{t('series.choose')}</option>
-                {candidates.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
+                {candidates.map((e) => (
+                  <option key={e.id} value={e.id}>
+                    {e.name}
+                  </option>
+                ))}
               </select>
             </div>
             <div className="field">
               <label htmlFor="series-family">{t('series.family')}</label>
-              <select id="series-family" value={fam ?? ''} onChange={(e) => { setFamily(e.target.value as SignalFamily); setStart('') }}>
-                {families.map((f) => <option key={f} value={f}>{t(`signal.${f}`)}</option>)}
+              <select
+                id="series-family"
+                value={fam ?? ''}
+                onChange={(e) => {
+                  setFamily(e.target.value as SignalFamily)
+                  setStart('')
+                }}
+              >
+                {families.map((f) => (
+                  <option key={f} value={f}>
+                    {t(`signal.${f}`)}
+                  </option>
+                ))}
               </select>
             </div>
             <div className="field">
               <label htmlFor="series-start">{t('series.start')}</label>
-              <select id="series-start" value={start} onChange={(e) => setStart(e.target.value)} disabled={!inputs.length}>
+              <select
+                id="series-start"
+                value={start}
+                onChange={(e) => setStart(e.target.value)}
+                disabled={!inputs.length}
+              >
                 <option value="">{t('series.firstFree')}</option>
-                {inputs.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                {inputs.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
               </select>
             </div>
           </div>
           <p className="dim small">{t('series.sources', { count: sources.length })}</p>
           {plan && count > 0 ? (
             <table className="series-table">
-              <thead><tr><th>#</th><th>{t('series.from')}</th><th /><th>{t('series.to')}</th></tr></thead>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>{t('series.from')}</th>
+                  <th />
+                  <th>{t('series.to')}</th>
+                </tr>
+              </thead>
               <tbody>
                 {plan.pairs.map((x, i) => (
                   <tr key={i}>
                     <td className="mono dim">{i + 1}</td>
-                    <td>{project.equipment[x.source.equipmentId]?.name} <span className="dim">/ {portName(x.source.equipmentId, x.source.portId)}</span></td>
+                    <td>
+                      {project.equipment[x.source.equipmentId]?.name}{' '}
+                      <span className="dim">/ {portName(x.source.equipmentId, x.source.portId)}</span>
+                    </td>
                     <td className="dim">→</td>
                     <td>{portName(x.target.equipmentId, x.target.portId)}</td>
                   </tr>
@@ -110,25 +162,45 @@ function SeriesForm({ from }: { from: string[] }) {
           ) : (
             <p className="empty">{dest ? t('series.nothing') : t('series.pickDest')}</p>
           )}
-          {plan && plan.unmatched.length > 0 && <p className="format-warning">{t('series.unmatched', { count: plan.unmatched.length })}</p>}
+          {plan && plan.unmatched.length > 0 && (
+            <p className="format-warning">{t('series.unmatched', { count: plan.unmatched.length })}</p>
+          )}
           {count >= 2 && (
             <div className="series-mc">
               <label className="check-line">
-                <input type="checkbox" disabled={!editing.common} checked={useMc} onChange={(e) => setUseMc(e.target.checked)} />
+                <input
+                  type="checkbox"
+                  disabled={!editing.common}
+                  checked={useMc}
+                  onChange={(e) => setUseMc(e.target.checked)}
+                />
                 {t('series.multicore', { count })}
               </label>
               {useMc && (
                 <select value={mc} onChange={(e) => setMc(e.target.value)} aria-label={t('inspector.multicore')}>
                   <option value="__new">+ {t('inspector.multicoreNew')}</option>
-                  {multicores.map((m) => <option key={m.id} value={m.id}>{m.label} ({m.pairs})</option>)}
+                  {multicores.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.label} ({m.pairs})
+                    </option>
+                  ))}
                 </select>
               )}
             </div>
           )}
         </div>
         <footer className="dialog-foot">
-          <button className="btn" onClick={close}>{t('series.cancel')}</button>
-          <button className="btn btn-primary" onClick={create} disabled={!count || !!denial} title={denial ? t(`collab.notice.access.${denial.code}`, denial.params) : undefined}>{t('series.create', { count })}</button>
+          <button className="btn" onClick={close}>
+            {t('series.cancel')}
+          </button>
+          <button
+            className="btn btn-primary"
+            onClick={create}
+            disabled={!count || !!denial}
+            title={denial ? t(`collab.notice.access.${denial.code}`, denial.params) : undefined}
+          >
+            {t('series.create', { count })}
+          </button>
         </footer>
       </div>
     </div>

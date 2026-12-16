@@ -3,7 +3,8 @@
 import { useTranslation } from 'react-i18next'
 import { DEFAULT_PANELS, PANEL_LIMITS, useUi, type PanelSizes } from '../store/uiStore'
 
-const clamp = (k: keyof PanelSizes, v: number) => Math.round(Math.max(PANEL_LIMITS[k][0], Math.min(PANEL_LIMITS[k][1], v)))
+const clamp = (k: keyof PanelSizes, v: number) =>
+  Math.round(Math.max(PANEL_LIMITS[k][0], Math.min(PANEL_LIMITS[k][1], v)))
 
 /** Variable CSS posée par App.tsx sur la racine `.app`, lue par la grille et le panneau du bas. */
 const CSS_VAR: Record<keyof PanelSizes, string> = { library: '--lib-w', inspector: '--insp-w', dock: '--dock-h' }
@@ -24,7 +25,8 @@ export function Splitter({ panel }: { panel: keyof PanelSizes }) {
     document.body.classList.add(vertical ? 'is-resizing-x' : 'is-resizing-y')
     const move = (ev: PointerEvent) => {
       // Bibliothèque : vers la droite agrandit ; inspecteur : vers la gauche ; panneau du bas : vers le haut
-      const delta = panel === 'library' ? ev.clientX - start.x : panel === 'inspector' ? start.x - ev.clientX : start.y - ev.clientY
+      const delta =
+        panel === 'library' ? ev.clientX - start.x : panel === 'inspector' ? start.x - ev.clientX : start.y - ev.clientY
       size = clamp(panel, start.size + delta)
       if (host) host.style.setProperty(CSS_VAR[panel], `${size}px`)
       else useUi.setState({ panels: { ...useUi.getState().panels, [panel]: size } })

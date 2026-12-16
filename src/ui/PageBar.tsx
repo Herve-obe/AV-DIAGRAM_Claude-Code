@@ -22,9 +22,14 @@ export function ViewNavigation() {
   return (
     <nav className="pages view-navigation" aria-label={t('pages.navigation')}>
       {PAGES.map((p) => (
-        <button key={p.id} className="page-btn" aria-current={p.view === view ? 'page' : undefined}
-          disabled={!p.view} onClick={() => p.view && useUi.getState().setView(p.view)}
-          title={p.lot ? t('pages.soon', { lot: p.lot }) : undefined}>
+        <button
+          key={p.id}
+          className="page-btn"
+          aria-current={p.view === view ? 'page' : undefined}
+          disabled={!p.view}
+          onClick={() => p.view && useUi.getState().setView(p.view)}
+          title={p.lot ? t('pages.soon', { lot: p.lot }) : undefined}
+        >
           <Icon name={p.icon} size={18} />
           <span>{t(`pages.${p.id}`)}</span>
         </button>

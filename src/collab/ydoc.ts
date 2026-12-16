@@ -40,9 +40,10 @@ function setField(m: Y.Map<unknown>, key: string, value: unknown) {
 function writeItem(m: Y.Map<unknown>, prev: Item | undefined, next: Item) {
   // Initialiser aussi les listes vides : deux ajouts simultanés doivent partager la même carte Yjs.
   const lists = Array.isArray(next.ports) ? ['ports', 'slots', 'modules'] : []
-  for (const k of lists) if (!prev || prev[k] !== next[k] || !(m.get(k) instanceof Y.Map)) {
-    writeList(m, k, prev?.[k] as Item[] | undefined, (next[k] ?? []) as Item[])
-  }
+  for (const k of lists)
+    if (!prev || prev[k] !== next[k] || !(m.get(k) instanceof Y.Map)) {
+      writeList(m, k, prev?.[k] as Item[] | undefined, (next[k] ?? []) as Item[])
+    }
   for (const [k, v] of Object.entries(next)) {
     if (lists.includes(k)) continue
     if (prev && prev[k] === v) continue
@@ -59,11 +60,14 @@ function writeList(item: Y.Map<unknown>, key: string, prev: Item[] | undefined, 
     prev = undefined
   }
   const before = new Map(prev?.map((p, index) => [p.id, { ...p, [ORDER]: index }]))
-  const ids = new Set(next.map(p => p.id))
+  const ids = new Set(next.map((p) => p.id))
   for (const id of ports.keys()) if (!ids.has(id)) ports.delete(id)
   next.forEach((p, index) => {
     let port = ports.get(p.id)
-    if (!port) { port = new Y.Map<unknown>(); ports.set(p.id, port) }
+    if (!port) {
+      port = new Y.Map<unknown>()
+      ports.set(p.id, port)
+    }
     writeItem(port, before.get(p.id), { ...p, [ORDER]: index })
   })
 }
@@ -99,12 +103,18 @@ export function writeProject(doc: Y.Doc, prev: Project | null, next: Project, or
 function readItem(m: Y.Map<unknown>): Item {
   const item = Object.fromEntries(m.entries()) as Item
   // Les anciens instantanés Yjs contiennent encore une liste JSON ; les fichiers .avd restent identiques.
-  for (const k of ['ports', 'slots', 'modules']) if (item[k] instanceof Y.Map) {
-    item[k] = [...(item[k] as Y.Map<Y.Map<unknown>>).values()].map(readItem)
-      .sort((a, b) => Number(a[ORDER]) - Number(b[ORDER]) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
-      .map(p => { const copy = { ...p }; delete copy[ORDER]; return copy })
-    if (k !== 'ports' && !(item[k] as Item[]).length) delete item[k]
-  }
+  for (const k of ['ports', 'slots', 'modules'])
+    if (item[k] instanceof Y.Map) {
+      item[k] = [...(item[k] as Y.Map<Y.Map<unknown>>).values()]
+        .map(readItem)
+        .sort((a, b) => Number(a[ORDER]) - Number(b[ORDER]) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+        .map((p) => {
+          const copy = { ...p }
+          delete copy[ORDER]
+          return copy
+        })
+      if (k !== 'ports' && !(item[k] as Item[]).length) delete item[k]
+    }
   return item
 }
 

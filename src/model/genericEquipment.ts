@@ -3,7 +3,15 @@
 import { DOMAIN_FAMILIES } from '../library/domains'
 import { CONNECTORS } from './connectors'
 import type { SignalFamily } from './signals'
-import type { EquipmentFamily, EquipmentTemplate, Level, LibraryDomain, PictogramId, PortDef, PortDirection } from './types'
+import type {
+  EquipmentFamily,
+  EquipmentTemplate,
+  Level,
+  LibraryDomain,
+  PictogramId,
+  PortDef,
+  PortDirection,
+} from './types'
 import { slug } from './text'
 
 /** Signaux proposés dans chaque menu. */
@@ -13,41 +21,142 @@ export const DOMAIN_SIGNALS: Record<LibraryDomain, SignalFamily[]> = {
   light: ['dmx', 'network', 'control', 'rf', 'power'],
   network: ['network', 'control', 'power'],
   distribution: ['power', 'dmx', 'network', 'control'],
-  misc: ['audioAnalog', 'audioDigital', 'audioIp', 'video', 'videoIp', 'sync', 'intercom', 'control', 'network', 'dmx', 'rf', 'power'],
+  misc: [
+    'audioAnalog',
+    'audioDigital',
+    'audioIp',
+    'video',
+    'videoIp',
+    'sync',
+    'intercom',
+    'control',
+    'network',
+    'dmx',
+    'rf',
+    'power',
+  ],
 }
 
 /** Connecteurs proposés pour chaque signal (catalogue réel de connectors.ts, connecteurs propriétaires exclus). */
 const SIGNAL_CONNECTORS: Record<SignalFamily, string[]> = {
-  audioAnalog: ['xlr3', 'combo', 'jack-trs', 'jack-ts', 'minijack', 'rca', 'speakon-nl2', 'speakon-nl4', 'speakon-nl8', 'terminal', 'binding-post', 'dsub25', 'multipin', 'ta3', 'ta4', 'ta5', 'lemo3', 'microdot', 'bare-wire'],
-  audioDigital: ['xlr3', 'bnc', 'rca', 'toslink', 'dsub25', 'ethercon', 'rj45', 'usb-b', 'usb-c', 'opticalcon', 'sfp', 'lc'],
+  audioAnalog: [
+    'xlr3',
+    'combo',
+    'jack-trs',
+    'jack-ts',
+    'minijack',
+    'rca',
+    'speakon-nl2',
+    'speakon-nl4',
+    'speakon-nl8',
+    'terminal',
+    'binding-post',
+    'dsub25',
+    'multipin',
+    'ta3',
+    'ta4',
+    'ta5',
+    'lemo3',
+    'microdot',
+    'bare-wire',
+  ],
+  audioDigital: [
+    'xlr3',
+    'bnc',
+    'rca',
+    'toslink',
+    'dsub25',
+    'ethercon',
+    'rj45',
+    'usb-b',
+    'usb-c',
+    'opticalcon',
+    'sfp',
+    'lc',
+  ],
   audioIp: ['ethercon', 'rj45', 'sfp', 'lc', 'opticalcon'],
   video: ['bnc', 'hdmi', 'displayport', 'dvi', 'vga', 'sfp', 'lc', 'opticalcon', 'smpte-fiber', 'triax', 'usb-c'],
   videoIp: ['rj45', 'ethercon', 'sfp', 'lc', 'opticalcon'],
   sync: ['bnc', 'xlr3', 'lemo5', 'minijack', 'rj45'],
   intercom: ['xlr3', 'xlr4', 'xlr5', 'rj45', 'ethercon', 'minijack'],
-  control: ['dsub9', 'dsub15', 'dsub25', 'rj45', 'ethercon', 'usb-a', 'usb-b', 'usb-c', 'din5', 'minijack', 'jack-ts', 'jack-trs', 'terminal', 'xlr3'],
+  control: [
+    'dsub9',
+    'dsub15',
+    'dsub25',
+    'rj45',
+    'ethercon',
+    'usb-a',
+    'usb-b',
+    'usb-c',
+    'din5',
+    'minijack',
+    'jack-ts',
+    'jack-trs',
+    'terminal',
+    'xlr3',
+  ],
   network: ['rj45', 'ethercon', 'sfp', 'lc', 'sc', 'st', 'opticalcon'],
-  power: ['iec-c13', 'iec-c19', 'iec-c7', 'powercon', 'powercon-true1', 'powercon-32', 'schuko', 'cee7-e', 'p17-16-mono', 'p17-32-mono', 'p17-32-tri', 'p17-63-mono', 'p17-63-tri', 'p17-125-tri', 'socapex19', 'powerlock', 'camlock', 'mains-captive', 'dc-barrel', 'xlr4', 'terminal', 'bare-wire'],
+  power: [
+    'iec-c13',
+    'iec-c19',
+    'iec-c7',
+    'powercon',
+    'powercon-true1',
+    'powercon-32',
+    'schuko',
+    'cee7-e',
+    'p17-16-mono',
+    'p17-32-mono',
+    'p17-32-tri',
+    'p17-63-mono',
+    'p17-63-tri',
+    'p17-125-tri',
+    'socapex19',
+    'powerlock',
+    'camlock',
+    'mains-captive',
+    'dc-barrel',
+    'xlr4',
+    'terminal',
+    'bare-wire',
+  ],
   rf: ['bnc', 'sma', 'tnc', 'rf'],
   dmx: ['xlr5', 'xlr3', 'rj45', 'ethercon', 'terminal'],
 }
 
-const KNOWN = new Set(CONNECTORS.map(c => c.id))
+const KNOWN = new Set(CONNECTORS.map((c) => c.id))
 
 export function connectorsFor(signal: SignalFamily): string[] {
-  return (SIGNAL_CONNECTORS[signal] ?? []).filter(id => KNOWN.has(id))
+  return (SIGNAL_CONNECTORS[signal] ?? []).filter((id) => KNOWN.has(id))
 }
 
 /** Familles proposées pour un menu (les options installables relèvent de la règle principal + option). */
 export function familiesFor(domain: LibraryDomain): EquipmentFamily[] {
-  return DOMAIN_FAMILIES[domain].filter(f => f !== 'module')
+  return DOMAIN_FAMILIES[domain].filter((f) => f !== 'module')
 }
 
 const PICTOGRAMS: Partial<Record<EquipmentFamily, PictogramId>> = {
-  capture: 'mic', wireless: 'wireless', console: 'console', stagebox: 'stagebox', processing: 'processor', amplification: 'amp',
-  speaker: 'speaker', recording: 'recorder', intercom: 'intercom', sync: 'clock', control: 'control', camera: 'camera',
-  videoSwitcher: 'switcher', videoRouting: 'router', display: 'display', network: 'switch', power: 'power',
-  luminaire: 'light', lightingControl: 'console', dmxDistribution: 'control', passive: 'patch',
+  capture: 'mic',
+  wireless: 'wireless',
+  console: 'console',
+  stagebox: 'stagebox',
+  processing: 'processor',
+  amplification: 'amp',
+  speaker: 'speaker',
+  recording: 'recorder',
+  intercom: 'intercom',
+  sync: 'clock',
+  control: 'control',
+  camera: 'camera',
+  videoSwitcher: 'switcher',
+  videoRouting: 'router',
+  display: 'display',
+  network: 'switch',
+  power: 'power',
+  luminaire: 'light',
+  lightingControl: 'console',
+  dmxDistribution: 'control',
+  passive: 'patch',
 }
 
 export interface PortGroup {
@@ -79,7 +188,13 @@ export function genericErrors(spec: GenericSpec): string[] {
   const total = spec.groups.reduce((n, g) => n + g.count, 0)
   if (!total || total > MAX_GENERIC_PORTS) errors.push('ports')
   for (const g of spec.groups) {
-    if (!Number.isInteger(g.count) || g.count < 1 || !DOMAIN_SIGNALS[spec.domain].includes(g.signal) || !connectorsFor(g.signal).includes(g.connector)) errors.push('group')
+    if (
+      !Number.isInteger(g.count) ||
+      g.count < 1 ||
+      !DOMAIN_SIGNALS[spec.domain].includes(g.signal) ||
+      !connectorsFor(g.signal).includes(g.connector)
+    )
+      errors.push('group')
   }
   if (spec.weightKg !== undefined && !(spec.weightKg >= 0)) errors.push('weight')
   if (spec.powerW !== undefined && !(spec.powerW >= 0)) errors.push('power')
@@ -87,7 +202,10 @@ export function genericErrors(spec: GenericSpec): string[] {
 }
 
 /** Construit la fiche « Mon entreprise » de l'équipement générique ; identifiants de prises stables et uniques. */
-export function buildGenericTemplate(spec: GenericSpec, unique = () => Math.random().toString(36).slice(2, 8)): EquipmentTemplate {
+export function buildGenericTemplate(
+  spec: GenericSpec,
+  unique = () => Math.random().toString(36).slice(2, 8),
+): EquipmentTemplate {
   const idBase = slug(spec.name, '').slice(0, 40) || 'equipement'
   const ports: PortDef[] = []
   spec.groups.forEach((g, gi) => {

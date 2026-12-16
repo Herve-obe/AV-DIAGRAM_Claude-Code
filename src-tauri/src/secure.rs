@@ -24,34 +24,63 @@ pub struct SessionKeys {
 
 /// Générateur propre au code (élément dérivé RFC 9496 de SHA-512(« AVD-CPace-G-v1 » ‖ code)).
 fn generator(code: &str) -> RistrettoPoint {
-    let hash: [u8; 64] = Sha512::new().chain_update(b"AVD-CPace-G-v1").chain_update(code.as_bytes()).finalize().into();
+    let hash: [u8; 64] = Sha512::new()
+        .chain_update(b"AVD-CPace-G-v1")
+        .chain_update(code.as_bytes())
+        .finalize()
+        .into();
     RistrettoPoint::from_uniform_bytes(&hash)
 }
 
 fn derive(label: &[u8], isk: &[u8]) -> [u8; 32] {
-    Sha256::new().chain_update(label).chain_update(isk).finalize().into()
+    Sha256::new()
+        .chain_update(label)
+        .chain_update(isk)
+        .finalize()
+        .into()
 }
 
 /// Scalaire secret et part publique d'un participant ; `random` (64 octets) est tiré au hasard hors des tests.
 pub fn start(code: &str, random: &[u8; 64]) -> Option<(Scalar, [u8; 32])> {
     let scalar = Scalar::from_bytes_mod_order_wide(random);
-    if scalar == Scalar::ZERO { return None; }
+    if scalar == Scalar::ZERO {
+        return None;
+    }
     Some((scalar, (generator(code) * scalar).compress().to_bytes()))
 }
 
 /// Clés de session d'après son scalaire et la part de l'autre ; les deux parts fixent l'ordre (invité, relais).
-pub fn keys(scalar: &Scalar, peer_share: &[u8], client_share: &[u8; 32], server_share: &[u8; 32]) -> Option<SessionKeys> {
+pub fn keys(
+    scalar: &Scalar,
+    peer_share: &[u8],
+    client_share: &[u8; 32],
+    server_share: &[u8; 32],
+) -> Option<SessionKeys> {
     let peer: [u8; 32] = peer_share.try_into().ok()?;
     // Encodage non canonique refusé ; la part neutre donnerait un secret nul, refusé aussi
     let k = CompressedRistretto(peer).decompress()? * scalar;
-    if k.is_identity() { return None; }
-    let isk = Sha512::new().chain_update(b"AVD-CPace-ISK-v1").chain_update(client_share).chain_update(server_share)
-        .chain_update(k.compress().as_bytes()).finalize();
-    Some(SessionKeys { client_to_server: derive(b"c2s", &isk), server_to_client: derive(b"s2c", &isk), confirm: derive(b"confirm-s", &isk) })
+    if k.is_identity() {
+        return None;
+    }
+    let isk = Sha512::new()
+        .chain_update(b"AVD-CPace-ISK-v1")
+        .chain_update(client_share)
+        .chain_update(server_share)
+        .chain_update(k.compress().as_bytes())
+        .finalize();
+    Some(SessionKeys {
+        client_to_server: derive(b"c2s", &isk),
+        server_to_client: derive(b"s2c", &isk),
+        confirm: derive(b"confirm-s", &isk),
+    })
 }
 
 /// Réponse du relais à la part de l'invité : sa propre part et les clés de session.
-pub fn respond(code: &str, client_share: &[u8], random: &[u8; 64]) -> Option<([u8; 32], SessionKeys)> {
+pub fn respond(
+    code: &str,
+    client_share: &[u8],
+    random: &[u8; 64],
+) -> Option<([u8; 32], SessionKeys)> {
     let client: [u8; 32] = client_share.try_into().ok()?;
     let (scalar, server) = start(code, random)?;
     Some((server, keys(&scalar, &client, &client, &server)?))
@@ -65,7 +94,10 @@ pub struct Cipher {
 
 impl Cipher {
     pub fn new(key: &[u8; 32]) -> Self {
-        Cipher { aead: ChaCha20Poly1305::new(Key::from_slice(key)), counter: 0 }
+        Cipher {
+            aead: ChaCha20Poly1305::new(Key::from_slice(key)),
+            counter: 0,
+        }
     }
 
     fn nonce(&mut self) -> Nonce {
@@ -80,14 +112,18 @@ impl Cipher {
         plain.push(kind);
         plain.extend_from_slice(payload);
         let nonce = self.nonce();
-        self.aead.encrypt(&nonce, plain.as_slice()).expect("chiffrement en mémoire")
+        self.aead
+            .encrypt(&nonce, plain.as_slice())
+            .expect("chiffrement en mémoire")
     }
 
     /// None si la trame a été modifiée, rejouée ou n'est pas la suivante attendue.
     pub fn open(&mut self, frame: &[u8]) -> Option<(u8, Vec<u8>)> {
         let nonce = self.nonce();
         let mut plain = self.aead.decrypt(&nonce, frame).ok()?;
-        if plain.is_empty() { return None; }
+        if plain.is_empty() {
+            return None;
+        }
         let kind = plain.remove(0);
         Some((kind, plain))
     }
@@ -97,8 +133,15 @@ impl Cipher {
 mod tests {
     use super::*;
 
-    fn hex(bytes: &[u8]) -> String { bytes.iter().map(|b| format!("{b:02x}")).collect() }
-    fn unhex(s: &str) -> Vec<u8> { (0..s.len()).step_by(2).map(|i| u8::from_str_radix(&s[i..i + 2], 16).unwrap()).collect() }
+    fn hex(bytes: &[u8]) -> String {
+        bytes.iter().map(|b| format!("{b:02x}")).collect()
+    }
+    fn unhex(s: &str) -> Vec<u8> {
+        (0..s.len())
+            .step_by(2)
+            .map(|i| u8::from_str_radix(&s[i..i + 2], 16).unwrap())
+            .collect()
+    }
 
     // Vecteurs partagés avec src/collab/secure.test.ts : scalaires tirés de 64 octets 0x01 (invité) et 0x02 (relais)
     const CODE: &str = "123456";
@@ -111,10 +154,21 @@ mod tests {
     fn accord_avec_l_application() {
         let (server, keys) = respond(CODE, &unhex(CLIENT_SHARE), &[2u8; 64]).unwrap();
         assert_eq!(hex(&server), SERVER_SHARE);
-        assert_eq!(format!("{} {} {}", hex(&keys.client_to_server), hex(&keys.server_to_client), hex(&keys.confirm)), KEYS);
+        assert_eq!(
+            format!(
+                "{} {} {}",
+                hex(&keys.client_to_server),
+                hex(&keys.server_to_client),
+                hex(&keys.confirm)
+            ),
+            KEYS
+        );
         // Première trame de l'invité : texte « hello », chiffrée avec la clé invité → relais
         let mut incoming = Cipher::new(&keys.client_to_server);
-        assert_eq!(incoming.open(&unhex(FRAME)), Some((KIND_TEXT, b"hello".to_vec())));
+        assert_eq!(
+            incoming.open(&unhex(FRAME)),
+            Some((KIND_TEXT, b"hello".to_vec()))
+        );
     }
 
     #[test]

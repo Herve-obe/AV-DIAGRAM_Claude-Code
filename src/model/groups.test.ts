@@ -23,7 +23,15 @@ describe('groupes et sous-schémas', () => {
       return a !== b
     })
     const iface = g.groupInterface(p, gid)
-    expect(iface.length).toBe(new Set(crossing.map((l) => (inside.includes(l.source.equipmentId) ? `${l.source.equipmentId}:${l.source.portId}` : `${l.target.equipmentId}:${l.target.portId}`))).size)
+    expect(iface.length).toBe(
+      new Set(
+        crossing.map((l) =>
+          inside.includes(l.source.equipmentId)
+            ? `${l.source.equipmentId}:${l.source.portId}`
+            : `${l.target.equipmentId}:${l.target.portId}`,
+        ),
+      ).size,
+    )
     // Imbrication : un groupe dans le groupe
     const r2 = g.groupSelection(p, gid, [inside[0]], 'Sous-groupe')
     p = r2.project

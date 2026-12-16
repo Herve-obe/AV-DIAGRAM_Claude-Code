@@ -5,7 +5,8 @@ import { Cipher, deriveKeys, KIND_BINARY, KIND_TEXT, SecureSocket, share } from 
 // Vecteurs partagés avec src-tauri/src/secure.rs : scalaires tirés de 64 octets 0x01 (invité) et 0x02 (relais)
 const CLIENT_SHARE = 'd81e41fbf86d63d9857f95330bd723296f2af3861422bff96ddbba600435f86a'
 const SERVER_SHARE = '2c6958bdeb45c9dd409d5b322be87b8af178e857534e3123b828a4d887110c66'
-const KEYS = '195dd4bf813bcae8462c725065819e011f199004457fa8edaa1bed555d3844a1 5faaac10dc6b0299a4d145c5dc943ce208e4e71e141a5ffcbc84a8d5ae9b9765 39db6413837c22fb6712fe1a4c783ef594eb03f6f0c578ff0ddbc788df5dc64d'
+const KEYS =
+  '195dd4bf813bcae8462c725065819e011f199004457fa8edaa1bed555d3844a1 5faaac10dc6b0299a4d145c5dc943ce208e4e71e141a5ffcbc84a8d5ae9b9765 39db6413837c22fb6712fe1a4c783ef594eb03f6f0c578ff0ddbc788df5dc64d'
 const FRAME = '8bd1f6fce0ebafe2d9a2b007215faccab31dd7232174'
 
 describe('chiffrement de la collaboration', () => {
@@ -30,9 +31,12 @@ describe('chiffrement de la collaboration', () => {
     const frame = new Cipher(wrong.send).seal(KIND_BINARY, Uint8Array.of(1, 2, 3))
     expect(() => new Cipher(right.send).open(frame)).toThrow()
 
-    const key = new Uint8Array(32).fill(7), out = new Cipher(key), inn = new Cipher(key)
+    const key = new Uint8Array(32).fill(7),
+      out = new Cipher(key),
+      inn = new Cipher(key)
     const a = out.seal(KIND_BINARY, Uint8Array.of(1))
-    const altered = a.slice(); altered[0] ^= 1
+    const altered = a.slice()
+    altered[0] ^= 1
     expect(() => new Cipher(key).open(altered)).toThrow()
     expect(inn.open(a).payload).toEqual(Uint8Array.of(1))
     expect(() => inn.open(a)).toThrow()
@@ -53,18 +57,41 @@ describe('chiffrement de la collaboration', () => {
       onmessage: ((e: { data: string }) => void) | null = null
       onclose: (() => void) | null = null
       onerror: (() => void) | null = null
-      constructor() { setTimeout(() => { this.readyState = 1; this.onopen?.() }, 0) }
+      constructor() {
+        setTimeout(() => {
+          this.readyState = 1
+          this.onopen?.()
+        }, 0)
+      }
       send(value: string | Uint8Array) {
         sent.push(value)
-        const pake = JSON.parse(value as string), mine = share('000000'), client = hexToBytes(pake.share)
+        const pake = JSON.parse(value as string),
+          mine = share('000000'),
+          client = hexToBytes(pake.share)
         const keys = deriveKeys(mine.scalar, client, client, mine.share)
-        setTimeout(() => this.onmessage?.({ data: JSON.stringify({ type: 'pake', share: bytesToHex(mine.share), confirm: bytesToHex(keys.confirm) }) }), 0)
+        setTimeout(
+          () =>
+            this.onmessage?.({
+              data: JSON.stringify({ type: 'pake', share: bytesToHex(mine.share), confirm: bytesToHex(keys.confirm) }),
+            }),
+          0,
+        )
       }
-      close() { this.readyState = 3; this.onclose?.() }
+      close() {
+        this.readyState = 3
+        this.onclose?.()
+      }
     }
     vi.stubGlobal('WebSocket', FakeHost)
-    const texts: string[] = [], closed = vi.fn()
-    new SecureSocket('ws://192.168.1.20:4455', '123456', 7, { name: 'Régie', clientToken: 'secret' }, { onText: t => texts.push(t), onBinary: vi.fn(), onClose: closed })
+    const texts: string[] = [],
+      closed = vi.fn()
+    new SecureSocket(
+      'ws://192.168.1.20:4455',
+      '123456',
+      7,
+      { name: 'Régie', clientToken: 'secret' },
+      { onText: (t) => texts.push(t), onBinary: vi.fn(), onClose: closed },
+    )
     await vi.waitFor(() => expect(closed).toHaveBeenCalled())
     vi.unstubAllGlobals()
     expect(texts).toEqual([JSON.stringify({ type: 'refused', reason: 'code' })])

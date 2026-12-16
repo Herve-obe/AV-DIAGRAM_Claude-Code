@@ -36,11 +36,19 @@ export function connect() {
   current.retry = null
   const addr = target(current)
   if (!addr) return
-  const hello = { name: useCollab.getState().name, clientToken: prefs.clientToken, hostToken: current.rank !== null ? current.hostToken : undefined }
+  const hello = {
+    name: useCollab.getState().name,
+    clientToken: prefs.clientToken,
+    hostToken: current.rank !== null ? current.hostToken : undefined,
+  }
   let ws: SecureSocket
   try {
     // Le code ne circule jamais : il protège l'échange de clé, puis tout est chiffré (secure.ts)
-    ws = new SecureSocket(`ws://${addr}`, current.code, COLLAB_PROTOCOL, hello, { onText, onBinary, onClose: () => closed() })
+    ws = new SecureSocket(`ws://${addr}`, current.code, COLLAB_PROTOCOL, hello, {
+      onText,
+      onBinary,
+      onClose: () => closed(),
+    })
   } catch {
     current.retry = setTimeout(connect, RETRY_MS)
     return
@@ -77,7 +85,12 @@ function maybeTakeOver(cur: Live): boolean {
 
 async function takeOver(cur: Live, rank: number) {
   try {
-    const info = await invoke<HostInfo>('collab_host_start', { port: cur.port, code: cur.code, sessionName: useProject.getState().project.name, hostName: useCollab.getState().name })
+    const info = await invoke<HostInfo>('collab_host_start', {
+      port: cur.port,
+      code: cur.code,
+      sessionName: useProject.getState().project.name,
+      hostName: useCollab.getState().name,
+    })
     if (live !== cur) return void invoke('collab_host_stop', { ended: false })
     cur.port = info.port
     cur.rank = rank
@@ -106,14 +119,24 @@ export function probe(addr: string, code: string): Promise<boolean> {
     const timer = setTimeout(() => done(false), CONNECT_TIMEOUT_MS)
     try {
       // Seul un relais qui connaît le code termine l'échange de clé, puis envoie l'accueil chiffré
-      socket = new SecureSocket(`ws://${addr}`, code, COLLAB_PROTOCOL, { name: '' }, {
-        onText: (text) => {
-          try { const reply = JSON.parse(text); done(reply.type === 'welcome' && reply.protocol === COLLAB_PROTOCOL) }
-          catch { done(false) }
+      socket = new SecureSocket(
+        `ws://${addr}`,
+        code,
+        COLLAB_PROTOCOL,
+        { name: '' },
+        {
+          onText: (text) => {
+            try {
+              const reply = JSON.parse(text)
+              done(reply.type === 'welcome' && reply.protocol === COLLAB_PROTOCOL)
+            } catch {
+              done(false)
+            }
+          },
+          onBinary: () => {},
+          onClose: () => done(false),
         },
-        onBinary: () => {},
-        onClose: () => done(false),
-      })
+      )
     } catch {
       done(false)
     }

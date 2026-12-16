@@ -13,13 +13,17 @@ vi.mock('@tauri-apps/api/path', () => ({
 }))
 
 describe('sauvegardes tournantes', () => {
-  it('nomme les sauvegardes dans l\'ordre chronologique', () => {
+  it("nomme les sauvegardes dans l'ordre chronologique", () => {
     expect(backupName('concert', new Date(2026, 9, 10, 14, 5, 3))).toBe('concert_2026-10-10_14-05-03.avd')
   })
   it('ne garde que les plus récentes, sans toucher aux autres fichiers', () => {
     const names = [
-      'concert_2026-10-10_14-00-00.avd', 'concert_2026-10-10_14-10-00.avd', 'concert_2026-10-10_14-05-00.avd',
-      'concert-2_2026-10-10_14-00-00.avd', 'notes.txt', 'concert.avd',
+      'concert_2026-10-10_14-00-00.avd',
+      'concert_2026-10-10_14-10-00.avd',
+      'concert_2026-10-10_14-05-00.avd',
+      'concert-2_2026-10-10_14-00-00.avd',
+      'notes.txt',
+      'concert.avd',
     ]
     expect(backupsToDelete(names, 'concert', 2)).toEqual(['concert_2026-10-10_14-00-00.avd'])
     expect(backupsToDelete(names, 'concert', 10)).toEqual([])
@@ -33,7 +37,15 @@ describe('écriture et reprise des sauvegardes', () => {
     fs.readDir.mockResolvedValue([])
     fs.remove.mockResolvedValue(undefined)
     fs.writeTextFile.mockResolvedValue(undefined)
-    useSaveFolder.setState({ dir: '/projets', projectFiles: {}, backups: true, backupEvery: 1, backupCount: 10, lastBackup: null, lastError: null })
+    useSaveFolder.setState({
+      dir: '/projets',
+      projectFiles: {},
+      backups: true,
+      backupEvery: 1,
+      backupCount: 10,
+      lastBackup: null,
+      lastError: null,
+    })
     vi.useFakeTimers()
     vi.setSystemTime(new Date(2026, 9, 13, 12, 0, 0))
     vi.stubGlobal('window', { setInterval, clearInterval })
@@ -74,7 +86,12 @@ describe('écriture et reprise des sauvegardes', () => {
 
   it('ne lance pas deux sauvegardes automatiques pendant une écriture lente', async () => {
     let finish!: () => void
-    fs.writeTextFile.mockImplementationOnce(() => new Promise<void>((resolve) => { finish = resolve }))
+    fs.writeTextFile.mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          finish = resolve
+        }),
+    )
     const stop = startBackups(() => createProject('Concert'))
     await vi.advanceTimersByTimeAsync(120_000)
     expect(fs.writeTextFile).toHaveBeenCalledTimes(1)
@@ -111,4 +128,3 @@ describe('écriture et reprise des sauvegardes', () => {
     expect(fs.remove).toHaveBeenCalledExactlyOnceWith(`/projets/Save Back Up/${base}/${old[0]}`)
   })
 })
-

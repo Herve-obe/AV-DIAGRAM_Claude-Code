@@ -47,14 +47,32 @@ function mergeRecord<T extends { id: string }>(
   return out
 }
 
-function mergeList<T extends { id: string }>(kind: MergeKind, ours: T[], theirs: T[], policy: MergePolicy, nameOf: (x: T) => string, report: MergeReport): T[] {
-  const merged = mergeRecord(kind, Object.fromEntries(ours.map((x) => [x.id, x])), Object.fromEntries(theirs.map((x) => [x.id, x])), policy, nameOf, report)
+function mergeList<T extends { id: string }>(
+  kind: MergeKind,
+  ours: T[],
+  theirs: T[],
+  policy: MergePolicy,
+  nameOf: (x: T) => string,
+  report: MergeReport,
+): T[] {
+  const merged = mergeRecord(
+    kind,
+    Object.fromEntries(ours.map((x) => [x.id, x])),
+    Object.fromEntries(theirs.map((x) => [x.id, x])),
+    policy,
+    nameOf,
+    report,
+  )
   // Ordre : celui de notre version, puis les ajouts dans l'ordre de l'autre version
   const order = [...ours.map((x) => x.id), ...theirs.map((x) => x.id).filter((id) => !ours.some((o) => o.id === id))]
   return order.map((id) => merged[id])
 }
 
-export function mergeProjects(oursIn: Project, theirsIn: Project, policy: MergePolicy = 'ours'): { project: Project; report: MergeReport } {
+export function mergeProjects(
+  oursIn: Project,
+  theirsIn: Project,
+  policy: MergePolicy = 'ours',
+): { project: Project; report: MergeReport } {
   const ours = normalizeProject(oursIn)
   const theirs = normalizeProject(theirsIn)
   const report: MergeReport = {
@@ -64,13 +82,37 @@ export function mergeProjects(oursIn: Project, theirsIn: Project, policy: MergeP
   }
   const equipment = mergeRecord('equipment', ours.equipment, theirs.equipment, policy, (e) => e.name, report)
   const links = mergeRecord('links', ours.links, theirs.links, policy, (l) => l.label, report)
-  const annotations = mergeRecord('annotations', ours.annotations ?? {}, theirs.annotations ?? {}, policy, (a) => a.text.slice(0, 40), report)
-  const multicores = mergeRecord('multicores', ours.multicores ?? {}, theirs.multicores ?? {}, policy, (m) => m.label, report)
+  const annotations = mergeRecord(
+    'annotations',
+    ours.annotations ?? {},
+    theirs.annotations ?? {},
+    policy,
+    (a) => a.text.slice(0, 40),
+    report,
+  )
+  const multicores = mergeRecord(
+    'multicores',
+    ours.multicores ?? {},
+    theirs.multicores ?? {},
+    policy,
+    (m) => m.label,
+    report,
+  )
   const racks = mergeRecord('racks', ours.racks ?? {}, theirs.racks ?? {}, policy, (r) => r.name, report)
   const sheets = mergeList('sheets', ours.sheets ?? [], theirs.sheets ?? [], policy, (s) => s.name, report)
   const zones = mergeList('zones', ours.zones, theirs.zones, policy, (z) => `${z.name} (${z.code})`, report)
 
-  let project: Project = { ...ours, equipment, links, annotations, multicores, racks, sheets, zones, updatedAt: new Date().toISOString() }
+  let project: Project = {
+    ...ours,
+    equipment,
+    links,
+    annotations,
+    multicores,
+    racks,
+    sheets,
+    zones,
+    updatedAt: new Date().toISOString(),
+  }
   project = relabelAll(project)
 
   // Numéros de câble en double : les liaisons venues de l'autre version reçoivent un nouveau numéro
