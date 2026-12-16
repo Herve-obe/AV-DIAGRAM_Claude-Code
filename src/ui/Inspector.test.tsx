@@ -29,6 +29,28 @@ beforeEach(() => { useUi.setState({ mode: 'expert', selectedEquipment: [], selec
 afterEach(() => view?.unmount())
 
 describe('Inspector', () => {
+  it('règle la taille du bloc par les boutons, dans les bornes, et revient à la taille normale', () => {
+    const { a } = setup()
+    useUi.setState({ selectedEquipment: [a], selectedLinks: [] })
+    view = mount(<Wrapped />)
+    const scale = () => useProject.getState().project.equipment[a].scale
+    const group = () => view.element.querySelector('[aria-labelledby="eq-scale-label"]')!
+    expect(group().textContent).toContain('100 %')
+    expect(buttonByName(group(), t('blockScale.reset')).hasAttribute('disabled')).toBe(true)
+    click(buttonByName(group(), t('blockScale.smaller')))
+    click(buttonByName(group(), t('blockScale.smaller')))
+    expect(scale()).toBe(0.8)
+    expect(group().textContent).toContain('80 %')
+    expect(useProject.getState().past).toHaveLength(2)
+    click(buttonByName(group(), t('blockScale.larger')))
+    expect(scale()).toBe(0.9)
+    click(buttonByName(group(), t('blockScale.reset')))
+    expect(scale()).toBeUndefined()
+    // Bornes : le bouton se désactive à 50 %
+    useProject.getState().scaleEquipment([a], 0.5)
+    view.unmount(); view = mount(<Wrapped />)
+    expect(buttonByName(group(), t('blockScale.smaller')).hasAttribute('disabled')).toBe(true)
+  })
   it('affiche le nom de l’équipement sélectionné et renomme à la sortie du champ, en un pas annulable', () => {
     const { a } = setup()
     useUi.setState({ selectedEquipment: [a], selectedLinks: [] })

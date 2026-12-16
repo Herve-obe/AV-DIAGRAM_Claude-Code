@@ -1323,6 +1323,16 @@
     "dragHint": "Drag a cable from or to the selected port.",
     "cancel": "Hide this port"
   },
+  "blockScale": {
+    "title": "Block size on the diagram",
+    "value": "{{percent}}%",
+    "smaller": "Make the block smaller",
+    "larger": "Make the block larger",
+    "reset": "Normal size",
+    "hint": "The name, model and ports stay visible: only their size changes. On the diagram, drag the square at the bottom-right corner of the selected block.",
+    "handle": "Block size",
+    "handleHint": "Drag to resize the block ({{percent}}%). Double-click: normal size."
+  },
   "modules": {
     "title": "Cards and slots",
     "hint": "Card ports appear on this device. Compatibility uses the declared slot type: check the manufacturer documentation. Host weight and power exclude cards and are added to card values.",

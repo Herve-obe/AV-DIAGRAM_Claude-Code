@@ -4,6 +4,7 @@ import { suggestCable } from './cables'
 import { formatCableLabel } from './numbering'
 import { SIGNAL_FAMILIES, type SignalFamily } from './signals'
 import { PAPER_SIZES } from './types'
+import { BLOCK_SCALE_MAX, BLOCK_SCALE_MIN, storedBlockScale } from './blockScale'
 import { isFloorPlan, isPlanPlacement } from './floorPlan'
 import { copiedPort, isEquipmentDeployment, isPortDeployment, isPowerCircuits, templatePort } from './deployment'
 import type { Annotation, Equipment, EquipmentTemplate, Link, Multicore, PortDef, Project, ProjectInfo, ProjectSettings, Rotation, Zone } from './types'
@@ -113,6 +114,23 @@ export function rotateEquipment(project: Project, ids: string[], step: 1 | -1): 
     if (!eq) continue
     const rotation = ((((eq.rotation ?? 0) + step * 90) % 360) + 360) % 360 as Rotation
     equipment[id] = { ...eq, rotation }
+    changed = true
+  }
+  return changed ? touch({ ...project, equipment }) : project
+}
+
+/** Règle la taille d'affichage de plusieurs blocs en une opération (1 = taille normale). */
+export function scaleEquipment(project: Project, ids: string[], value: number): Project {
+  const scale = storedBlockScale(value)
+  const equipment = { ...project.equipment }
+  let changed = false
+  for (const id of ids) {
+    const eq = equipment[id]
+    if (!eq || eq.scale === scale) continue
+    const next = { ...eq }
+    if (scale === undefined) delete next.scale
+    else next.scale = scale
+    equipment[id] = next
     changed = true
   }
   return changed ? touch({ ...project, equipment }) : project
@@ -313,6 +331,7 @@ export function isProject(value: unknown): value is Project {
       && new Set(e.modules.flatMap(m => m.portIds as string[])).size === e.modules.flatMap(m => m.portIds as string[]).length))
     && (e.rotation === undefined || [0, 90, 180, 270].includes(e.rotation as number))
     && (e.portsExpanded === undefined || typeof e.portsExpanded === 'boolean')
+    && (e.scale === undefined || (typeof e.scale === 'number' && e.scale >= BLOCK_SCALE_MIN && e.scale <= BLOCK_SCALE_MAX))
     && stringList(e.dismissedHints)
     && (e.mount === undefined || (strings(e.mount, ['rackId', 'face']) && numbers(e.mount, ['u']) && ['front', 'rear'].includes((e.mount as Record<string, unknown>).face as string)))
     && Array.isArray(e.ports) && e.ports.every((p) => strings(p, ['id', 'name', 'direction', 'signal', 'connector'], ['level', 'format', 'phantom'])

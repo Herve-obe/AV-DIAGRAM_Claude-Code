@@ -26,6 +26,7 @@ import { PlanFields } from './FloorPlanView'
 import { openExternal } from '../ai/transport'
 import { useEditing } from '../collab/useEditing'
 import { PORTS_COMPACT_THRESHOLD } from '../model/portDisplay'
+import { BLOCK_SCALE_MAX, BLOCK_SCALE_MIN, BLOCK_SCALE_STEP, blockScale } from '../model/blockScale'
 
 function PortList({ title, ports }: { title: string; ports: PortDef[] }) {
   const { t } = useTranslation()
@@ -173,6 +174,7 @@ function EquipmentInspector({ eq }: { eq: Equipment }) {
           <span className="dim">{t(`inspector.orientationHint.${eq.rotation ?? 0}`)}</span>
         </div>
       </div>
+      <BlockScaleField eq={eq} disabled={!editing.equipment(eq)} />
       <LayerHints eq={eq} />
       {eq.ports.length > 0 && <div className="field">
         <label htmlFor="eq-port-display">{t('portDisplay.title')}</label>
@@ -302,6 +304,28 @@ function LinkInspector({ link }: { link: Link }) {
         <button className="btn btn-danger" onClick={() => remove([], [link.id])}><Icon name="trash" size={14} />{t('inspector.delete')}</button>
       </div>
     </fieldset>
+  )
+}
+
+/** Taille d'affichage du bloc sur le synoptique : tout son contenu est réduit ou agrandi ensemble. */
+function BlockScaleField({ eq, disabled }: { eq: Equipment; disabled: boolean }) {
+  const { t } = useTranslation()
+  const scale = blockScale(eq)
+  const percent = Math.round(scale * 100)
+  const set = (value: number) => useProject.getState().scaleEquipment([eq.id], value)
+  return (
+    <>
+    <div className="field">
+      <label id="eq-scale-label">{t('blockScale.title')}</label>
+      <div className="insp-rotate" role="group" aria-labelledby="eq-scale-label">
+        <button type="button" className="icon-btn" title={t('blockScale.smaller')} aria-label={t('blockScale.smaller')} disabled={disabled || scale <= BLOCK_SCALE_MIN} onClick={() => set(scale - BLOCK_SCALE_STEP * 2)}>−</button>
+        <span className="mono" aria-live="polite">{t('blockScale.value', { percent })}</span>
+        <button type="button" className="icon-btn" title={t('blockScale.larger')} aria-label={t('blockScale.larger')} disabled={disabled || scale >= BLOCK_SCALE_MAX} onClick={() => set(scale + BLOCK_SCALE_STEP * 2)}>+</button>
+        <button type="button" className="btn btn-ghost" disabled={disabled || scale === 1} onClick={() => set(1)}>{t('blockScale.reset')}</button>
+      </div>
+    </div>
+    <p className="field-hint">{t('blockScale.hint')}</p>
+    </>
   )
 }
 

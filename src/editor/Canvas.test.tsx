@@ -17,6 +17,7 @@ vi.mock('@xyflow/react', async original => ({
   ReactFlow: (props: ReactFlowProps) => { flow.props = props; return null },
   useReactFlow: () => flow.api,
   useUpdateNodeInternals: () => flow.measure,
+  useStoreApi: () => ({ getState: () => ({ transform: [0, 0, 1], nodes: [] }) }),
   Handle: ({ id, isConnectable }: { id: string; isConnectable: boolean }) => <span data-port={id} data-connectable={String(isConnectable)} />,
 }))
 it('affiche le switch partagé et ses ports raccordables avec sa configuration incluse, puis garde le câble visible en Audio et Réseau', () => {

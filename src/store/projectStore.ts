@@ -57,6 +57,8 @@ interface ProjectState {
   placeOnPlan: (id: string, placement: PlanPlacement | undefined) => void
   updateFloorPlan: (sheetId: string, patch: Partial<FloorPlan>) => void
   rotateEquipment: (ids: string[], step: 1 | -1) => void
+  /** Taille d'affichage de plusieurs blocs, en un seul pas d'annulation (1 = taille normale) */
+  scaleEquipment: (ids: string[], scale: number) => void
   setHintDismissed: (id: string, key: string, dismissed: boolean) => void
   connect: (a: { equipmentId: string; portId: string }, b: { equipmentId: string; portId: string }) => string | null
   updateLink: (id: string, patch: Partial<Omit<Link, 'id' | 'source' | 'target'>>) => void
@@ -179,6 +181,7 @@ export const useProject = create<ProjectState>((rawSet, get) => {
     updateEquipment: (id, patch) => commit(ops.updateEquipment(get().project, id, patch)),
     // Pas de commit : le pas d'annulation a été ouvert par beginGesture()
     rotateEquipment: (ids, step) => commit(ops.rotateEquipment(get().project, ids, step)),
+    scaleEquipment: (ids, scale) => commit(ops.scaleEquipment(get().project, ids, scale)),
     setHintDismissed: (id, key, dismissed) => commit(ops.setHintDismissed(get().project, id, key, dismissed)),
     moveEquipment: (id, pos) => set({ project: ops.moveEquipment(get().project, id, pos), saved: false }),
     connect: (a, b) => {

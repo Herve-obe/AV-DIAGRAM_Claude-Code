@@ -181,6 +181,8 @@ export interface Equipment {
   rotation?: Rotation
   /** Présentation du synoptique : undefined = automatique selon le nombre de ports. */
   portsExpanded?: boolean
+  /** Taille d'affichage du bloc sur le synoptique : 1 ou undefined = normale, 0,5 = moitié (voir blockScale.ts). */
+  scale?: number
   /** Rappels ignorés par l'utilisateur (ex. « layer:sound » : ports audio d'une caméra) */
   dismissedHints?: string[]
 }

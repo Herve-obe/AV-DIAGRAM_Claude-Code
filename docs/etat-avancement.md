@@ -1,6 +1,18 @@
 # État d’avancement (mise à jour du 2026-11-06)
 
-## Situation actuelle — 0.5.38
+## Situation actuelle — 0.5.39
+
+Synoptique, 16 décembre 2026, demandé par Hervé après ses essais : même avec les prises repliées, certains blocs prennent trop de place sur le plan.
+
+- **Taille d'affichage par bloc** (`src/model/blockScale.ts`, champ `scale` de l'équipement). De 50 % à 200 %, par pas de 5 %. Tout le contenu du bloc suit : nom, modèle, pictogramme, prises, renvois entre feuilles. Rien n'est masqué.
+- **Deux façons de régler.** Sur le schéma, un carré au coin inférieur droit du bloc sélectionné se tire (proportions conservées, aperçu pendant le geste, double-clic pour la taille normale, flèches du clavier). Dans l'inspecteur, « Taille du bloc sur le schéma » avec Réduire, Agrandir et Taille normale. Plusieurs blocs sélectionnés prennent la même taille.
+- **Conséquences vérifiées.** Un seul pas d'annulation par geste ; les câbles restent accrochés aux prises (contrôlé dans un navigateur sur le projet d'exemple : 30 extrémités, aucun écart, bloc pivoté compris) ; le PDF et l'impression reprennent la taille puisqu'ils capturent le canevas ; l'encombrement estimé (mise en page automatique, limites de feuille) en tient compte.
+- **Limites.** L'export draw.io garde des blocs de taille normale. Les sous-schémas repliés et les notes ne sont pas concernés (les notes et les cadres se redimensionnaient déjà). Un poste resté en version antérieure ouvre le projet mais affiche les blocs en taille normale.
+- **Documentation** : chapitre 6 du manuel, fiche d'aide « Redimensionner un bloc » pour l'assistant.
+
+Non vérifié ici : le rendu dans la fenêtre native Windows et macOS, et l'export PDF réel d'un bloc réduit. À essayer par Hervé.
+
+## Version 0.5.38
 
 Bibliothèque, 16 novembre 2026 : Hervé a demandé une bibliothèque entièrement au statut « Vérifié », en me confiant les décisions. Deux passes supplémentaires d'agents sur les 409 fiches restantes et sur 17 fiches déjà vérifiées qui gardaient un connecteur non précisé.
 

@@ -1,14 +1,16 @@
 // Bloc équipement : en-tête (pictogramme, nom, modèle) puis ports. Par défaut entrées à gauche, sorties à
 // droite ; le bloc peut pivoter d'un quart de tour (entrées en haut, à droite ou en bas). Dans un calque,
-// les ports des autres domaines sont estompés.
-import { memo, useEffect, useState } from 'react'
+// les ports des autres domaines sont estompés. Sa taille d'affichage se règle en tirant son coin : tout le
+// contenu suit la variable CSS --eq-s, sans rien masquer.
+import { memo, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import i18n from '../i18n'
-import { Handle, Position, useUpdateNodeInternals, type Node, type NodeProps } from '@xyflow/react'
+import { Handle, Position, useStoreApi, useUpdateNodeInternals, type Node, type NodeProps } from '@xyflow/react'
 import { connectorLabel } from '../model/connectors'
 import { portInView, type LayerView } from '../model/layers'
 import { SIGNAL_FAMILIES, SIGNAL_STYLE } from '../model/signals'
 import type { Equipment, PortDef, Rotation } from '../model/types'
 import { PORTS_COMPACT_THRESHOLD, portsToDisplay } from '../model/portDisplay'
+import { BLOCK_SCALE_MAX, BLOCK_SCALE_MIN, blockScale, scaleFromDrag } from '../model/blockScale'
 import { useUi } from '../store/uiStore'
 import { useProject } from '../store/projectStore'
 import { useEditing } from '../collab/useEditing'
@@ -90,7 +92,66 @@ function EquipmentNodeView({ id, data, selected }: NodeProps<EquipmentFlowNode>)
   useEffect(() => { if (pendingConnected) { setPendingPort(''); setPickerOpen(false) } }, [pendingConnected])
   // Les poignées changent de bord sans forcément changer la taille du bloc : on fait remesurer
   const updateNodeInternals = useUpdateNodeInternals()
-  useEffect(() => updateNodeInternals(id), [id, rotation, portKey, expanded, pickerOpen, updateNodeInternals])
+  // Taille d'affichage : pendant qu'on tire le coin, l'aperçu local remplace la valeur du projet
+  const [previewScale, setPreviewScale] = useState<number | null>(null)
+  const scale = previewScale ?? blockScale(eq)
+  useEffect(() => updateNodeInternals(id), [id, rotation, portKey, expanded, pickerOpen, scale, updateNodeInternals])
+  const flow = useStoreApi()
+  const box = useRef<HTMLDivElement>(null)
+  const drag = useRef<{ x: number; y: number; zoom: number; size: { w: number; h: number }; start: number; last: number } | null>(null)
+  const canResize = selected && !presenting && editing.equipment(eq)
+  const resizeStart = (e: ReactPointerEvent<HTMLSpanElement>) => {
+    if (e.button !== 0 || !box.current) return
+    e.stopPropagation()
+    e.preventDefault()
+    const zoom = flow.getState().transform[2] || 1
+    const rect = box.current.getBoundingClientRect()
+    drag.current = { x: e.clientX, y: e.clientY, zoom, size: { w: rect.width / zoom, h: rect.height / zoom }, start: scale, last: scale }
+    e.currentTarget.setPointerCapture?.(e.pointerId)
+  }
+  const resizeMove = (e: ReactPointerEvent<HTMLSpanElement>) => {
+    const d = drag.current
+    if (!d) return
+    d.last = scaleFromDrag(d.start, d.size, { x: (e.clientX - d.x) / d.zoom, y: (e.clientY - d.y) / d.zoom })
+    setPreviewScale(d.last)
+  }
+  const resizeEnd = (e: ReactPointerEvent<HTMLSpanElement>, apply: boolean) => {
+    const d = drag.current
+    if (!d) return
+    drag.current = null
+    e.currentTarget.releasePointerCapture?.(e.pointerId)
+    setPreviewScale(null)
+    if (!apply || d.last === d.start) return
+    // Plusieurs blocs sélectionnés : la même taille pour tous ceux que l'on a le droit de modifier
+    const project = useProject.getState().project
+    const others = flow.getState().nodes.filter(n => n.selected && n.type === 'equipment' && n.id !== id)
+      .map(n => project.equipment[n.id]).filter(other => other && editing.equipment(other)).map(other => other.id)
+    useProject.getState().scaleEquipment([id, ...others], d.last)
+  }
+  const percent = Math.round(scale * 100)
+  const resizer = canResize && <span
+    className="eq-resize nodrag nopan"
+    role="slider"
+    tabIndex={0}
+    aria-label={t('blockScale.handle')}
+    aria-valuemin={BLOCK_SCALE_MIN * 100}
+    aria-valuemax={BLOCK_SCALE_MAX * 100}
+    aria-valuenow={percent}
+    aria-valuetext={t('blockScale.value', { percent })}
+    title={t('blockScale.handleHint', { percent })}
+    onPointerDown={resizeStart}
+    onPointerMove={resizeMove}
+    onPointerUp={e => resizeEnd(e, true)}
+    onPointerCancel={e => resizeEnd(e, false)}
+    onDoubleClick={e => { e.stopPropagation(); useProject.getState().scaleEquipment([id], 1) }}
+    onKeyDown={e => {
+      const step = e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -0.05 : e.key === 'ArrowRight' || e.key === 'ArrowUp' ? 0.05 : 0
+      if (!step) return
+      e.preventDefault(); e.stopPropagation()
+      useProject.getState().scaleEquipment([id], scale + step)
+    }}
+  />
+  const scaleStyle = scale === 1 ? undefined : { ['--eq-s' as string]: String(scale) }
   const { input, output } = SIDES[rotation]
   const inputs = shown.filter((p) => p.direction === 'in')
   const outputs = shown.filter((p) => p.direction !== 'in')
@@ -153,19 +214,20 @@ function EquipmentNodeView({ id, data, selected }: NodeProps<EquipmentFlowNode>)
     // Ports en rangées au-dessus et au-dessous de l'en-tête
     const [top, bottom] = rotation === 90 ? [ins, outs] : [outs, ins]
     return (
-      <div className={`eq-node eq-vertical ${selected ? 'is-selected' : ''}`} style={presenceStyle}>
+      <div ref={box} className={`eq-node eq-vertical ${selected ? 'is-selected' : ''}`} style={{ ...presenceStyle, ...scaleStyle }} data-scale={percent}>
         {presenceTag}
         {top.length > 0 && <div className="eq-row eq-row-top">{top}</div>}
         {head}
         {summary}
         {bottom.length > 0 && <div className="eq-row eq-row-bottom">{bottom}</div>}
         {tools}
+        {resizer}
       </div>
     )
   }
   const [left, right] = rotation === 0 ? [ins, outs] : [outs, ins]
   return (
-    <div className={`eq-node ${selected ? 'is-selected' : ''}`} style={presenceStyle}>
+    <div ref={box} className={`eq-node ${selected ? 'is-selected' : ''}`} style={{ ...presenceStyle, ...scaleStyle }} data-scale={percent}>
       {presenceTag}
       {head}
       {summary}
@@ -176,6 +238,7 @@ function EquipmentNodeView({ id, data, selected }: NodeProps<EquipmentFlowNode>)
         </div>
       )}
       {tools}
+      {resizer}
     </div>
   )
 }

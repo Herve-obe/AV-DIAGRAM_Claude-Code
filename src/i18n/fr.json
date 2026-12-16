@@ -1323,6 +1323,16 @@
     "dragHint": "Tirez un câble depuis le port choisi, ou vers celui-ci.",
     "cancel": "Masquer ce port"
   },
+  "blockScale": {
+    "title": "Taille du bloc sur le schéma",
+    "value": "{{percent}} %",
+    "smaller": "Réduire le bloc",
+    "larger": "Agrandir le bloc",
+    "reset": "Taille normale",
+    "hint": "Le nom, le modèle et les prises restent affichés : seule leur taille change. Sur le schéma, tirez le carré situé au coin inférieur droit du bloc sélectionné.",
+    "handle": "Taille du bloc",
+    "handleHint": "Tirer pour redimensionner le bloc ({{percent}} %). Double-clic : taille normale."
+  },
   "modules": {
     "title": "Cartes et emplacements",
     "hint": "Les ports des cartes apparaissent sur cet appareil. La compatibilité repose sur le type de slot déclaré : vérifier la documentation constructeur. Le poids et la puissance de l’hôte s’entendent hors cartes et s’ajoutent à ceux des cartes.",

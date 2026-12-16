@@ -1,6 +1,6 @@
 # AV Diagram — Manuel utilisateur
 
-Version 0.5.38 · Édition du 16 novembre 2026 · Windows et macOS
+Version 0.5.39 · Édition du 16 décembre 2026 · Windows et macOS
 
 AV Diagram sert à préparer et documenter une installation audiovisuelle : synoptique, implantation, baies, câblage et tableaux techniques. Les vues partagent les mêmes équipements. Le logiciel reste en développement ; vérifier les documents produits avant leur utilisation sur un chantier.
 
@@ -101,6 +101,12 @@ Sélectionner un appareil fait apparaître Tous les ports ou Ports reliés. Ce d
 En mode replié, Ajouter une connexion indique le nombre de prises libres accessibles dans le calque autorisé. Choisir Entrées, Sorties ou Bidirectionnels, puis le port dans la liste regroupée par signal. La prise apparaît temporairement pour raccorder le câble. Une fois reliée, elle reste visible. Masquer ce port annule l'affichage temporaire sans supprimer la prise.
 
 Les noms et numéros d'origine restent les mêmes. Les prises reliées vers une autre feuille restent visibles avec leur renvoi. Replier ne supprime aucun port ni câble. Les tableaux conservent les données complètes ; les exports graphiques reprennent la présentation choisie.
+
+Réduire ou agrandir un bloc. Quand un bloc prend encore trop de place une fois ses prises repliées, sa taille d'affichage se règle sans rien masquer : le nom, le modèle, le pictogramme et les prises sont réduits ou agrandis ensemble, et les câbles suivent.
+
+Sur le schéma, sélectionner le bloc, puis tirer le petit carré de son coin inférieur droit : le bloc garde ses proportions, et un double-clic sur ce carré rétablit la taille normale. Dans l'inspecteur, Taille du bloc sur le schéma propose les boutons Réduire le bloc, Agrandir le bloc et Taille normale. Avec plusieurs blocs sélectionnés, tirer le coin de l'un d'eux donne la même taille à tous.
+
+La taille va de 50 % à 200 %, par pas de 5 %. Elle est enregistrée dans le projet, partagée avec les collaborateurs et annulable. Elle ne change ni les prises, ni les câbles, ni les listes ; l'impression et le PDF reprennent la taille choisie. En dessous de 70 %, vérifier la lisibilité des noms de prises au format d'impression prévu. L'export draw.io garde des blocs de taille normale.
 
 ![Figure 4 - Choisir une sortie sur une stagebox repliée](../public/manual-assets/02-prises-repliees.png)
 

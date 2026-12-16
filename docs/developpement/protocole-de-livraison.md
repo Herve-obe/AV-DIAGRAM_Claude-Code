@@ -81,7 +81,7 @@ En cas d'erreur réseau, réessayer jusqu'à quatre fois en espaçant. Ne pousse
 
 ## Étape 7. CI : attendre et lire le résultat
 
-Chaque push lance le workflow `CI` (environ 7 minutes) avec quatre jobs utiles :
+Chaque push lance le workflow `CI` avec quatre jobs utiles. Compter environ 7 minutes quand le cache de compilation Rust est chaud, et jusqu'à 20 minutes après plus d'une semaine sans push (le cache a expiré et se reconstruit) :
 
 | Job | Machine | Ce qu'il prouve |
 |---|---|---|

@@ -10,12 +10,15 @@ import { useUi } from '../store/uiStore'
 import { EquipmentNode, type EquipmentFlowNode, type EquipmentNodeData } from './EquipmentNode'
 
 const measure = vi.hoisted(() => vi.fn())
+// État du canevas vu par le bloc : zoom et nœuds sélectionnés
+const flow = vi.hoisted(() => ({ transform: [0, 0, 1] as [number, number, number], nodes: [] as { id: string; type: string; selected: boolean }[] }))
 const rights = vi.hoisted(() => ({ equipment: true, port: true }))
 vi.mock('../collab/useEditing', () => ({ useEditing: () => ({ equipment: () => rights.equipment, port: () => rights.port, connectable: () => rights.port, shared: () => false, technical: () => false }) }))
 vi.mock('@xyflow/react', () => ({
   Handle: ({ id }: { id: string }) => <span data-handle={id} />,
   Position: { Left: 'left', Right: 'right', Top: 'top', Bottom: 'bottom' },
   useUpdateNodeInternals: () => measure,
+  useStoreApi: () => ({ getState: () => flow }),
 }))
 
 describe('prises repliées de toutes les familles', () => {
@@ -114,6 +117,97 @@ describe('prises repliées de toutes les familles', () => {
     click('Sorties')
     expect(host.querySelector('option[value="sdi"]')).toBeNull()
     expect(host.querySelector('option[value="p34"]')).not.toBeNull()
+  })
+  describe('taille du bloc', () => {
+    const box = () => host.querySelector<HTMLElement>('.eq-node')!
+    const corner = () => host.querySelector<HTMLElement>('.eq-resize')
+    const pointer = (type: string, x: number, y: number) => act(() => { corner()!.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, button: 0, clientX: x, clientY: y })) })
+    beforeEach(() => {
+      flow.transform = [0, 0, 1]; flow.nodes = []
+      // Bloc affiché de 200 × 100 pixels à l'écran
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ x: 0, y: 0, left: 0, top: 0, right: 200, bottom: 100, width: 200, height: 100, toJSON: () => ({}) })
+    })
+    afterEach(() => vi.restoreAllMocks())
+
+    it('réduit tout le contenu sans rien masquer', () => {
+      draw()
+      expect(box().style.getPropertyValue('--eq-s')).toBe('')
+      const before = host.querySelector('.eq-node')!.textContent
+      draw({ ...data, equipment: { ...equipment, scale: 0.6 } })
+      expect(box().style.getPropertyValue('--eq-s')).toBe('0.6')
+      expect(box().dataset.scale).toBe('60')
+      expect(host.querySelector('.eq-name')?.textContent).toBe(equipment.name)
+      expect(host.querySelector('.eq-model')?.textContent).toContain(equipment.model)
+      expect([...host.querySelectorAll('.port-name')].map(n => n.textContent)).toEqual(['Port 1', 'Port 9', 'Port 33'])
+      expect(host.querySelector('.eq-node')!.textContent).toBe(before)
+      expect(measure).toHaveBeenCalledWith('stage')
+    })
+
+    it('règle la taille en tirant le coin, en un seul pas annulable', () => {
+      draw()
+      expect(corner()?.getAttribute('aria-valuenow')).toBe('100')
+      pointer('pointerdown', 200, 100)
+      pointer('pointermove', 150, 100)
+      // Aperçu pendant le geste : le projet n'est pas encore modifié
+      expect(box().style.getPropertyValue('--eq-s')).toBe('0.75')
+      expect(useProject.getState().project.equipment.stage.scale).toBeUndefined()
+      pointer('pointermove', 140, 100)
+      pointer('pointerup', 140, 100)
+      expect(useProject.getState().project.equipment.stage.scale).toBe(0.7)
+      expect(useProject.getState().past).toHaveLength(1)
+      expect(box().style.getPropertyValue('--eq-s')).toBe('0.7')
+      act(() => useProject.getState().undo())
+      expect(useProject.getState().project.equipment.stage.scale).toBeUndefined()
+      expect(box().style.getPropertyValue('--eq-s')).toBe('')
+    })
+
+    it('tient compte du zoom du canevas', () => {
+      flow.transform = [0, 0, 2]
+      draw()
+      // À zoom 2, le bloc de 200 pixels fait 100 unités : 50 pixels de moins valent un quart
+      pointer('pointerdown', 200, 100); pointer('pointermove', 150, 100); pointer('pointerup', 150, 100)
+      expect(useProject.getState().project.equipment.stage.scale).toBe(0.75)
+    })
+
+    it('applique la même taille aux autres blocs sélectionnés et revient à la normale au double-clic', () => {
+      const other = { ...equipment, id: 'other' }
+      act(() => useProject.setState(s => ({ project: { ...s.project, equipment: { ...s.project.equipment, other } } })))
+      act(() => root.render(<Live data={data} />))
+      flow.nodes = [{ id: 'stage', type: 'equipment', selected: true }, { id: 'other', type: 'equipment', selected: true }, { id: 'note', type: 'annotation', selected: true }]
+      pointer('pointerdown', 200, 100); pointer('pointermove', 100, 100); pointer('pointerup', 100, 100)
+      const { equipment: all } = useProject.getState().project
+      expect([all.stage.scale, all.other.scale]).toEqual([0.5, 0.5])
+      expect(useProject.getState().past).toHaveLength(1)
+      act(() => { corner()!.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })) })
+      expect(useProject.getState().project.equipment.stage.scale).toBeUndefined()
+      expect(useProject.getState().project.equipment.other.scale).toBe(0.5)
+    })
+
+    it('abandonne le geste interrompu et ne propose rien sans droit, en présentation ou hors sélection', () => {
+      draw()
+      pointer('pointerdown', 200, 100); pointer('pointermove', 120, 100); pointer('pointercancel', 120, 100)
+      expect(useProject.getState().project.equipment.stage.scale).toBeUndefined()
+      expect(box().style.getPropertyValue('--eq-s')).toBe('')
+      rights.equipment = false
+      draw()
+      expect(corner()).toBeNull()
+      rights.equipment = true
+      act(() => useUi.setState({ presenting: true }))
+      draw()
+      expect(corner()).toBeNull()
+      act(() => useUi.setState({ presenting: false }))
+      act(() => root.render(<EquipmentNode {...({ id: 'stage', data, selected: false } as NodeProps<EquipmentFlowNode>)} />))
+      expect(corner()).toBeNull()
+    })
+
+    it('se règle aussi au clavier, par pas de 5 %', () => {
+      draw()
+      act(() => { corner()!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true })) })
+      act(() => { corner()!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true })) })
+      expect(useProject.getState().project.equipment.stage.scale).toBe(0.9)
+      act(() => { corner()!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true })) })
+      expect(useProject.getState().project.equipment.stage.scale).toBe(0.95)
+    })
   })
   it('propose directement les sorties quand toutes les entrées sont déjà câblées', () => {
     draw({ ...data, connectedPorts: equipment.ports.filter(p => p.direction === 'in').map(p => p.id) })

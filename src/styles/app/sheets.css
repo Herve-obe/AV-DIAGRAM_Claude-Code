@@ -75,12 +75,12 @@
 
 /* ---------- Renvois entre feuilles ---------- */
 .off-page {
-  font: 500 9.5px var(--font-mono);
+  font: 500 calc(9.5px * var(--eq-s, 1)) var(--font-mono);
   color: var(--accent);
   border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent);
-  border-radius: 3px;
-  padding: 0 4px;
-  margin: 0 4px;
+  border-radius: calc(3px * var(--eq-s, 1));
+  padding: 0 calc(4px * var(--eq-s, 1));
+  margin: 0 calc(4px * var(--eq-s, 1));
   white-space: nowrap;
 }
 

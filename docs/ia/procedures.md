@@ -282,6 +282,18 @@ Pièges : replier ne supprime ni port ni câble ; les listes gardent toutes les 
 Manuel : chapitre 6, « Replier les prises d'un appareil ».
 Libellés : portDisplay.all, portDisplay.fold, portDisplay.title, portDisplay.auto, portDisplay.add_other, portDisplay.inputs, portDisplay.outputs, portDisplay.bidir, portDisplay.choose, portDisplay.cancel
 
+## Redimensionner un bloc
+Mots-clés : redimensionner, taille du bloc, réduire un bloc, agrandir un bloc, rétrécir, bloc trop gros, bloc trop grand, prend trop de place, gagner de la place, police plus petite, texte plus petit, échelle du bloc, taille normale
+But : réduire ou agrandir un bloc du schéma en gardant toutes ses informations visibles.
+Étapes :
+1. Sélectionne le bloc sur le schéma.
+2. Tire le petit carré de son coin inférieur droit : le bloc garde ses proportions, son texte et ses prises changent de taille avec lui.
+3. Ou, dans l'inspecteur, sous « Taille du bloc sur le schéma », clique sur « Réduire le bloc » ou « Agrandir le bloc ».
+4. Pour revenir en arrière, clique sur « Taille normale » dans l'inspecteur, ou double-clique sur le carré du coin.
+Pièges : la taille va de 50 % à 200 % ; en dessous de 70 %, vérifie la lisibilité à l'impression ; avec plusieurs blocs sélectionnés, tirer le coin de l'un donne la même taille à tous ; replier les prises (« Ports reliés ») réduit davantage un appareil qui en a beaucoup.
+Manuel : chapitre 6, « Replier les prises d'un appareil ».
+Libellés : blockScale.title, blockScale.smaller, blockScale.larger, blockScale.reset, portDisplay.fold
+
 ## Annuler ou rétablir
 Mots-clés : annuler, défaire, revenir en arrière, undo, rétablir, refaire, redo, Ctrl+Z, erreur
 But : défaire ou refaire la dernière modification.
