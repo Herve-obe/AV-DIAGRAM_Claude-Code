@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { LIBRARY } from '../library'
 import { moduleFits, moduleLinks } from '../model/modules'
 import { uid } from '../model/project'
 import type { Equipment } from '../model/types'
@@ -13,13 +12,14 @@ export function ModuleEditor({ eq }: { eq: Equipment }) {
   const { t } = useTranslation()
   const project = useProject((s) => s.project)
   const userTemplates = useLibrary((s) => s.userTemplates)
+  const library = useLibrary((s) => s.library)
   const expert = useUi((s) => s.mode) === 'expert'
   const [name, setName] = useState('')
   const [type, setType] = useState('')
   const [confirm, setConfirm] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const store = useProject.getState()
-  const templates = [...userTemplates, ...LIBRARY].filter((tpl) => tpl.family === 'module')
+  const templates = [...userTemplates, ...library].filter((tpl) => tpl.family === 'module')
   const result = (err: string | null) => setError(err ? t(`modules.error.${err}`) : null)
   if (eq.family === 'module')
     return (

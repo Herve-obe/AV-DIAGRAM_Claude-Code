@@ -100,7 +100,7 @@ Marche à suivre :
 1. Après le push, programmer un contrôle différé (environ 25 minutes) plutôt que d'attendre en boucle.
 2. Lire les check runs de la pull request n° 1 sur le commit de tête.
 3. Tout est vert : passer à l'étape 8.
-4. Un job est rouge : lire ses journaux, trouver la cause, corriger, refaire les étapes 4 à 7. « Instable » n'est pas une cause. Une seule relance des jobs échoués est admise, et seulement si l'échec est survenu avant tout test (installation, perte de la machine) ; un second échec est réel.
+4. Un job est rouge : lire ses journaux, trouver la cause, corriger, refaire les étapes 4 à 7. « Instable » n'est pas une cause. Une seule relance des jobs échoués est admise, et seulement si l'échec est survenu avant tout test (installation, perte de la machine) ; un second échec est réel. Après une relance, la page du run n'affiche plus que les artefacts de la dernière tentative : ceux des jobs non relancés restent rattachés à la tentative précédente (voir l'étape 8).
 5. Ne jamais annoncer « la CI est verte » sans l'avoir lue sur le commit exact.
 
 ## Étape 8. Remise à Hervé
@@ -109,7 +109,7 @@ Message de remise, dans cet ordre :
 
 1. ce qui est livré, en une ou deux phrases, avec le numéro de version et le commit ;
 2. l'état de la CI, job par job si l'un d'eux mérite une remarque ;
-3. le lien direct du run, de la forme `https://github.com/Herve-obe/AV-DIAGRAM_Claude-Code/actions/runs/<numéro>`, et le nom de l'artefact à télécharger ;
+3. le lien de la page GitHub qui porte les artefacts, de la forme `https://github.com/Herve-obe/AV-DIAGRAM_Claude-Code/actions/runs/<numéro>`, et le nom de l'artefact à télécharger. Hervé télécharge lui-même depuis cette page (décision du 18 décembre 2026) : pas de lien direct vers un artefact. Si un job a été relancé, donner la page de la tentative qui a produit l'installeur, de la forme `…/actions/runs/<numéro>/attempts/<n>` : un artefact appartient à la tentative pendant laquelle son job a réellement tourné, ce qui se lit sur les dates de l'artefact et des jobs ;
 4. ce qu'il faut essayer, pas à pas, et le résultat attendu ;
 5. ce qui n'a pas pu être vérifié et ce qui reste ouvert.
 
@@ -117,7 +117,7 @@ Ne pas présenter comme vérifié ce qui ne l'a pas été. Si un essai a échou�
 
 ## Étape 9. Essai par Hervé
 
-1. Ouvrir le lien du run, descendre à « Artifacts », télécharger `AV-Diagram-Windows-test` (archive zip contenant `…-setup.exe`). Il faut être connecté à GitHub.
+1. Ouvrir le lien donné dans le message de remise, descendre à « Artifacts », télécharger `AV-Diagram-Windows-test` (archive zip contenant `…-setup.exe`). Il faut être connecté à GitHub.
 2. Installer par-dessus la version précédente. L'installeur n'est pas signé : Windows affiche un avertissement, choisir « Informations complémentaires » puis « Exécuter quand même ».
 3. Vérifier le numéro de version dans le logiciel avant tout essai : il doit être celui annoncé.
 4. Suivre les pas d'essai du message de remise.

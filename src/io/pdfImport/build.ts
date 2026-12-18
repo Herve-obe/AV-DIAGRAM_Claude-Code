@@ -113,7 +113,7 @@ export function buildImport(
   project: Project,
   r: PageInterpretation,
   choices: ImportChoices,
-  library: Map<string, EquipmentTemplate>,
+  library: ReadonlyMap<string, EquipmentTemplate>,
 ): { project: Project; sheetId: string; equipment: number; links: number } {
   let p = project
   const sheet = ops.addSheet(p, choices.sheetName)

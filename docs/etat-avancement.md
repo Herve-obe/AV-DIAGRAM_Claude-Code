@@ -1,6 +1,24 @@
-# État d’avancement (mise à jour du 2026-12-16)
+# État d’avancement (mise à jour du 2026-12-18)
 
-## Situation actuelle — 0.5.42
+## Situation actuelle — 0.5.43
+
+Trois retours d'Hervé du 18 décembre 2026, après essai de la 0.5.42 sur PC.
+
+- **Redimensionnement des blocs sans palier.** Le coin tiré avançait par pas de 5 % : c'était le code (`clampBlockScale`), pas la machine. L'aperçu suit maintenant la souris en continu et la valeur est enregistrée au pour cent. À moins de 1,5 % de la taille normale, le coin s'arrête sur 100 %, pour la retrouver sans viser au pixel. Les boutons de l'inspecteur (10 %) et les flèches du clavier (5 %) gardent leur pas.
+- **Correction des fiches dans le logiciel** (`src/model/libraryCorrections.ts`, `src/ui/FicheEditorDialog.tsx`, `src/ui/CorrectionsDialog.tsx`). En mode Expert, un crayon sur chaque fiche constructeur de la bibliothèque, et un bouton « Corriger la fiche » dans l'inspecteur d'un bloc posé, ouvrent un tableau d'une ligne par prise : nom, sens, signal, connecteur, niveau, fantôme, canaux, format ; ajout et suppression de prises ; fabricant, modèle, famille, consommation, poids, hauteur, profondeur ; un champ « Constat et source ». La correction s'applique aussitôt à la bibliothèque du poste (recherche, pose, imports, cartes), sans toucher aux blocs déjà posés ni à la fiche livrée, dont une copie est gardée. Elle est enregistrée sur le poste (IndexedDB) et transmise à la fenêtre Infos.
+- **Export et import des corrections.** « Fiches corrigées », en bas de la bibliothèque, liste les corrections avec leur écart en clair et les exporte dans un fichier JSON (`av-diagram.library-corrections`, version 1) qui contient pour chaque fiche l'original, la fiche corrigée, la note et l'écart. Le même fichier se réimporte sur un autre poste. Rien n'est envoyé : l'utilisateur transmet le fichier lui-même.
+- **Report dans le dépôt** : `node scripts/apply-library-corrections.mjs <fichier> [--write]` écrit les fiches corrigées dans `src/library/devices/`, signale une fiche qui a changé depuis l'export au lieu de l'écraser, et rappelle que chaque correction reste à confirmer par une source admise. Quand une version livrée contient une correction, celle-ci disparaît d'elle-même de la liste du poste.
+- **Défaut évité** : une correction enregistrée abîmée aurait fait perdre toutes les autres au démarrage ; la relecture écarte maintenant la seule entrée illisible (test à l'appui).
+- **Protocole de livraison** : Hervé télécharge lui-même depuis la page GitHub du run. Après une relance partielle, cette page ne montre que les artefacts de la dernière tentative : le message de remise donne la page de la tentative qui a produit l'installeur.
+- **Manuel** : chapitres 4 (correction des fiches) et 6 (taille des blocs).
+
+Contrôles locaux : format, lint, types, tests, construction ; essai de bout en bout dans un navigateur (correction, pose d'un bloc corrigé, export, rechargement, import, retour à l'origine) et aller-retour du script de report sur le fichier exporté. Non vérifié : l'enregistrement et l'ouverture du fichier par les fenêtres natives de Windows et de macOS, et la transmission des corrections entre les deux fenêtres de l'application installée.
+
+Limites connues : les emplacements d'options (`slots`), les sources et le pictogramme d'une fiche ne se modifient pas dans cette fenêtre ; les blocs génériques et les modèles de Mon entreprise non plus.
+
+Reste à décider : si un constat d'Hervé sur l'appareil vaut source admise pour une fiche « vérifiée » (la règle du 15 novembre 2026 ne le prévoit pas) ; découper les trois plus gros composants.
+
+## Version 0.5.42
 
 Mise en forme automatique du code, décidée par Hervé le 16 décembre 2026 après le nettoyage de la 0.5.41. Aucun changement de comportement.
 

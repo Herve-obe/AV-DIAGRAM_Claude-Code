@@ -35,6 +35,7 @@ const FILTERS: Record<string, { name: string; extensions: string[] }> = {
   dxf: { name: 'DXF', extensions: ['dxf'] },
   xlsx: { name: 'Excel', extensions: ['xlsx'] },
   drawio: { name: 'draw.io', extensions: ['drawio'] },
+  json: { name: 'JSON', extensions: ['json'] },
 }
 
 /** Les fichiers générés sont proposés à côté du .avd ; le réglage global sert aux projets sans fichier. */

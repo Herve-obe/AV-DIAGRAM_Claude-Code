@@ -31,6 +31,8 @@ import { FloorPlanView } from './ui/FloorPlanView'
 import { CadImportDialog } from './ui/CadImportDialog'
 import { PatchImportDialog } from './ui/PatchImportDialog'
 import { CatalogueImportDialog } from './ui/CatalogueImportDialog'
+import { CorrectionsDialog } from './ui/CorrectionsDialog'
+import { FicheEditorDialog } from './ui/FicheEditorDialog'
 import { CommunicationsView, ListsView, NetworkView, PowerView } from './ui/DeploymentViews'
 import { ProjectSettings } from './ui/ProjectSettings'
 import { SheetTabs } from './ui/SheetTabs'
@@ -265,6 +267,8 @@ export default function App() {
       <CadImportDialog />
       <PatchImportDialog />
       <CatalogueImportDialog />
+      <CorrectionsDialog />
+      <FicheEditorDialog />
       <ExportPdfDialog />
       <CollabDialog />
       <CollabBanner />

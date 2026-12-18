@@ -1,6 +1,6 @@
 # AV Diagram — Manuel utilisateur
 
-Version 0.5.42 · Édition du 16 décembre 2026 · Windows et macOS
+Version 0.5.43 · Édition du 18 décembre 2026 · Windows et macOS
 
 AV Diagram sert à préparer et documenter une installation audiovisuelle : synoptique, implantation, baies, câblage et tableaux techniques. Les vues partagent les mêmes équipements. Le logiciel reste en développement ; vérifier les documents produits avant leur utilisation sur un chantier.
 
@@ -72,6 +72,10 @@ Pour les nouveaux modèles, choisir une famille commune puis la corriger ligne p
 
 La bibliothèque comporte deux onglets : Mon entreprise et Bibliothèque générale. Les modèles importés ou personnalisés restent locaux dans Mon entreprise ; ils ne sont pas publiés dans la bibliothèque commune. Le même modèle peut exister dans les deux espaces. Utiliser sa version Mon entreprise pour le comptage du parc ; une instance issue de la bibliothèque générale conserve son origine externe. La quantité totale se modifie sous chaque fiche de Mon entreprise ; un champ vide signifie non renseignée, et zéro est une quantité connue.
 
+Pour corriger une fiche de la Bibliothèque générale, passer en mode Expert, survoler la fiche et cliquer sur le crayon, ou sélectionner un bloc posé puis choisir Corriger la fiche dans l'inspecteur. La fenêtre présente une ligne par prise : nom, sens, signal, connecteur, niveau, fantôme 48 V, canaux et format. On peut aussi ajouter ou supprimer une prise et corriger le fabricant, le modèle, la famille, la consommation, le poids, la hauteur et la profondeur. Les lignes modifiées sont repérées. Renseigner Constat et source : ce qui a été constaté, et l'appareil ou le document qui le prouve. La correction s'applique aussitôt à la bibliothèque de ce poste, pour les blocs posés ensuite ; les blocs déjà posés gardent leurs prises. La fiche porte alors la mention Corrigée, et Revenir à la fiche d'origine annule la correction. Les blocs génériques et les modèles de Mon entreprise ne passent pas par cette fenêtre.
+
+En bas de la bibliothèque, Fiches corrigées liste les corrections du poste avec leur écart par rapport à la fiche livrée. Exporter les corrections enregistre un fichier JSON à transmettre pour la mise à jour de la bibliothèque livrée ; Importer un fichier de corrections reprend ce fichier sur un autre poste. Rien n'est envoyé automatiquement. Après une mise à jour de l'application qui contient une correction, celle-ci disparaît d'elle-même de la liste.
+
 Les alertes du parc signalent le matériel externe, les quantités dépassées et la disponibilité non vérifiée, avec des pistes : choisir un autre modèle du parc, réduire les quantités ou prévoir une location. Elles se trouvent dans Alertes. Le total possédé ne prouve pas la disponibilité aux dates de la prestation. Les connexions aux logiciels de stock, les disponibilités datées et les réservations ne sont pas encore implantées ; vérifier le logiciel de gestion de stock.
 
 Un catalogue en ligne peut fournir un export CSV/Excel à utiliser dans cette fenêtre. Cette version ne parcourt pas automatiquement les sites et ne demande pas leurs identifiants. Pour un export d'inventaire Booqable, choisir les désignations de produits puis vérifier les lots, les variantes et la famille dans l'aperçu. Une ligne de location ne constitue pas à elle seule une fiche constructeur vérifiée.
@@ -106,7 +110,7 @@ Réduire ou agrandir un bloc. Quand un bloc prend encore trop de place une fois 
 
 Sur le schéma, sélectionner le bloc, puis tirer le petit carré de son coin inférieur droit : le bloc garde ses proportions, et un double-clic sur ce carré rétablit la taille normale. Dans l'inspecteur, Taille du bloc sur le schéma propose les boutons Réduire le bloc, Agrandir le bloc et Taille normale. Avec plusieurs blocs sélectionnés, tirer le coin de l'un d'eux donne la même taille à tous.
 
-La taille va de 50 % à 200 %, par pas de 5 %. Elle est enregistrée dans le projet, partagée avec les collaborateurs et annulable. Elle ne change ni les prises, ni les câbles, ni les listes ; l'impression et le PDF reprennent la taille choisie. En dessous de 70 %, vérifier la lisibilité des noms de prises au format d'impression prévu. L'export draw.io garde des blocs de taille normale.
+La taille va de 50 % à 200 %. Le coin tiré suit la souris librement, sans palier, et s'arrête sur 100 % à son approche. Les boutons de l'inspecteur avancent par pas de 10 % et les flèches du clavier par pas de 5 %. La valeur est enregistrée au pour cent. Elle est enregistrée dans le projet, partagée avec les collaborateurs et annulable. Elle ne change ni les prises, ni les câbles, ni les listes ; l'impression et le PDF reprennent la taille choisie. En dessous de 70 %, vérifier la lisibilité des noms de prises au format d'impression prévu. L'export draw.io garde des blocs de taille normale.
 
 ![Figure 4 - Ajouter des prises sur une stagebox repliée](../public/manual-assets/02-prises-repliees.png)
 

@@ -6,8 +6,10 @@ import { isTauri } from '@tauri-apps/api/core'
 import { PhysicalPosition, PhysicalSize } from '@tauri-apps/api/dpi'
 import { emit, listen } from '@tauri-apps/api/event'
 import { availableMonitors, getCurrentWindow } from '@tauri-apps/api/window'
-import type { Project } from '../model/types'
+import type { EquipmentTemplate, Project } from '../model/types'
+import type { LibraryCorrection } from '../model/libraryCorrections'
 import { useCollab } from '../collab/session'
+import { useLibrary, withCorrections } from './libraryStore'
 import { useProject, projectChangeAllowed } from './projectStore'
 import { useUi } from './uiStore'
 import { contains, rememberWindowPlace, restoreWindowPlace, shouldRestorePanels } from './windowLayout'
@@ -47,6 +49,7 @@ export type SyncMessage =
   | { kind: 'state'; project: Project; ui: SharedUi }
   | { kind: 'project'; project: Project; base: Project }
   | { kind: 'ui'; ui: SharedUi }
+  | { kind: 'library'; userTemplates: EquipmentTemplate[]; corrections: LibraryCorrection[] }
   | { kind: 'bye' }
   | { kind: 'command'; name: 'arrange' | 'save' | 'open'; arg: string }
 type Envelope = SyncMessage & { from: string }
@@ -142,6 +145,10 @@ export async function startWindowSync() {
       case 'ui':
         apply(() => useUi.setState(m.ui))
         break
+      case 'library':
+        // Modèle perso ou correction de fiche faits dans l'autre fenêtre, qui les a déjà enregistrés
+        apply(() => useLibrary.setState({ userTemplates: m.userTemplates, ...withCorrections(m.corrections) }))
+        break
       case 'bye':
         if (WINDOW_ROLE === 'main') useUi.setState({ panelsDetached: false })
         break
@@ -171,6 +178,10 @@ export async function startWindowSync() {
   useUi.subscribe((s, prev) => {
     if (remote || !UI_KEYS.some((k) => s[k] !== prev[k])) return
     send({ kind: 'ui', ui: pickUi() })
+  })
+  useLibrary.subscribe((s, prev) => {
+    if (remote || (s.userTemplates === prev.userTemplates && s.corrections === prev.corrections)) return
+    send({ kind: 'library', userTemplates: s.userTemplates, corrections: s.corrections })
   })
 
   if (WINDOW_ROLE === 'main') useCollab.subscribe(sendAccess)

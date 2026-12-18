@@ -2,7 +2,7 @@ import { readDiagramFile } from '../io/diagramRead'
 import { pickFile } from '../io/pickFile'
 import { notifyError } from '../io/files'
 import { interpretDiagram } from '../model/diagramImport'
-import { LIBRARY } from '../library'
+import { useLibrary } from '../store/libraryStore'
 import { useProject } from '../store/projectStore'
 import { openDiagramSynoptic } from './PdfImportDialog'
 
@@ -14,7 +14,7 @@ export async function startDiagramImport(t: (key: string) => string) {
     const pages = await readDiagramFile(file.data, file.name)
     if (useProject.getState().project.id !== id) return
     const parsed = pages.map((p, i) => {
-      const r = interpretDiagram(p, LIBRARY, i + 1),
+      const r = interpretDiagram(p, useLibrary.getState().library, i + 1),
         warnings = p.warnings.map((w) => t(`diagramExchange.warnings.${w}`))
       return { ...r, name: p.name, warnings }
     })

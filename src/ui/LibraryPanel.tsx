@@ -9,7 +9,6 @@ import { useReactFlow } from '@xyflow/react'
 import { DND_MIME } from '../editor/Canvas'
 import { equipmentInView, type LayerView } from '../model/layers'
 import { planOf } from '../model/floorPlan'
-import { LIBRARY } from '../library'
 import { groupByDomain } from '../library/domains'
 import type { EquipmentTemplate } from '../model/types'
 import { BLANK_TEMPLATE, useLibrary } from '../store/libraryStore'
@@ -19,6 +18,9 @@ import { Icon } from './Icon'
 import { Pictogram } from './Pictogram'
 import { startCatalogueImport } from './CatalogueImportDialog'
 import { GenericEquipmentDialog } from './GenericEquipmentDialog'
+import { isCorrectable } from '../model/libraryCorrections'
+import { editFiche } from './FicheEditorDialog'
+import { openCorrections } from './CorrectionsDialog'
 
 const OPEN_KEY = 'avd.libraryOpen'
 /** Événement : remplir la recherche de la bibliothèque (detail = texte) */
@@ -56,6 +58,9 @@ export function LibraryPanel() {
   }
   const mode = useUi((s) => s.mode)
   const userTemplates = useLibrary((s) => s.userTemplates)
+  const library = useLibrary((s) => s.library)
+  const corrections = useLibrary((s) => s.corrections)
+  const corrected = useMemo(() => new Set(corrections.map((c) => c.id)), [corrections])
   const rf = useReactFlow()
   const layer = useUi((s) => s.layer)
   // « Tout afficher » vaut pour le calque où on l'a demandé ; changer de calque rétablit le filtre
@@ -87,7 +92,7 @@ export function LibraryPanel() {
   const q = query.trim().toLowerCase()
   const { mine, domains, total, hidden } = useMemo(() => {
     const match = (tpl: EquipmentTemplate) => matchesLibraryQuery(tpl, q, (family) => t(`family.${family}`))
-    const matching = LIBRARY.filter(match)
+    const matching = library.filter(match)
     // Les modèles de « Mon entreprise » restent tous visibles : ce sont des blocs choisis à la main
     const found = filtered ? matching.filter((tpl) => equipmentInView(tpl, layer)) : matching
     return {
@@ -96,7 +101,7 @@ export function LibraryPanel() {
       total: found.length,
       hidden: matching.length - found.length,
     }
-  }, [q, t, userTemplates, filtered, layer])
+  }, [q, t, userTemplates, library, filtered, layer])
   // Pendant une recherche, tout ce qui correspond est déplié
   const isOpen = (key: string) => !!q || open.includes(key)
 
@@ -176,7 +181,30 @@ export function LibraryPanel() {
               <Icon name="trash" size={13} />
             </button>
           ) : (
-            mode === 'expert' && <span className={`tag tag-${tpl.status}`}>{t(`library.status.${tpl.status}`)}</span>
+            <>
+              {corrected.has(tpl.id) ? (
+                <span className="tag tag-corrected">{t('corrections.tag')}</span>
+              ) : (
+                mode === 'expert' && (
+                  <span className={`tag tag-${tpl.status}`}>{t(`library.status.${tpl.status}`)}</span>
+                )
+              )}
+              {mode === 'expert' && isCorrectable(tpl) && (
+                <button
+                  className="icon-btn small lib-edit"
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    editFiche(tpl.id)
+                  }}
+                  onDoubleClick={(e) => e.stopPropagation()}
+                  onKeyDown={(e) => e.stopPropagation()}
+                  title={t('fiche.open')}
+                  aria-label={`${t('fiche.open')} : ${tpl.model}`}
+                >
+                  <Icon name="pencil" size={13} />
+                </button>
+              )}
+            </>
           )}
         </div>
         {tpl.status === 'user' && (
@@ -207,7 +235,7 @@ export function LibraryPanel() {
     <aside className="panel library" aria-label={t('library.title')}>
       <div className="panel-title">
         {t('library.title')}
-        <span className="count-chip">{LIBRARY.length + userTemplates.length}</span>
+        <span className="count-chip">{library.length + userTemplates.length}</span>
       </div>
       <div className="lib-tabs" role="tablist" aria-label={t('library.title')}>
         {(['company', 'general'] as const).map((id) => (
@@ -230,7 +258,7 @@ export function LibraryPanel() {
             }}
           >
             {t(`company.${id}`)}
-            <span className="count-chip">{id === 'company' ? userTemplates.length : LIBRARY.length}</span>
+            <span className="count-chip">{id === 'company' ? userTemplates.length : library.length}</span>
           </button>
         ))}
       </div>
@@ -341,6 +369,10 @@ export function LibraryPanel() {
         <button className="btn" onClick={() => setGenericOpen(true)}>
           <Icon name="plus" size={14} />
           {t('library.newBlock')}
+        </button>
+        <button className="btn btn-ghost" onClick={openCorrections}>
+          {t('corrections.title')}
+          <span className="count-chip">{corrections.length}</span>
         </button>
       </div>
       {genericOpen && (

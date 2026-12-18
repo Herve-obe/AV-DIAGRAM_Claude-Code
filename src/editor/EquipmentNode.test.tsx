@@ -306,11 +306,14 @@ describe('prises repliées de toutes les familles', () => {
       // Aperçu pendant le geste : le projet n'est pas encore modifié
       expect(box().style.getPropertyValue('--eq-s')).toBe('0.75')
       expect(useProject.getState().project.equipment.stage.scale).toBeUndefined()
-      pointer('pointermove', 140, 100)
-      pointer('pointerup', 140, 100)
-      expect(useProject.getState().project.equipment.stage.scale).toBe(0.7)
+      // L'aperçu suit la souris au pixel près, sans palier
+      pointer('pointermove', 147, 100)
+      expect(box().style.getPropertyValue('--eq-s')).toBe('0.735')
+      pointer('pointermove', 146, 100)
+      pointer('pointerup', 146, 100)
+      expect(useProject.getState().project.equipment.stage.scale).toBe(0.73)
       expect(useProject.getState().past).toHaveLength(1)
-      expect(box().style.getPropertyValue('--eq-s')).toBe('0.7')
+      expect(box().style.getPropertyValue('--eq-s')).toBe('0.73')
       act(() => useProject.getState().undo())
       expect(useProject.getState().project.equipment.stage.scale).toBeUndefined()
       expect(box().style.getPropertyValue('--eq-s')).toBe('')

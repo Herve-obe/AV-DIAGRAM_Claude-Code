@@ -10,6 +10,7 @@ import { Dock } from './ui/Dock'
 import { Icon } from './ui/Icon'
 import { Inspector } from './ui/Inspector'
 import { LinkCheckDialog } from './ui/LinkCheckDialog'
+import { FicheEditorDialog } from './ui/FicheEditorDialog'
 import { SeriesDialog } from './ui/SeriesDialog'
 import { Splitter } from './ui/Splitter'
 
@@ -46,6 +47,7 @@ export default function PanelsApp() {
       </div>
       <SeriesDialog />
       <LinkCheckDialog />
+      <FicheEditorDialog />
     </ReactFlowProvider>
   )
 }

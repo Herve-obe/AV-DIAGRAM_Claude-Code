@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { create } from 'zustand'
-import { LIBRARY } from '../library'
 import { DOMAIN_FAMILIES } from '../library/domains'
 import { pickFile } from '../io/pickFile'
 import { readXlsx } from '../io/xlsxRead'
@@ -66,6 +65,7 @@ export function CatalogueImportDialog() {
   const { t } = useTranslation()
   const { file, data, busy } = state()
   const userTemplates = useLibrary((s) => s.userTemplates)
+  const library = useLibrary((s) => s.library)
   const [sheet, setSheet] = useState(0)
   const [columns, setColumns] = useState<CatalogueColumns>({ model: 0, manufacturer: -1, quantity: -1 })
   const [family, setFamily] = useState<EquipmentFamily>('passive')
@@ -99,8 +99,8 @@ export function CatalogueImportDialog() {
   })
   const parsed = useMemo(
     () =>
-      table ? catalogueEntries(table, columns, [...userTemplates, ...LIBRARY], family) : { entries: [], problems: [] },
-    [table, columns, userTemplates, family],
+      table ? catalogueEntries(table, columns, [...userTemplates, ...library], family) : { entries: [], problems: [] },
+    [table, columns, userTemplates, library, family],
   )
   const selected = parsed.entries.filter((e) => !excluded.includes(e.row))
   const pending = selected.filter((e) => !e.template || e.template.portStatus === 'pending').length

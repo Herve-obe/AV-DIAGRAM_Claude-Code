@@ -10,6 +10,7 @@ import { SIGNAL_STYLE } from '../model/signals'
 import { groupInterface, isGroupNodeId, isInside, sheetIdOfGroupNode } from '../model/groups'
 import { firstFreePair, multicoreUsage, templateFromEquipment, removeElements, sheetOf } from '../model/project'
 import type { Annotation, Equipment, EquipmentFamily, Link, PictogramId, PortDef } from '../model/types'
+import { editFiche } from './FicheEditorDialog'
 import { getTemplate, useLibrary } from '../store/libraryStore'
 import { useProject } from '../store/projectStore'
 import { useIssues } from '../store/useIssues'
@@ -105,10 +106,13 @@ const PICTOGRAMS: PictogramId[] = [
 function SourceNote({ templateId }: { templateId: string }) {
   const { t } = useTranslation()
   const tpl = getTemplate(templateId)
+  const corrected = useLibrary((s) => s.corrections.some((c) => c.id === templateId))
+  const expert = useUi((s) => s.mode) === 'expert'
   if (tpl?.status === 'verified' || tpl?.status === 'community') {
     return (
       <div className="source-note">
         <span className={`tag tag-${tpl.status}`}>{t(`library.status.${tpl.status}`)}</span>
+        {corrected && <span className="tag tag-corrected">{t('corrections.tag')}</span>}
         {tpl.description && <p>{tpl.description}</p>}
         {tpl.portStatus && <p>{t(`library.ports.${tpl.portStatus}`)}</p>}
         <details>
@@ -136,6 +140,12 @@ function SourceNote({ templateId }: { templateId: string }) {
             ))}
           </ul>
         </details>
+        {expert && (
+          <button className="btn" onClick={() => editFiche(tpl.id)} title={t('fiche.openHint')}>
+            <Icon name="pencil" size={14} />
+            {t('fiche.open')}
+          </button>
+        )}
       </div>
     )
   }

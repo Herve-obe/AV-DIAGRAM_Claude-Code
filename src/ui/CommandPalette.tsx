@@ -3,7 +3,6 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { useTranslation } from 'react-i18next'
 import { useReactFlow } from '@xyflow/react'
-import { LIBRARY } from '../library'
 import { planOf } from '../model/floorPlan'
 import { useExportPdf } from '../store/exportPdfStore'
 import { groupSelected, ungroupSelected } from './groupActions'
@@ -28,13 +27,14 @@ export function CommandPalette() {
   )
   const rf = useReactFlow()
   const userTemplates = useLibrary((s) => s.userTemplates)
+  const shipped = useLibrary((s) => s.library)
   const [query, setQuery] = useState('')
   const [index, setIndex] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
 
   const commands = useMemo<Command[]>(() => {
     const ui = useUi.getState()
-    const library = [...userTemplates, ...LIBRARY]
+    const library = [...userTemplates, ...shipped]
     const addAtCenter = (tplId: string) => {
       const tpl = library.find((x) => x.id === tplId)
       if (tpl && ui.view === 'plan') {
@@ -105,7 +105,7 @@ export function CommandPalette() {
         run: () => addAtCenter(tpl.id),
       })),
     ]
-  }, [t, rf, userTemplates])
+  }, [t, rf, userTemplates, shipped])
 
   const results = useMemo(() => {
     const q = query.trim().toLowerCase()

@@ -1,0 +1,34 @@
+/* Correction d'une fiche de bibliothèque et liste des fiches corrigées */
+.fiche-dialog { width: min(1180px, 100%); }
+.corrections-dialog { width: min(820px, 100%); }
+.fiche-dialog .dialog-body, .corrections-dialog .dialog-body { padding: 12px 14px; display: grid; gap: 10px; }
+.fiche-dialog .dialog-hint, .corrections-dialog .dialog-hint { margin: 0; }
+.fiche-ports { width: 100%; border-collapse: collapse; }
+.fiche-ports th { text-align: left; font-size: 11.5px; font-weight: 500; color: var(--text-2); padding: 2px 4px; white-space: nowrap; }
+/* L'en-tête reste visible quand la fiche a beaucoup de prises */
+.fiche-ports thead th { position: sticky; top: -12px; z-index: 1; background: var(--bg-1); padding-top: 6px; padding-bottom: 4px; }
+.fiche-ports td { padding: 2px 4px; }
+.fiche-ports td:first-child { box-shadow: inset 2px 0 0 transparent; }
+.fiche-ports tr.is-changed td { background: var(--accent-soft); }
+.fiche-ports tr.is-changed td:first-child { box-shadow: inset 2px 0 0 var(--accent); }
+.fiche-ports select, .fiche-ports input { width: 100%; min-width: 0; padding: 4px 6px; background: var(--bg-2); border: 1px solid var(--border); border-radius: 5px; color: var(--text); }
+.fiche-ports input[type="number"] { width: 64px; }
+.fiche-ports th:nth-child(1) { width: 20%; }
+.fiche-ports th:nth-child(4) { width: 20%; }
+.fiche-ports th:nth-child(8) { width: 14%; }
+.fiche-add { display: flex; align-items: center; gap: 10px; font-size: 12px; }
+.fiche-removed { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; font-size: 12.5px; color: var(--text-2); }
+.fiche-removed li { display: flex; align-items: center; gap: 8px; }
+.fiche-dialog textarea { width: 100%; resize: vertical; }
+.tag.tag-corrected { color: var(--accent); border-color: var(--accent); }
+.corrections-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.corrections-list > li { padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-2); display: grid; gap: 4px; }
+.corrections-row { display: flex; align-items: center; gap: 8px; }
+.corrections-name { flex: 1; min-width: 0; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.corrections-note { margin: 0; font-size: 12.5px; color: var(--text-2); white-space: pre-wrap; }
+.corrections-warning { margin: 0; font-size: 12.5px; color: var(--warn); }
+.corrections-list details { font-size: 12.5px; color: var(--text-2); }
+.corrections-list details ul { margin: 4px 0 0; padding-left: 18px; }
+/* Le crayon n'apparaît qu'au survol ou au clavier : le nom de la fiche garde sa place */
+.lib-item .lib-edit { display: none; }
+.lib-item:hover .lib-edit, .lib-item:focus-visible .lib-edit, .lib-item:focus-within .lib-edit { display: inline-grid; }

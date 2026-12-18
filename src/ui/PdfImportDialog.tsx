@@ -9,7 +9,7 @@ import { notifyError } from '../io/files'
 import { buildImport, defaultChoices, type ImportChoices } from '../io/pdfImport/build'
 import { extractPdf } from '../io/pdfImport/extract'
 import { interpretPage, type Evidence, type PageInterpretation } from '../io/pdfImport/interpret'
-import { LIBRARY, LIBRARY_INDEX } from '../library'
+import { useLibrary } from '../store/libraryStore'
 import { SIGNAL_FAMILIES } from '../model/signals'
 import type { CadDrawing, EquipmentFamily } from '../model/types'
 import type { PdfPage } from '../io/pdfImport/extract'
@@ -107,7 +107,7 @@ export async function startPdfImport(t: (k: string) => string) {
     const pdfjs = await loadPdfjs()
     // pdf.js transfère le tableau au fil de lecture : on garde une copie pour l'aperçu
     const raw = await extractPdf(pdfjs, file.data.slice())
-    const pages = raw.map((p) => interpretPage(p, LIBRARY))
+    const pages = raw.map((p) => interpretPage(p, useLibrary.getState().library))
     // Page de départ : celle où le plus de liaisons ont été reconnues
     const page = pages.reduce((best, p, i) => (p.links.length > pages[best].links.length ? i : best), 0)
     if (useProject.getState().project.id !== projectId) return
@@ -135,7 +135,7 @@ const EVIDENCE_CLASS: Record<Evidence, string> = {
 }
 
 export function openCadSynoptic(name: string, drawing: CadDrawing, page: PdfPage) {
-  const r = interpretPage(page, LIBRARY)
+  const r = interpretPage(page, useLibrary.getState().library)
   const choices = { ...defaultChoices(r, name), sheetName: name.replace(/\.dxf$/i, '').slice(0, 40) || 'DXF' }
   usePdfImport.setState({
     projectId: useProject.getState().project.id,
@@ -320,7 +320,7 @@ export function PdfImportDialog() {
 
   const apply = () => {
     if (!editing.common || projectId !== useProject.getState().project.id) return
-    const out = buildImport(useProject.getState().project, r, c, LIBRARY_INDEX)
+    const out = buildImport(useProject.getState().project, r, c, useLibrary.getState().libraryIndex)
     useProject.getState().replaceProject(out.project)
     useUi.getState().setSheet(out.sheetId)
     useUi.getState().setView('diagram')
