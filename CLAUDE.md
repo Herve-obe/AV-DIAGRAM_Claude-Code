@@ -1,0 +1,27 @@
+# AV Diagram : conventions pour le développement assisté par IA
+
+- Langue : interface, commentaires et documentation en français. Tout texte visible passe par `src/i18n/fr.json` et `src/i18n/en.json`, avec les mêmes clés dans les deux fichiers.
+- Architecture :
+  - `src/model/` contient le métier pur, sans React. Toute règle ou opération se code là, puis se teste dans un fichier `*.test.ts` de `src/model`.
+  - `src/store/` contient l'état. Toute modification du projet passe par `useProject` pour être annulable.
+  - `src/editor/` contient le canevas React Flow, et `src/ui/` les panneaux.
+- Couleurs : uniquement des variables de `src/styles/tokens.css`. Jamais de couleur en dur dans un composant.
+- Bibliothèque : ne jamais inventer une caractéristique constructeur. Une fiche « verified » exige une source (URL et date).
+  - Sources admises (décision du 15 novembre 2026), par ordre de préférence : document du constructeur ; photo ou schéma du constructeur ; page d'un revendeur ; page d'un loueur. Le champ `document` de la source dit sa nature et ce qu'elle prouve. Une photo ou un plan de gamme ne vaut pour une référence que si un document du constructeur confirme par écrit la même prise pour cette référence. Jamais de déduction par ressemblance entre modèles.
+  - Recherche documentaire : un site qui refuse l'accès automatisé (401, 403, contrôle anti-robot) n'est pas contourné ; on passe à une autre source.
+  - Bibliothèque livrée sans fiche « community » (décision du 16 novembre 2026). Une fiche qui ne peut pas être vérifiée sort de la bibliothèque par `src/library/excluded.json` (doublon fusionné, fiche écartée, ou « en attente de preuve ») ; son fichier reste dans `src/library/devices/`. Pour la réintégrer : compléter la preuve, passer la fiche à « verified », retirer son identifiant de `excluded.json`.
+  - Ce que le constructeur ne publie pas ne s'invente pas, cela se modélise : entrée secteur documentée (cordon fourni ou embase « AC IN ») dont la forme n'est publiée nulle part → connecteur `mains-cord` (`mains-cord-3ph` en triphasé) ; prise secondaire au connecteur non publié (service, télécommande propriétaire, tally) → retirée de `ports` et citée dans `notes` ; une prise principale ne se retire jamais.
+  - Connecteurs fixés par une norme : port Ethernet cuivre sans précision → `rj45` ; port MIDI sans précision → `din5`. Aucune règle de ce genre pour le DMX, l'USB ou les haut-parleurs.
+  - Un connecteur lu sur un dessin, un plan coté ou une photo du modèle est admis, en écrivant la provenance dans `format`.
+  - Équipement principal + option : un équipement qui ne fonctionne pas seul (tête de micro, carte, objectif, module) est une fiche « module » installée dans un emplacement (`slots`) de l'équipement principal. Un principal vendu avec son option est ramené au principal seul (ancienne référence en alias). Valable dans tous les menus.
+  - Version constructeur uniquement : une fiche décrit l'appareil tel que livré par le constructeur. Pas de fiche de marque « Novelty » (fabrication sur mesure du loueur) ni de connectique ajoutée ou modifiée par un loueur.
+  - Un kit ou un ensemble de plusieurs appareils autonomes est scindé en fiches séparées.
+  - Options : un montage n'est proposé que s'il est validé par le constructeur. Chaque emplacement déclare la liste des options compatibles (`accepts`) ; le logiciel ne propose que celles qui fonctionnent réellement.
+  - Corrections venues du terrain : Hervé corrige une fiche dans l'application (« Corriger la fiche », `src/model/libraryCorrections.ts`), exporte ses corrections dans un fichier JSON et le transmet. Le fichier se reporte dans `src/library/devices/` avec `node scripts/apply-library-corrections.mjs <fichier> --write`. Le script ne vaut pas preuve : chaque correction se confirme par une source admise, et cette source s'ajoute à la fiche avant le commit.
+  - Niveau ligne : une prise ligne (entrée ou sortie) sans niveau publié vaut +4 dBu sur le matériel professionnel et -10 dBV sur le matériel grand public, sauf indication explicite du constructeur. Casques, micro, haut-parleur et liaisons HF ne relèvent pas de cette règle.
+- Plateforme : application de bureau Tauri 2 (`src-tauri/`). Pas de version web. Les accès fichiers passent par `src/io/files.ts`, qui utilise les plugins dialog et fs.
+- Données : rien ne quitte l'ordinateur de l'utilisateur. Aucun service en ligne, aucun CDN, aucune requête sortante. Seuls échanges réseau : la collaboration, entre postes du réseau local (`src-tauri/src/collab.rs`), et l'ouverture dans le navigateur d'un lien cliqué par l'utilisateur (`src/io/external.ts`).
+- Assistant IA : retiré en 0.5.41 et reporté en fin de projet (section 12 du cahier des charges). Ne pas le réintroduire par morceaux ; l'ancien code est décrit dans `docs/archives/ia-2026/README.md`.
+- Mise en forme : TypeScript par Prettier (`npm run format`, réglages dans `.prettierrc.json`, version figée), Rust par `cargo fmt`. On ne met pas en forme à la main et on ne discute pas le résultat.
+- Avant chaque commit : `npm run format && npm run lint && npm run typecheck && npm test && npm run build`.
+- Livraison : suivre à chaque fois [docs/developpement/protocole-de-livraison.md](docs/developpement/protocole-de-livraison.md), de la modification au test par Hervé (version, contrôles, commit, push, lecture de la CI, lien de l'installeur, pas d'essai). Lire ce fichier avant le premier commit d'une session.
